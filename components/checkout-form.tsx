@@ -1,0 +1,465 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import Swal from "sweetalert2";
+import { useCart } from "@/components/cart/cart-provider";
+import { placeOrder, verifyCouponCode, type FormState, type VerifyResult } from "@/lib/catalog-actions";
+import { GOVERNORATES, shippingFee } from "@/lib/shipping";
+
+const field =
+  "w-full rounded-sharp border border-brand-secondary/25 bg-white px-4 py-3 text-brand-text outline-none focus:border-brand-primary transition-colors";
+
+export function CheckoutForm({
+  locale,
+  dict,
+  initialUser,
+  paymentsEnabled = false,
+}: {
+  locale: string;
+  dict: {
+    title: string;
+    subtitle: string;
+    fullName: string;
+    phone: string;
+    email: string;
+    city: string;
+    address: string;
+    submit: string;
+    submitting: string;
+    orderSummary: string;
+    total: string;
+    emptyCart: string;
+    successTitle: string;
+    successText: string;
+    errorTitle: string;
+    errorText: string;
+    couponCode?: string;
+    couponApply?: string;
+    couponPlaceholder?: string;
+    discountLabel?: string;
+    couponApplied?: string;
+    couponInvalid?: string;
+    paymentMethod?: string;
+    codOnly?: string;
+    visaSoon?: string;
+    payCard?: string;
+    payCardHint?: string;
+    redirecting?: string;
+    subtotal?: string;
+    shipping?: string;
+    freeShipping?: string;
+    selectGovernorate?: string;
+  };
+  initialUser?: {
+    fullName?: string;
+    phone?: string;
+    email?: string;
+    city?: string;
+  };
+  /** True only when PAYMENTS_ENABLED + Kashier keys are configured. */
+  paymentsEnabled?: boolean;
+}) {
+  const { items, total, clear } = useCart();
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    placeOrder,
+    {},
+  );
+
+  // Coupon states
+  const [couponCodeInput, setCouponCodeInput] = useState("");
+  const [verifiedCoupon, setVerifiedCoupon] = useState<VerifyResult | null>(null);
+  const [verificationError, setVerificationError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [gov, setGov] = useState("");
+  const [payMethod, setPayMethod] = useState<"cod" | "card">("cod");
+
+  useEffect(() => {
+    if (state.ok) {
+      clear();
+      // Card orders continue to Kashier's hosted payment page.
+      window.location.href =
+        state.paymentUrl ??
+        `/${locale}/order-confirmation${
+          state.orderNumber ? `?order=${state.orderNumber}` : ""
+        }`;
+    } else if (state.error) {
+      Swal.fire({
+        title: dict.errorTitle,
+        text: state.error || dict.errorText,
+        icon: "error",
+        confirmButtonColor: "#c85a32",
+        confirmButtonText: locale === "ar" ? "حسناً" : "OK",
+        customClass: { popup: "rounded-sharp" },
+      });
+    }
+  }, [state, dict, clear, locale]);
+
+  const handleVerifyCoupon = async () => {
+    if (!couponCodeInput.trim()) return;
+    setVerifying(true);
+    setVerificationError(null);
+    try {
+      const res = await verifyCouponCode(couponCodeInput.trim());
+      if (res.valid) {
+        setVerifiedCoupon(res);
+        setVerificationError(null);
+        Swal.fire({
+          toast: true,
+          position: "top",
+          icon: "success",
+          title: dict.couponApplied || "Coupon applied successfully!",
+          showConfirmButton: false,
+          timer: 2000,
+        });
+      } else {
+        setVerifiedCoupon(null);
+        let errorMsg = dict.couponInvalid || "Coupon code is invalid or expired.";
+        if (res.error === "expired") {
+          errorMsg = locale === "ar" ? "كود الخصم منتهي الصلاحية." : "Coupon code is expired.";
+        } else if (res.error === "max_usages_reached") {
+          errorMsg = locale === "ar" ? "لقد تم استخدام هذا الكود بالحد الأقصى المسموح به." : "Coupon usage limit reached.";
+        }
+        setVerificationError(errorMsg);
+        Swal.fire({
+          toast: true,
+          position: "top",
+          icon: "error",
+          title: errorMsg,
+          showConfirmButton: false,
+          timer: 3000,
+        });
+      }
+    } catch {
+      setVerifiedCoupon(null);
+      setVerificationError(dict.couponInvalid || "Coupon code is invalid or expired.");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  if (items.length === 0) {
+    return (
+      <div className="text-center py-16">
+        <p className="text-brand-text/60 mb-6">{dict.emptyCart}</p>
+        <Link
+          href={`/${locale}/shop`}
+          className="inline-flex items-center rounded-sharp bg-brand-primary px-6 py-3.5 font-semibold text-brand-bg hover:bg-brand-secondary transition-colors"
+        >
+          {locale === "ar" ? "تصفح المنتجات" : "Browse Products"}
+        </Link>
+      </div>
+    );
+  }
+
+  // Calculations
+  const subtotal = total;
+  let discount = 0;
+  if (verifiedCoupon && verifiedCoupon.valid && verifiedCoupon.discount_value) {
+    if (verifiedCoupon.discount_type === "percentage") {
+      discount = (verifiedCoupon.discount_value / 100) * subtotal;
+    } else if (verifiedCoupon.discount_type === "fixed") {
+      discount = verifiedCoupon.discount_value;
+    }
+    if (discount > subtotal) discount = subtotal;
+  }
+  const afterDiscount = subtotal - discount;
+  const shipping = shippingFee(gov, subtotal);
+  const finalTotal = afterDiscount + shipping;
+  const govName =
+    GOVERNORATES.find((g) => g.key === gov)?.[
+      locale === "ar" ? "name_ar" : "name_en"
+    ] ?? "";
+
+  // Serialize items in the format the database orders table expects:
+  // Array of { product_id, name_ar, name_en, price, quantity, size }
+  const serializedItems = items.map((item) => ({
+    product_id: item.id,
+    name_ar: item.name,
+    name_en: item.name,
+    price: item.price,
+    quantity: item.qty,
+    size: "Free Size",
+  }));
+
+  return (
+    <form action={formAction} className="grid gap-8 lg:grid-cols-12">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="items" value={JSON.stringify(serializedItems)} />
+      <input type="hidden" name="total_price" value={finalTotal} />
+      <input type="hidden" name="coupon_code" value={verifiedCoupon?.code || ""} />
+      <input type="hidden" name="shipping_fee" value={shipping} />
+      <input type="hidden" name="city" value={govName} />
+      <input type="hidden" name="governorate_key" value={gov} />
+
+      {/* Shipping Details form */}
+      <div className="lg:col-span-7 bg-white p-8 border border-brand-secondary/15 rounded-sharp shadow-sm flex flex-col gap-6 text-sm">
+        <h2 className="font-arabic text-xl font-bold text-brand-text border-b border-brand-secondary/15 pb-2 mb-2">
+          {locale === "ar" ? "تفاصيل الشحن والتوصيل" : "Shipping Details"}
+        </h2>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="font-semibold text-brand-text">{dict.fullName} *</span>
+          <input
+            name="full_name"
+            required
+            defaultValue={initialUser?.fullName}
+            placeholder={dict.fullName}
+            className={field}
+          />
+        </label>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-semibold text-brand-text">{dict.phone} *</span>
+            <input
+              name="phone"
+              type="tel"
+              required
+              defaultValue={initialUser?.phone}
+              placeholder={dict.phone}
+              className={field}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-semibold text-brand-text">{dict.email}</span>
+            <input
+              name="email"
+              type="email"
+              defaultValue={initialUser?.email}
+              placeholder="name@example.com"
+              className={field}
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-semibold text-brand-text">{dict.city} *</span>
+            <select
+              required
+              value={gov}
+              onChange={(e) => setGov(e.target.value)}
+              className={field}
+            >
+              <option value="">
+                {dict.selectGovernorate ??
+                  (locale === "ar" ? "اختر المحافظة" : "Select governorate")}
+              </option>
+              {GOVERNORATES.map((g) => (
+                <option key={g.key} value={g.key}>
+                  {locale === "ar" ? g.name_ar : g.name_en}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-semibold text-brand-text">{dict.address} *</span>
+            <input
+              name="address"
+              required
+              placeholder={dict.address}
+              className={field}
+            />
+          </label>
+        </div>
+
+        {/* Payment Method section */}
+        <div className="border-t border-brand-secondary/15 pt-6 mt-2">
+          <h3 className="font-arabic text-md font-bold text-brand-text mb-3">
+            {dict.paymentMethod || "Payment Method"}
+          </h3>
+
+          {!paymentsEnabled ? (
+            /* COD-only (current live state — Kashier flag is off) */
+            <div className="rounded-sharp border border-brand-primary bg-brand-primary/5 p-4 flex flex-col gap-1.5">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name="payment_method"
+                  value="cod"
+                  checked
+                  readOnly
+                  className="accent-brand-primary h-4 w-4"
+                />
+                <span className="font-bold text-sm text-brand-text">
+                  {dict.codOnly || "Cash on Delivery (COD)"}
+                </span>
+              </label>
+              <p className="text-brand-text/60 text-xs ps-7">
+                {dict.visaSoon || "Card and Visa payments will be available soon"}
+              </p>
+            </div>
+          ) : (
+            /* COD + card via Kashier (only when PAYMENTS_ENABLED + keys) */
+            <div className="flex flex-col gap-3">
+              <label
+                className={`rounded-sharp border p-4 flex items-center gap-3 cursor-pointer transition-colors ${
+                  payMethod === "cod"
+                    ? "border-brand-primary bg-brand-primary/5"
+                    : "border-brand-secondary/20 bg-white hover:border-brand-primary/40"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment_method"
+                  value="cod"
+                  checked={payMethod === "cod"}
+                  onChange={() => setPayMethod("cod")}
+                  className="accent-brand-primary h-4 w-4"
+                />
+                <span className="font-bold text-sm text-brand-text">
+                  {dict.codOnly || "Cash on Delivery (COD)"}
+                </span>
+              </label>
+              <label
+                className={`rounded-sharp border p-4 flex flex-col gap-1 cursor-pointer transition-colors ${
+                  payMethod === "card"
+                    ? "border-brand-primary bg-brand-primary/5"
+                    : "border-brand-secondary/20 bg-white hover:border-brand-primary/40"
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="payment_method"
+                    value="card"
+                    checked={payMethod === "card"}
+                    onChange={() => setPayMethod("card")}
+                    className="accent-brand-primary h-4 w-4"
+                  />
+                  <span className="font-bold text-sm text-brand-text">
+                    {dict.payCard || "Card / wallet (Kashier)"}
+                  </span>
+                </span>
+                <span className="text-brand-text/60 text-xs ps-7">
+                  {dict.payCardHint ||
+                    "You'll be redirected to Kashier's secure payment page."}
+                </span>
+              </label>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Cart Summary side */}
+      <div className="lg:col-span-5 bg-white p-8 border border-brand-secondary/15 rounded-sharp shadow-sm flex flex-col gap-6 text-sm self-start">
+        <h2 className="font-arabic text-xl font-bold text-brand-text border-b border-brand-secondary/15 pb-2 mb-2">
+          {dict.orderSummary}
+        </h2>
+
+        <div className="flex flex-col divide-y divide-brand-secondary/10 max-h-[220px] overflow-y-auto pr-1">
+          {items.map((item) => (
+            <div key={item.id} className="flex gap-4 py-3 items-center">
+              {item.image && (
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/10">
+                  <Image src={item.image} alt={item.name} fill sizes="56px" className="object-cover" />
+                </div>
+              )}
+              <div className="flex-grow min-w-0">
+                <h4 className="font-semibold text-xs text-brand-text truncate">{item.name}</h4>
+                <p className="text-[11px] text-brand-text/50 font-mono mt-0.5">
+                  {item.qty} x {item.price.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+                </p>
+              </div>
+              <span className="font-bold font-mono text-xs text-brand-text">
+                {(item.price * item.qty).toLocaleString()}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Coupon Code Input */}
+        <div className="border-t border-brand-secondary/10 pt-4 flex flex-col gap-2">
+          <span className="font-semibold text-brand-text text-xs">
+            {locale === "ar" ? "هل لديك كود خصم؟" : "Have a coupon code?"}
+          </span>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={couponCodeInput}
+              onChange={(e) => setCouponCodeInput(e.target.value)}
+              placeholder={dict.couponPlaceholder || "Enter coupon code"}
+              disabled={verifying || !!verifiedCoupon}
+              className="flex-grow rounded-sharp border border-brand-secondary/25 bg-white px-3 py-2 text-xs text-brand-text outline-none focus:border-brand-primary uppercase disabled:opacity-60"
+            />
+            {verifiedCoupon ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setVerifiedCoupon(null);
+                  setCouponCodeInput("");
+                }}
+                className="rounded-sharp border border-red-500 text-red-500 hover:bg-red-500 hover:text-white px-3 py-2 text-xs font-semibold transition-colors"
+              >
+                {locale === "ar" ? "إزالة" : "Remove"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleVerifyCoupon}
+                disabled={verifying || !couponCodeInput.trim()}
+                className="rounded-sharp bg-brand-secondary text-brand-bg hover:bg-brand-primary px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-50"
+              >
+                {verifying ? (locale === "ar" ? "جاري..." : "Checking...") : (dict.couponApply || "Apply")}
+              </button>
+            )}
+          </div>
+          {verificationError && (
+            <p className="text-red-500 text-[11px] mt-1">{verificationError}</p>
+          )}
+          {verifiedCoupon && (
+            <p className="text-green-600 text-[11px] mt-1 font-semibold">
+              {dict.couponApplied}
+            </p>
+          )}
+        </div>
+
+        <div className="border-t border-brand-secondary/15 pt-4 flex flex-col gap-2">
+          <div className="flex items-center justify-between text-xs text-brand-text/70">
+            <span>{dict.subtotal ?? (locale === "ar" ? "الإجمالي الفرعي" : "Subtotal")}</span>
+            <span className="font-mono">
+              {subtotal.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+            </span>
+          </div>
+
+          {discount > 0 && (
+            <div className="flex items-center justify-between text-xs text-green-600 font-semibold">
+              <span>{dict.discountLabel || "Discount"}</span>
+              <span className="font-mono">
+                -{discount.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between text-xs text-brand-text/70">
+            <span>{dict.shipping ?? (locale === "ar" ? "الشحن" : "Shipping")}</span>
+            <span className="font-mono">
+              {!gov
+                ? "—"
+                : shipping === 0
+                  ? (dict.freeShipping ?? (locale === "ar" ? "مجاني" : "Free"))
+                  : `${shipping.toLocaleString()} ${locale === "ar" ? "ج.م" : "EGP"}`}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-brand-secondary/10 pt-2 font-bold text-base">
+            <span>{dict.total}</span>
+            <span className="font-mono text-brand-primary text-lg">
+              {finalTotal.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-sharp bg-brand-primary py-3.5 px-6 font-semibold text-brand-bg transition-colors hover:bg-brand-secondary disabled:opacity-60 text-base mt-2"
+        >
+          {pending ? dict.submitting : dict.submit}
+        </button>
+      </div>
+    </form>
+  );
+}

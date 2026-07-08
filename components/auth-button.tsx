@@ -1,28 +1,32 @@
 import Link from "next/link";
 import { Button } from "./ui/button";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth";
 import { LogoutButton } from "./logout-button";
+import { getDictionary } from "@/i18n/dictionaries";
+import { toLocale } from "@/i18n/config";
 
-export async function AuthButton() {
-  const supabase = await createClient();
-
-  // You can also use getUser() which will be slower.
-  const { data } = await supabase.auth.getClaims();
-
-  const user = data?.claims;
+export async function AuthButton({ locale: rawLocale }: { locale: string }) {
+  const user = await getSessionUser();
+  const locale = toLocale(rawLocale);
+  const dict = await getDictionary(locale);
 
   return user ? (
     <div className="flex items-center gap-4">
-      Hey, {user.email}!
-      <LogoutButton />
+      <Link
+        href={`/${locale}/protected`}
+        className="max-w-[140px] truncate hover:text-brand-primary"
+      >
+        {user.fullName || user.email}
+      </Link>
+      <LogoutButton locale={locale} label={dict.auth.logout} />
     </div>
   ) : (
     <div className="flex gap-2">
       <Button asChild size="sm" variant={"outline"}>
-        <Link href="/auth/login">Sign in</Link>
+        <Link href={`/${locale}/auth/login`}>{dict.auth.signIn}</Link>
       </Button>
       <Button asChild size="sm" variant={"default"}>
-        <Link href="/auth/sign-up">Sign up</Link>
+        <Link href={`/${locale}/auth/sign-up`}>{dict.auth.signUpBtn}</Link>
       </Button>
     </div>
   );

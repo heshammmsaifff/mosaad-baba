@@ -5,7 +5,12 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// This check can be removed, it is just for tutorial purposes
-export const hasEnvVars =
+// True only when Supabase is really configured (guards the auth proxy so
+// placeholder env values don't crash every route with "Invalid supabaseUrl").
+export const hasEnvVars = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL &&
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    /^https?:\/\//.test(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY &&
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY !==
+      "your-publishable-or-anon-key",
+);

@@ -1,7 +1,6 @@
 import type { Config } from "tailwindcss";
 
 export default {
-  darkMode: ["class"],
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -10,7 +9,19 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        arabic: ["var(--font-arabic)", "sans-serif"],
+        english: ["var(--font-english)", "monospace"],
+        mono: ["var(--font-english)", "monospace"],
+      },
       colors: {
+        brand: {
+          bg: "rgb(var(--color-bg-rgb) / <alpha-value>)",
+          text: "rgb(var(--color-text-rgb) / <alpha-value>)",
+          primary: "rgb(var(--color-primary-rgb) / <alpha-value>)",
+          secondary: "rgb(var(--color-secondary-rgb) / <alpha-value>)",
+          alert: "rgb(var(--color-alert-rgb) / <alpha-value>)",
+        },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {
@@ -56,6 +67,7 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        sharp: "var(--border-radius-sharp)",
       },
     },
   },

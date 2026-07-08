@@ -1,0 +1,517 @@
+{
+  "metadata": {
+    "title": "Mosaad Baba | Home appliances & kitchenware",
+    "description": "Mosaad Baba — your store for home appliances & kitchenware. Sharp design, curated choices, everything for your home.",
+    "keywords": [
+      "Mosaad Baba",
+      "home appliances",
+      "kitchenware",
+      "kitchen accessories",
+      "home goods",
+      "appliances Egypt",
+      "online shopping Egypt",
+      "kitchen",
+      "home"
+    ]
+  },
+  "nav": {
+    "home": "Home",
+    "shop": "Shop",
+    "contact": "Contact Us",
+    "search": "Search...",
+    "wishlist": "Wishlist"
+  },
+  "search": {
+    "placeholder": "What are you looking for?",
+    "popular": "Popular searches",
+    "products": "Products",
+    "categories": "Categories",
+    "viewAll": "View all results",
+    "noResults": "No results found — try a different word.",
+    "close": "Close search",
+    "popularTerms": ["Air fryer", "Blender", "Cookware set", "Kettle", "Dinner set"]
+  },
+  "hero": {
+    "kicker": "Home appliances & kitchenware",
+    "brandLine1": "Mosaad",
+    "brandLine2": "Baba",
+    "tagline": "Everything for your home — appliances & kitchenware, curated with a distinct feel.",
+    "shop": "Shop products",
+    "more": "Learn more"
+  },
+  "profile": {
+    "title": "My account",
+    "protectedNote": "This is a private page, visible to signed-in users only.",
+    "roleLabel": "Role",
+    "roles": {
+      "user": "User",
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
+    "goDashboard": "Dashboard"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome to the Mosaad Baba dashboard",
+    "roleLabel": "Your role",
+    "backProfile": "Back to my account",
+    "store": "Store",
+    "manageProducts": "Manage Products",
+    "manageCategories": "Manage Categories",
+    "manageSubCategories": "Sub-categories",
+    "manageOrders": "Manage Orders",
+    "contactMessages": "Contact Messages",
+    "manageCoupons": "Manage Coupons",
+    "manageReviews": "Manage Reviews",
+    "reviewsModeration": {
+      "author": "Author",
+      "product": "Product",
+      "rating": "Rating",
+      "status": "Status",
+      "actions": "Actions",
+      "approved": "Approved",
+      "pending": "Pending",
+      "featured": "Featured",
+      "approve": "Approve",
+      "unapprove": "Hide",
+      "feature": "Feature on home",
+      "unfeature": "Remove from home",
+      "view": "View review",
+      "empty": "No reviews yet."
+    },
+    "statistics": "Statistics",
+    "analytics": {
+      "totalSales": "Total sales (excl. cancelled)",
+      "ordersByStatus": "Orders by status",
+      "topProducts": "Top-selling products",
+      "noSales": "No sales yet.",
+      "unitsSold": "sold",
+      "lowStock": "Low-stock alerts (5 or fewer)",
+      "stockHealthy": "All products are well stocked. 🎉",
+      "unitsLeft": "left"
+    },
+    "newProduct": "New product",
+    "newCategory": "New category",
+    "newCoupon": "New coupon",
+    "noCoupons": "No coupons yet",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "saved": "Saved successfully",
+    "cancel": "Cancel",
+    "back": "Back",
+    "noProducts": "No products yet",
+    "noCategories": "No categories yet",
+    "yes": "Yes",
+    "no": "No",
+    "fields": {
+      "slug": "Slug (in English)",
+      "nameAr": "Name (Arabic)",
+      "nameEn": "Name (English)",
+      "descAr": "Description (Arabic)",
+      "descEn": "Description (English)",
+      "price": "Price",
+      "comparePrice": "Compare-at price",
+      "stock": "Stock",
+      "sku": "SKU",
+      "category": "Category",
+      "image": "Image",
+      "currentImage": "Current image",
+      "sortOrder": "Sort order",
+      "active": "Active",
+      "featured": "Featured (shown on home)",
+      "showOnHome": "Show on home",
+      "none": "None",
+      "couponCode": "Coupon Code",
+      "discountType": "Discount Type",
+      "discountValue": "Discount Value",
+      "expirationDate": "Expiration Date",
+      "maxUsages": "Max Usages Limit",
+      "usedCount": "Used Count",
+      "percentage": "Percentage (%)",
+      "fixed": "Fixed Amount"
+    },
+    "deleteDialog": {
+      "title": "Delete this?",
+      "productText": "This product will be permanently deleted.",
+      "categoryText": "This category will be permanently deleted.",
+      "confirm": "Yes, delete",
+      "cancel": "Cancel",
+      "deleted": "Deleted successfully",
+      "categoryHasProducts": "Can't delete this category — it still has products. Move its products to another category or delete them first.",
+      "couponText": "This coupon will be permanently deleted.",
+      "error": "Something went wrong while deleting"
+    }
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signUpBtn": "Sign up",
+    "logout": "Logout",
+    "login": {
+      "title": "Login",
+      "subtitle": "Enter your email below to login to your account",
+      "email": "Email",
+      "password": "Password",
+      "forgot": "Forgot your password?",
+      "submit": "Login",
+      "loading": "Logging in…",
+      "noAccount": "Don't have an account?",
+      "signUpLink": "Sign up"
+    },
+    "signUp": {
+      "title": "Sign up",
+      "subtitle": "Create your Mosaad Baba account",
+      "fullName": "Full name",
+      "phone": "Phone number",
+      "city": "City / Governorate",
+      "email": "Email",
+      "password": "Password",
+      "repeatPassword": "Repeat password",
+      "submit": "Create account",
+      "loading": "Creating an account…",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Login",
+      "passwordMismatch": "Passwords do not match",
+      "optional": "optional"
+    },
+    "profileForm": {
+      "title": "My details",
+      "fullName": "Full name",
+      "phone": "Phone number",
+      "city": "City / Governorate",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Saved ✓",
+      "error": "Something went wrong, try again"
+    },
+    "social": {
+      "divider": "or",
+      "google": "Continue with Google",
+      "facebook": "Continue with Facebook",
+      "apple": "Continue with Apple"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "subtitle": "Type in your email and we'll send you a link to reset your password",
+      "email": "Email",
+      "submit": "Send reset email",
+      "loading": "Sending…",
+      "backToLogin": "Already have an account?",
+      "loginLink": "Login",
+      "sentTitle": "Check your email",
+      "sentSubtitle": "Password reset instructions sent",
+      "sentBody": "If you registered using your email and password, you will receive a password reset email."
+    },
+    "updatePassword": {
+      "title": "Reset your password",
+      "subtitle": "Please enter your new password below.",
+      "newPassword": "New password",
+      "submit": "Save new password",
+      "loading": "Saving…"
+    }
+  },
+  "home": {
+    "trust": {
+      "shippingTitle": "Fast shipping",
+      "shippingSub": "All governorates + international",
+      "returnsTitle": "Easy returns",
+      "returnsSub": "Flexible within 14 days",
+      "supportTitle": "Always-on support",
+      "supportSub": "7 days a week"
+    },
+    "categoriesTitle": "Shop by category",
+    "categoriesSub": "Curated collections for your home",
+    "featuredTitle": "Featured products",
+    "featuredSub": "Hand-picked for you",
+    "testimonialsTitle": "What our customers say",
+    "testimonialsSub": "Real reviews from real homes",
+    "viewAll": "View all",
+    "brandTitle": "Quality you can trust",
+    "brandBody": "At Mosaad Baba we pick every piece with care — genuine materials and a real warranty, because your home deserves the best.",
+    "brandPoint1": "Returns & exchange warranty",
+    "brandPoint2": "Genuine materials",
+    "brandPoint3": "Fair pricing"
+  },
+  "product": {
+    "addToCart": "Add to cart",
+    "added": "Added ✓",
+    "currency": "EGP",
+    "off": "off",
+    "quantity": "Quantity",
+    "inStock": "In stock",
+    "outOfStock": "Out of stock",
+    "sku": "SKU",
+    "category": "Category",
+    "tabDescription": "Description",
+    "tabShipping": "Shipping & returns",
+    "tabDetails": "Details",
+    "shippingText": "Fast shipping to all governorates, with flexible returns/exchange within 14 days of delivery.",
+    "related": "You may also like",
+    "recentlyViewed": "Recently viewed",
+    "viewProduct": "View product"
+  },
+  "wishlist": {
+    "title": "My wishlist",
+    "empty": "Your wishlist is empty — tap the heart on any product to save it here.",
+    "browse": "Browse products",
+    "addToCart": "Add to cart",
+    "remove": "Remove"
+  },
+  "shop": {
+    "title": "Shop",
+    "filters": "Filters",
+    "allCategories": "All categories",
+    "price": "Price range",
+    "min": "Min",
+    "max": "Max",
+    "apply": "Apply",
+    "clear": "Clear filters",
+    "sort": "Sort",
+    "sortNewest": "Newest",
+    "sortPriceAsc": "Price: low to high",
+    "sortPriceDesc": "Price: high to low",
+    "grid": "Grid",
+    "list": "List",
+    "empty": "No matching products",
+    "rating": "Rating",
+    "andUp": "& up",
+    "anyRating": "Any rating"
+  },
+  "reviews": {
+    "title": "Customer reviews",
+    "outOf": "/ 5",
+    "empty": "No reviews yet — be the first to review this product.",
+    "writeTitle": "Write a review",
+    "ratingLabel": "Your rating",
+    "nameLabel": "Your name",
+    "bodyLabel": "Your review",
+    "bodyPlaceholder": "What did you like or dislike?",
+    "submit": "Submit review",
+    "submitting": "Submitting…",
+    "pending": "Thank you! Your review will appear once it's approved.",
+    "loginPrompt": "Sign in to write a review.",
+    "loginCta": "Sign in",
+    "alreadyReviewed": "You've already reviewed this product — thank you!",
+    "invalid": "Please pick a star rating first.",
+    "error": "Something went wrong. Please try again."
+  },
+  "orders": {
+    "myOrders": "My orders",
+    "empty": "You haven't placed any orders yet.",
+    "orderNo": "Order",
+    "date": "Date",
+    "total": "Total",
+    "status": "Status",
+    "items": "Items",
+    "browse": "Start shopping"
+  },
+  "track": {
+    "title": "Track your order",
+    "subtitle": "Enter your order number and phone to see where your order is.",
+    "orderNumber": "Order number",
+    "phone": "Phone number",
+    "submit": "Track order",
+    "searching": "Searching…",
+    "notFound": "No order matches these details — check the order number and phone.",
+    "orderedOn": "Ordered on",
+    "trackAnother": "Track another order"
+  },
+  "cart": {
+    "title": "Shopping cart",
+    "empty": "Your cart is empty",
+    "total": "Total",
+    "remove": "Remove",
+    "checkout": "Checkout",
+    "continue": "Continue shopping"
+  },
+  "footer": {
+    "desc": "Mosaad Baba — your store for home appliances & kitchenware. Sharp design, curated choices, everything for your home.",
+    "collections": "Collections",
+    "allCollections": "All Products",
+    "categories": "Categories",
+    "support": "Support",
+    "about": "About Us",
+    "faq": "FAQ",
+    "policies": "Store Policies",
+    "contactUs": "Contact Us",
+    "trackOrder": "Track your order",
+    "ourLocation": "Our Showroom Location",
+    "followUs": "Follow Us",
+    "rights": "All rights reserved. Mosaad Baba"
+  },
+  "contact": {
+    "title": "Contact Us",
+    "subtitle": "We are happy to answer your inquiries and questions at any time.",
+    "name": "Full Name",
+    "phone": "Phone Number",
+    "email": "Email Address",
+    "subject": "Subject",
+    "message": "Message Body",
+    "submit": "Send Message",
+    "sending": "Sending...",
+    "success": "Your message was sent successfully! We will get in touch soon.",
+    "error": "An error occurred while sending. Please try again."
+  },
+  "checkout": {
+    "title": "Checkout",
+    "subtitle": "Please fill in the shipping details below to confirm your order.",
+    "fullName": "Full Name",
+    "phone": "Phone Number",
+    "email": "Email Address (Optional)",
+    "city": "Governorate/City",
+    "address": "Detailed Address",
+    "submit": "Confirm Order",
+    "submitting": "Confirming order...",
+    "orderSummary": "Order Summary",
+    "total": "Final Total",
+    "emptyCart": "Your shopping cart is empty. Add products to continue.",
+    "successTitle": "Order placed successfully!",
+    "successText": "Thank you for shopping with Mosaad Baba. We will contact you soon to confirm delivery.",
+    "errorTitle": "Error",
+    "errorText": "Failed to place order. Please try again.",
+    "couponCode": "Coupon Code",
+    "couponApply": "Apply",
+    "couponPlaceholder": "Enter coupon code here",
+    "discountLabel": "Discount",
+    "couponApplied": "Coupon applied successfully!",
+    "couponInvalid": "Coupon code is invalid or expired.",
+    "paymentMethod": "Payment Method",
+    "codOnly": "Cash on Delivery (COD)",
+    "visaSoon": "Card and Visa payments will be available soon",
+    "payCard": "Card / e-wallet (secure via Kashier)",
+    "payCardHint": "You'll be redirected to Kashier's secure payment page to complete the payment.",
+    "redirecting": "Redirecting to the payment page…",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "freeShipping": "Free shipping",
+    "selectGovernorate": "Select governorate",
+    "shippingNote": "Free shipping on orders over 1500 EGP"
+  },
+  "confirmation": {
+    "title": "Order received! 🎉",
+    "thanks": "Thank you for shopping with Mosaad Baba. We'll contact you to confirm shipping soon.",
+    "orderNo": "Your order number",
+    "track": "Track order",
+    "continue": "Continue shopping",
+    "whatsapp": "Chat with us on WhatsApp"
+  },
+  "about": {
+    "kicker": "Our story",
+    "title": "About Mosaad Baba",
+    "intro": "An Egyptian store for home appliances and kitchenware — every piece picked with care, so your home gets the best.",
+    "storyTitle": "From a small showroom to every home",
+    "storyBody1": "Mosaad Baba started as a small family showroom in Cairo with one simple idea: people deserve genuine home goods at a fair price, without complications. Over the years we grew from a neighborhood shop into a store trusted by homes all over Egypt.",
+    "storyBody2": "Today we bring that same care online. Every appliance and kitchen piece in our catalog is inspected and chosen by our own team — if we wouldn't put it in our home, we won't put it in yours.",
+    "valuesTitle": "What we stand for",
+    "values": [
+      {
+        "title": "Genuine quality",
+        "body": "Original materials and real manufacturer warranties — no imitations, ever."
+      },
+      {
+        "title": "Fair pricing",
+        "body": "Honest prices all year round, with real discounts when we can offer them."
+      },
+      {
+        "title": "Human service",
+        "body": "A real team that answers, advises, and follows up on every single order."
+      },
+      {
+        "title": "Fast delivery",
+        "body": "We ship to every governorate in Egypt, with free shipping over 1500 EGP."
+      }
+    ],
+    "ctaTitle": "Ready to upgrade your home?",
+    "ctaBody": "Browse our curated collections or talk to our team — we're happy to help.",
+    "ctaShop": "Browse the shop",
+    "ctaContact": "Talk to us"
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "subtitle": "Everything you need to know about ordering, shipping, and returns.",
+    "moreTitle": "Still have a question?",
+    "moreBody": "Our team is happy to help with anything not covered here.",
+    "contactCta": "Contact us",
+    "items": [
+      {
+        "q": "How do I place an order?",
+        "a": "Add the products you want to your cart, then go to checkout and fill in your name, phone, governorate, and address. You'll get an order number right away, and we'll call you to confirm."
+      },
+      {
+        "q": "What payment methods do you accept?",
+        "a": "We currently accept Cash on Delivery (COD) — you pay when your order arrives. Card and wallet payments are coming soon."
+      },
+      {
+        "q": "How much does shipping cost?",
+        "a": "Shipping is calculated by governorate and shown at checkout before you confirm. Orders over 1500 EGP ship free anywhere in Egypt."
+      },
+      {
+        "q": "How long does delivery take?",
+        "a": "Cairo and Giza orders usually arrive within 2–4 business days. Other governorates take 3–7 business days depending on the area."
+      },
+      {
+        "q": "Can I track my order?",
+        "a": "Yes — use the Track Order page with your order number and the phone number you ordered with, any time, no account needed."
+      },
+      {
+        "q": "What is your return policy?",
+        "a": "You can return or exchange within 14 days of delivery as long as the product is unused and in its original packaging. See our Store Policies page for details."
+      },
+      {
+        "q": "Do products come with a warranty?",
+        "a": "Yes — appliances come with the manufacturer or importer warranty stated on the product page or the warranty card in the box."
+      },
+      {
+        "q": "Do I need an account to order?",
+        "a": "No — you can order as a guest. An account lets you see your order history and makes future checkouts faster."
+      }
+    ]
+  },
+  "policies": {
+    "title": "Store policies",
+    "subtitle": "Clear terms — the way dealing with us should be.",
+    "returns": {
+      "title": "Returns & exchange",
+      "body": [
+        "You may return or exchange any product within 14 days of delivery, provided it is unused, undamaged, and in its original packaging with all accessories.",
+        "To start a return, contact us by phone or WhatsApp with your order number. We'll arrange pickup or guide you to the nearest drop-off option.",
+        "Refunds are issued using the same payment method after we receive and inspect the product — for Cash on Delivery orders, refunds are made by bank transfer or wallet within 7 business days.",
+        "Products damaged by misuse, or items explicitly marked as final sale, cannot be returned."
+      ]
+    },
+    "shipping": {
+      "title": "Shipping policy",
+      "body": [
+        "We ship to all Egyptian governorates through trusted courier partners.",
+        "Shipping fees depend on your governorate and are shown clearly at checkout before you confirm your order. Orders of 1500 EGP or more ship free.",
+        "Delivery usually takes 2–4 business days in Greater Cairo and 3–7 business days elsewhere. We'll call you to confirm the delivery window.",
+        "Please inspect your order upon receipt. If a product arrives broken or defective, refuse the delivery or contact us within 48 hours and we'll replace it at no cost."
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "body": [
+        "We collect only the information needed to fulfill your order: your name, phone number, delivery address, and (optionally) email.",
+        "Your data is used for order processing, delivery, and customer support. We never sell or share your personal information with third parties for marketing.",
+        "Payment data for future online payments is processed by licensed payment providers — we do not store card numbers on our servers.",
+        "You can request a copy or deletion of your personal data at any time by contacting us."
+      ]
+    },
+    "terms": {
+      "title": "Terms of service",
+      "body": [
+        "By placing an order on Mosaad Baba you agree to these terms. Prices are in Egyptian Pounds and include VAT where applicable.",
+        "We do our best to keep product photos, descriptions, and stock accurate. If an item you ordered turns out to be unavailable, we'll contact you to replace or cancel it with a full refund.",
+        "Placing an order constitutes an offer to purchase; the order is confirmed once our team contacts you or the order ships.",
+        "We reserve the right to refuse orders in cases of suspected fraud or repeated undelivered COD orders. Any disputes are subject to Egyptian law."
+      ]
+    }
+  },
+  "notFound": {
+    "code": "404",
+    "title": "This page doesn't exist",
+    "body": "The page you're looking for was moved, removed, or never existed. Let's get you back to something useful.",
+    "home": "Back to home",
+    "shop": "Browse the shop"
+  }
+}

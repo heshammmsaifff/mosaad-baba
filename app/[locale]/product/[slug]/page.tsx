@@ -1,0 +1,303 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
+import { localeAlternates, SITE_URL } from "@/lib/seo";
+import { ProductGallery } from "@/components/product/product-gallery";
+import { ProductBuyBox } from "@/components/product/product-buy-box";
+import { ProductTabs } from "@/components/product/product-tabs";
+import { ProductReviews } from "@/components/product/product-reviews";
+import { StarRating } from "@/components/star-rating";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
+import { RecentlyViewed, RecentlyViewedTracker } from "@/components/recently-viewed";
+import { getProductRatings } from "@/lib/reviews";
+import { ProductCard } from "@/components/product-card";
+import { SectionHeading } from "@/components/section-heading";
+import { SiteNav } from "@/components/site-nav";
+import { SiteFooter } from "@/components/site-footer";
+import { EnvVarWarning } from "@/components/env-var-warning";
+import { AuthButton } from "@/components/auth-button";
+import { getDictionary } from "@/i18n/dictionaries";
+import { hasEnvVars } from "@/lib/utils";
+import { toLocale } from "@/i18n/config";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale, slug } = await params;
+  const locale = toLocale(rawLocale);
+  const product = await getProductBySlug(slug);
+  if (!product) return {};
+
+  const isAr = locale === "ar";
+  const name = isAr ? product.name_ar : product.name_en;
+  const description = (
+    (isAr ? product.description_ar : product.description_en) ?? name
+  ).slice(0, 160);
+  const image = product.images?.[0]?.url;
+
+  return {
+    title: name,
+    description,
+    alternates: localeAlternates(`/product/${slug}`, locale),
+    openGraph: {
+      title: name,
+      description,
+      url: `${SITE_URL}/${locale}/product/${slug}`,
+      images: image ? [{ url: image, width: 800, height: 800, alt: name }] : undefined,
+      locale: isAr ? "ar_EG" : "en_US",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: name,
+      description,
+      images: image ? [image] : undefined,
+    },
+  };
+}
+
+export default async function ProductPage({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}) {
+  const { locale: rawLocale, slug } = await params;
+  const locale = toLocale(rawLocale);
+  const dict = await getDictionary(locale);
+  const product = await getProductBySlug(slug);
+  if (!product) notFound();
+
+  const [related, ratingsMap] = await Promise.all([
+    getRelatedProducts(product.category_id, product.id, 4),
+    getProductRatings([product.id]),
+  ]);
+  const ratingSummary = ratingsMap[product.id];
+  const other = locale === "ar" ? "en" : "ar";
+  const isAr = locale === "ar";
+
+  const name = isAr ? product.name_ar : product.name_en;
+  const description = isAr ? product.description_ar : product.description_en;
+  const categoryName = isAr ? product.category_name_ar : product.category_name_en;
+  const price = Number(product.price);
+  const compareAt = product.compare_at_price != null ? Number(product.compare_at_price) : null;
+  const inStock = product.stock > 0;
+
+  const images = (product.images ?? []).map((im) => ({
+    url: im.url,
+    alt: (isAr ? im.alt_ar : im.alt_en) ?? name,
+  }));
+
+  const details = [
+    categoryName ? { label: dict.product.category, value: categoryName } : null,
+    product.sku ? { label: dict.product.sku, value: product.sku } : null,
+    {
+      label: dict.product.tabDetails,
+      value: inStock ? dict.product.inStock : dict.product.outOfStock,
+    },
+  ].filter(Boolean) as { label: string; value: string }[];
+
+  const authSlot = !hasEnvVars ? (
+    <EnvVarWarning />
+  ) : (
+    <Suspense>
+      <AuthButton locale={locale} />
+    </Suspense>
+  );
+
+  // Product structured data for search engines.
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name,
+    description: description ?? undefined,
+    sku: product.sku ?? undefined,
+    image: images.map((im) => im.url),
+    url: `${SITE_URL}/${locale}/product/${product.slug}`,
+    offers: {
+      "@type": "Offer",
+      priceCurrency: product.currency || "EGP",
+      price,
+      availability: inStock
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+      url: `${SITE_URL}/${locale}/product/${product.slug}`,
+    },
+    ...(ratingSummary
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: ratingSummary.avg,
+            reviewCount: ratingSummary.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+  };
+
+  return (
+    <main className="flex min-h-screen w-full flex-col bg-brand-bg">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <SiteNav
+        locale={locale}
+        other={other}
+        authSlot={authSlot}
+        dict={dict}
+      />
+
+      <div className="mx-auto w-full max-w-6xl px-5 py-10">
+        <RecentlyViewedTracker
+          product={{
+            id: product.id,
+            slug: product.slug,
+            name,
+            price,
+            image: images[0]?.url,
+          }}
+        />
+        <Breadcrumbs
+          items={[
+            { label: dict.nav.home, href: `/${locale}` },
+            { label: dict.nav.shop, href: `/${locale}/shop` },
+            ...(categoryName
+              ? [
+                  {
+                    label: categoryName,
+                    href: product.category_slug
+                      ? `/${locale}/shop?category=${product.category_slug}`
+                      : `/${locale}/shop`,
+                  },
+                ]
+              : []),
+            { label: name },
+          ]}
+        />
+        <div className="grid gap-10 lg:grid-cols-2">
+          <ProductGallery images={images} alt={name} />
+
+          <div className="flex flex-col gap-5">
+            {categoryName && (
+              <span className="font-mono text-xs uppercase tracking-[0.2em] text-brand-secondary">
+                {categoryName}
+              </span>
+            )}
+            <h1 className="font-arabic text-3xl font-bold text-brand-text sm:text-4xl">
+              {name}
+            </h1>
+
+            {ratingSummary && (
+              <a href="#reviews" className="w-fit">
+                <StarRating
+                  value={ratingSummary.avg}
+                  count={ratingSummary.count}
+                  size={16}
+                />
+              </a>
+            )}
+
+            <div className="flex items-baseline gap-3">
+              <span className="text-2xl font-bold text-brand-primary">
+                {price.toLocaleString()} {dict.product.currency}
+              </span>
+              {compareAt && (
+                <span className="text-lg text-brand-text/40 line-through">
+                  {compareAt.toLocaleString()} {dict.product.currency}
+                </span>
+              )}
+            </div>
+
+            <span
+              className={`w-fit rounded-sharp px-2 py-1 text-xs ${
+                inStock
+                  ? "bg-brand-secondary/10 text-brand-secondary"
+                  : "bg-brand-text/10 text-brand-text/50"
+              }`}
+            >
+              {inStock ? dict.product.inStock : dict.product.outOfStock}
+            </span>
+
+            <div className="mt-2 flex items-end gap-3">
+              <div className="flex-1">
+                <ProductBuyBox
+                  product={{ id: product.id, slug: product.slug, name, price, image: images[0]?.url }}
+                  inStock={inStock}
+                  dict={{
+                    quantity: dict.product.quantity,
+                    addToCart: dict.product.addToCart,
+                    outOfStock: dict.product.outOfStock,
+                  }}
+                />
+              </div>
+              <WishlistButton
+                variant="inline"
+                product={{ id: product.id, slug: product.slug, name, price, image: images[0]?.url }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-12">
+          <ProductTabs
+            description={description}
+            shippingText={dict.product.shippingText}
+            details={details}
+            dict={dict.product}
+          />
+        </div>
+
+        <Suspense fallback={null}>
+          <ProductReviews
+            productId={product.id}
+            locale={locale}
+            dict={dict.reviews}
+          />
+        </Suspense>
+
+        {related.length > 0 && (
+          <section className="mt-16">
+            <SectionHeading title={dict.product.related} />
+            <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+              {related.map((r) => {
+                const img = r.images?.[0];
+                const rname = isAr ? r.name_ar : r.name_en;
+                return (
+                  <ProductCard
+                    key={r.id}
+                    dict={dict.product}
+                    product={{
+                      id: r.id,
+                      slug: r.slug,
+                      name: rname,
+                      price: Number(r.price),
+                      compareAt: r.compare_at_price != null ? Number(r.compare_at_price) : null,
+                      image: img?.url,
+                      alt: (isAr ? img?.alt_ar : img?.alt_en) ?? rname,
+                      href: `/${locale}/product/${r.slug}`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <RecentlyViewed
+          locale={locale}
+          title={dict.product.recentlyViewed}
+          currency={dict.product.currency}
+          excludeId={product.id}
+        />
+      </div>
+      <SiteFooter locale={locale} dict={dict} />
+    </main>
+  );
+}

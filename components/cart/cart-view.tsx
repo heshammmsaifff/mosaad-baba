@@ -1,0 +1,156 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Swal from "sweetalert2";
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { useCart } from "@/components/cart/cart-provider";
+
+export type CartDict = {
+  title: string;
+  empty: string;
+  total: string;
+  remove: string;
+  checkout: string;
+  continue: string;
+};
+
+export function CartView({
+  locale,
+  dict,
+  currency,
+  onClose,
+  isLoggedIn = false,
+}: {
+  locale: string;
+  dict: CartDict;
+  currency: string;
+  onClose?: () => void;
+  isLoggedIn?: boolean;
+}) {
+  const { items, setQty, remove, total } = useCart();
+  const router = useRouter();
+
+  const handleCheckout = () => {
+    if (isLoggedIn) {
+      router.push(`/${locale}/checkout`);
+      if (onClose) onClose();
+    } else {
+      Swal.fire({
+        title: locale === "ar" ? "تنبيه: الشراء كزائر" : "Attention: Guest Checkout",
+        text: locale === "ar"
+          ? "أنت تقوم بإتمام الشراء كزائر. لن تتمكن من تتبع حالة طلبك عبر الموقع مباشرة (ستحتاج للتواصل مع الدعم الفني). يمكنك إنشاء حساب لتتبع الطلب من حسابك الشخصي بسهولة."
+          : "You are checking out as a guest. You won't be able to track your order status online (you'll need to contact support). Create an account to easily track your order.",
+        icon: "info",
+        showCancelButton: true,
+        confirmButtonText: locale === "ar" ? "المتابعة كزائر" : "Proceed as Guest",
+        cancelButtonText: locale === "ar" ? "تسجيل الدخول / إنشاء حساب" : "Login / Create Account",
+        confirmButtonColor: "#1F4E5B", // secondary
+        cancelButtonColor: "#c85a32", // primary
+        reverseButtons: true,
+        customClass: { popup: "rounded-sharp" },
+      }).then((result) => {
+        if (result.isConfirmed) {
+          router.push(`/${locale}/checkout`);
+          if (onClose) onClose();
+        } else if (result.dismiss === Swal.DismissReason.cancel) {
+          router.push(`/${locale}/auth/login`);
+          if (onClose) onClose();
+        }
+      });
+    }
+  };
+
+  if (!items.length) {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-brand-text/60">{dict.empty}</p>
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-sharp border border-brand-secondary px-6 py-3 font-medium text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
+          >
+            {dict.continue}
+          </button>
+        ) : (
+          <Link
+            href={`/${locale}`}
+            className="rounded-sharp border border-brand-secondary px-6 py-3 font-medium text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
+          >
+            {dict.continue}
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <ul className="flex flex-col divide-y divide-brand-secondary/10 border-y border-brand-secondary/10">
+        {items.map((it) => (
+          <li key={it.id} className="flex items-center gap-4 py-4">
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
+              {it.image && (
+                <Image
+                  src={it.image}
+                  alt={it.name}
+                  fill
+                  sizes="64px"
+                  className="object-cover"
+                />
+              )}
+            </div>
+            <div className="flex-1">
+              <p className="font-medium text-brand-text">{it.name}</p>
+              <p className="text-sm text-brand-primary">
+                {it.price.toLocaleString()} {currency}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setQty(it.id, it.qty - 1)}
+                className="flex h-7 w-7 items-center justify-center rounded-sharp border border-brand-secondary/20 hover:bg-brand-secondary/10"
+              >
+                <Minus size={14} />
+              </button>
+              <span className="w-6 text-center font-mono">{it.qty}</span>
+              <button
+                type="button"
+                onClick={() => setQty(it.id, it.qty + 1)}
+                className="flex h-7 w-7 items-center justify-center rounded-sharp border border-brand-secondary/20 hover:bg-brand-secondary/10"
+              >
+                <Plus size={14} />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => remove(it.id)}
+              aria-label={dict.remove}
+              className="text-brand-text/40 transition-colors hover:text-red-500"
+            >
+              <Trash2 size={18} />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex items-center justify-between">
+        <span className="text-lg font-semibold text-brand-text">{dict.total}</span>
+        <span className="text-xl font-bold text-brand-primary">
+          {total.toLocaleString()} {currency}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleCheckout}
+        className="rounded-sharp bg-brand-primary py-3 font-medium text-brand-bg transition-colors hover:bg-brand-secondary text-center w-full"
+      >
+        {dict.checkout}
+      </button>
+    </div>
+  );
+}
