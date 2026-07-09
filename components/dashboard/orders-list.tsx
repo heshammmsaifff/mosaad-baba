@@ -171,8 +171,8 @@ export function OrdersList({
   const waStatusLink = (order: Order) => {
     const text =
       locale === "ar"
-        ? `مرحبًا ${order.full_name} 👋\nطلبك رقم #${order.order_number} من مسعد بابا حالته الآن: ${translateStatus(order.status)}.\nشكرًا لتسوقك معنا!`
-        : `Hi ${order.full_name} 👋\nYour Mosaad Baba order #${order.order_number} is now: ${translateStatus(order.status)}.\nThank you for shopping with us!`;
+        ? `مرحبًا ${order.full_name} \nطلبك رقم #${order.order_number} من مسعد بابا حالته الآن: ${translateStatus(order.status)}.\nشكرًا لتسوقك معنا!`
+        : `Hi ${order.full_name} \nYour Mosaad Baba order #${order.order_number} is now: ${translateStatus(order.status)}.\nThank you for shopping with us!`;
     return whatsappLinkTo(order.phone, text);
   };
 
