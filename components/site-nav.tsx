@@ -27,7 +27,6 @@ export function SiteNav({
   return (
     <nav className="w-full border-b border-brand-secondary/15 bg-brand-bg/90 backdrop-blur-sm sticky top-0 z-50">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-        
         {/* Logo */}
         <Link
           href={`/${locale}`}
@@ -44,7 +43,9 @@ export function SiteNav({
             height={50}
             className="rounded-full object-cover"
           />
-          <span>مسعد <span className="text-brand-primary">بابا</span></span>
+          <span>
+            مسعد <span className="text-brand-primary">بابا</span>
+          </span>
         </Link>
 
         {/* Desktop Links */}
@@ -67,6 +68,12 @@ export function SiteNav({
           >
             {dict.nav.contact}
           </Link>
+          <Link
+            href={`/${locale}/faq`}
+            className="text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
+          >
+            {dict.nav.faq}
+          </Link>
         </div>
 
         {/* Search, Cart, Auth, Lang Toggle */}
@@ -83,7 +90,13 @@ export function SiteNav({
             <Search size={20} strokeWidth={1.75} />
           </button>
 
-          <Suspense fallback={<span className="font-mono text-xs uppercase tracking-widest text-brand-secondary/40">{other}</span>}>
+          <Suspense
+            fallback={
+              <span className="font-mono text-xs uppercase tracking-widest text-brand-secondary/40">
+                {other}
+              </span>
+            }
+          >
             <DynamicLangToggle other={other} />
           </Suspense>
           <WishlistNavButton locale={locale} label={dict.nav.wishlist} />
@@ -159,8 +172,17 @@ export function SiteNav({
             </Link>
             <hr className="w-full border-brand-secondary/10" />
             {authSlot}
-            <Suspense fallback={<span className="font-mono text-xs uppercase tracking-widest text-brand-secondary/40">{other}</span>}>
-              <DynamicLangToggle other={other} onNavigate={() => setMenuOpen(false)} />
+            <Suspense
+              fallback={
+                <span className="font-mono text-xs uppercase tracking-widest text-brand-secondary/40">
+                  {other}
+                </span>
+              }
+            >
+              <DynamicLangToggle
+                other={other}
+                onNavigate={() => setMenuOpen(false)}
+              />
             </Suspense>
           </div>
         </div>
@@ -179,7 +201,8 @@ function DynamicLangToggle({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const qs = searchParams.toString();
-  const targetPath = pathname.replace(/^\/(ar|en)/, `/${other}`) + (qs ? `?${qs}` : "");
+  const targetPath =
+    pathname.replace(/^\/(ar|en)/, `/${other}`) + (qs ? `?${qs}` : "");
 
   return (
     <Link
@@ -192,7 +215,13 @@ function DynamicLangToggle({
   );
 }
 
-function WishlistNavButton({ locale, label }: { locale: string; label: string }) {
+function WishlistNavButton({
+  locale,
+  label,
+}: {
+  locale: string;
+  label: string;
+}) {
   const { count } = useWishlist();
   return (
     <Link

@@ -18,20 +18,20 @@ type HeroImage = { url: string; alt: string };
  */
 const HERO_IMAGES: HeroImage[] = [
   {
-    url: "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=1200&q=80",
-    alt: "مطبخ عصري بأدوات وأجهزة منزلية",
+    url: "/hero3.jpg",
+    alt: "home",
   },
   {
-    url: "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=1200&q=80",
-    alt: "أواني وأدوات طهي",
+    url: "/hero4.jpg",
+    alt: "home",
   },
   {
-    url: "https://images.unsplash.com/photo-1585515320310-259814833e62?w=1200&q=80",
-    alt: "أجهزة مطبخ منزلية",
+    url: "/hero7.jpg",
+    alt: "home",
   },
   {
-    url: "https://images.unsplash.com/photo-1600585152220-90363fe7e115?w=1200&q=80",
-    alt: "تصميم داخلي لمطبخ",
+    url: "/hero6.jpg",
+    alt: "home",
   },
 ];
 
@@ -144,7 +144,7 @@ function Tile({
   index: number;
   image: HeroImage;
 }) {
-  const label = String(index).padStart(2, "0");
+  // const label = String(index).padStart(2, "0");
   return (
     <div
       className={`group relative overflow-hidden rounded-sharp border ${accent} ${className}`}
@@ -157,9 +157,9 @@ function Tile({
         className="object-cover transition-transform duration-500 group-hover:scale-105"
         priority={index === 1}
       />
-      <span className="absolute start-0 top-0 bg-brand-text/85 px-2 py-1 font-mono text-[11px] text-brand-bg">
+      {/* <span className="absolute start-0 top-0 bg-brand-text/85 px-2 py-1 font-mono text-[11px] text-brand-bg">
         {label}
-      </span>
+      </span> */}
     </div>
   );
 }
