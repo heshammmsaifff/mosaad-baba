@@ -182,9 +182,21 @@ export async function getCatalogProducts(
   if (typeof filters.maxPrice === "number")
     query = query.lte("price", filters.maxPrice);
 
-  if (filters.sort === "price_asc") query = query.order("price", { ascending: true });
-  else if (filters.sort === "price_desc") query = query.order("price", { ascending: false });
-  else query = query.order("created_at", { ascending: false });
+  if (filters.sort === "price_asc") {
+    query = query
+      .order("price", { ascending: true })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+  } else if (filters.sort === "price_desc") {
+    query = query
+      .order("price", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+  } else {
+    query = query
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+  }
 
   const { data } = await query;
   return (data as Product[]) ?? [];
