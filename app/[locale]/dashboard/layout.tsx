@@ -1,14 +1,15 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getSessionUser, isStaff } from "@/lib/auth";
+import { getSessionUser, canAccessDashboard } from "@/lib/auth";
 import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale, type Locale } from "@/i18n/config";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
+import type { Dictionary } from "@/i18n/dictionaries";
 
 /**
- * Dashboard shell: sidebar + server-side gate. A regular user (or signed-out
- * visitor) can never reach the dashboard content — the guard runs before the
- * children render and redirects away.
+ * Dashboard shell: sidebar + server-side gate. Admins get the full dashboard;
+ * approved sellers get a limited one (their products + their sales). Everyone
+ * else is redirected before the children render.
  */
 export default async function DashboardLayout({
   children,
@@ -21,26 +22,31 @@ export default async function DashboardLayout({
   const dict = await getDictionary(locale);
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-brand-bg md:flex-row">
-      <DashboardSidebar locale={locale} dict={dict.dashboard} />
-      <div className="min-w-0 flex-1">
-        <Suspense fallback={null}>
-          <DashboardGuard locale={locale}>{children}</DashboardGuard>
-        </Suspense>
-      </div>
-    </div>
+    <Suspense fallback={null}>
+      <DashboardShell locale={locale} dict={dict}>
+        {children}
+      </DashboardShell>
+    </Suspense>
   );
 }
 
-async function DashboardGuard({
+async function DashboardShell({
   locale,
+  dict,
   children,
 }: {
   locale: Locale;
+  dict: Dictionary;
   children: React.ReactNode;
 }) {
   const user = await getSessionUser();
   if (!user) redirect(`/${locale}/auth/login`);
-  if (!isStaff(user.role)) redirect(`/${locale}/protected`);
-  return <>{children}</>;
+  if (!canAccessDashboard(user)) redirect(`/${locale}/protected`);
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-brand-bg md:flex-row">
+      <DashboardSidebar locale={locale} dict={dict.dashboard} role={user.role} />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
 }

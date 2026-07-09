@@ -5,9 +5,11 @@ import { dir, isLocale, locales, toLocale } from "@/i18n/config";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
+import { SocialLinksProvider } from "@/components/social/social-provider";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getSessionUser } from "@/lib/auth";
+import { getVisibleSocialLinks } from "@/lib/social";
 import "../globals.css";
 
 import { SITE_URL } from "@/lib/seo";
@@ -59,9 +61,15 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const dict = await getDictionary(locale);
-  const user = await getSessionUser();
+  const [dict, user, socialLinks] = await Promise.all([
+    getDictionary(locale),
+    getSessionUser(),
+    getVisibleSocialLinks(),
+  ]);
   const isLoggedIn = !!user;
+  // Floating button number comes from the admin-managed social links system.
+  const whatsappNumber =
+    socialLinks.find((l) => l.platform === "whatsapp")?.value ?? "";
 
   return (
     <html
@@ -73,6 +81,7 @@ export default async function LocaleLayout({
       <body className="font-arabic antialiased">
         <CartProvider>
           <WishlistProvider>
+          <SocialLinksProvider links={socialLinks}>
           {children}
           <CartDrawer
             locale={locale}
@@ -81,10 +90,12 @@ export default async function LocaleLayout({
             isLoggedIn={isLoggedIn}
           />
           <WhatsAppButton
+            number={whatsappNumber}
             text={
               locale === "ar" ? "مرحبًا، محتاج مساعدة" : "Hi, I need some help"
             }
           />
+          </SocialLinksProvider>
           </WishlistProvider>
         </CartProvider>
       </body>

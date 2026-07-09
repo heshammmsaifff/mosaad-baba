@@ -33,6 +33,8 @@ export type SignUpDict = {
   loginLink: string;
   passwordMismatch: string;
   optional: string;
+  termsAgree: string;
+  termsLink: string;
 };
 
 export function SignUpForm({
@@ -182,6 +184,24 @@ export function SignUpForm({
                   onChange={(e) => setRepeatPassword(e.target.value)}
                 />
               </div>
+              {/* Required agreement to the store terms & policies */}
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  required
+                  className="mt-0.5 h-4 w-4 accent-brand-primary"
+                />
+                <span className="text-sm text-brand-text/80">
+                  {dict.termsAgree}{" "}
+                  <Link
+                    href={`/${locale}/policies`}
+                    target="_blank"
+                    className="font-semibold text-brand-primary underline underline-offset-4"
+                  >
+                    {dict.termsLink}
+                  </Link>
+                </span>
+              </label>
               {error && <p className="text-sm text-red-500">{error}</p>}
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? dict.loading : dict.submit}

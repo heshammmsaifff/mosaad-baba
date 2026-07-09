@@ -4,6 +4,7 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { CouponFormModal } from "@/components/dashboard/coupon-form-modal";
 import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale } from "@/i18n/config";
+import { requireAdminPage } from "@/lib/auth";
 
 export default async function CouponsAdminPage({
   params,
@@ -11,6 +12,7 @@ export default async function CouponsAdminPage({
   params: Promise<{ locale: string }>;
 }) {
   const locale = toLocale((await params).locale);
+  await requireAdminPage(locale);
   const dict = await getDictionary(locale);
   const coupons = await getAllCoupons();
 

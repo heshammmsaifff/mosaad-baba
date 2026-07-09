@@ -51,10 +51,13 @@ export type ProductRow = {
   is_active: boolean;
   is_featured: boolean;
   home_sort: number;
+  seller_id: string | null;
+  /** Owning seller's name — dashboard only, never rendered on the storefront. */
+  seller_name?: string | null;
 };
 
 const PRODUCT_ROW_COLS =
-  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, is_active, is_featured, home_sort";
+  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, is_active, is_featured, home_sort, seller_id";
 
 /** All categories (staff view; includes inactive). RLS allows staff only. */
 export async function getAllCategories(): Promise<CategoryRow[]> {
@@ -66,14 +69,24 @@ export async function getAllCategories(): Promise<CategoryRow[]> {
   return (data as CategoryRow[]) ?? [];
 }
 
-/** All products (staff view; includes inactive). */
-export async function getAllProducts(): Promise<ProductRow[]> {
+/**
+ * Dashboard products. Admin (no arg): every product with the owning seller's
+ * name. Seller (own id): only their rows, including inactive ones.
+ */
+export async function getAllProducts(sellerId?: string): Promise<ProductRow[]> {
   const supabase = await createClient();
-  const { data } = await supabase
+  let query = supabase
     .from("mb_products")
-    .select(PRODUCT_ROW_COLS)
+    .select(`${PRODUCT_ROW_COLS}, mb_profiles(full_name)`)
     .order("home_sort", { ascending: true });
-  return (data as ProductRow[]) ?? [];
+  if (sellerId) query = query.eq("seller_id", sellerId);
+  const { data } = await query;
+  if (!data) return [];
+  return (data as any[]).map((row) => ({
+    ...row,
+    seller_name: row.mb_profiles?.full_name ?? null,
+    mb_profiles: undefined,
+  })) as ProductRow[];
 }
 
 export async function getProductById(id: string): Promise<ProductRow | null> {

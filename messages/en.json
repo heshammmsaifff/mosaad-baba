@@ -29,7 +29,13 @@
     "viewAll": "View all results",
     "noResults": "No results found — try a different word.",
     "close": "Close search",
-    "popularTerms": ["Air fryer", "Blender", "Cookware set", "Kettle", "Dinner set"]
+    "popularTerms": [
+      "Air fryer",
+      "Blender",
+      "Cookware set",
+      "Kettle",
+      "Dinner set"
+    ]
   },
   "hero": {
     "kicker": "Home appliances & kitchenware",
@@ -46,8 +52,10 @@
     "roles": {
       "user": "User",
       "admin": "Admin",
-      "moderator": "Moderator"
+      "seller": "Seller"
     },
+    "sellerPending": "Seller account pending admin approval",
+    "sellerRejected": "Seller application rejected",
     "goDashboard": "Dashboard"
   },
   "dashboard": {
@@ -63,6 +71,44 @@
     "contactMessages": "Contact Messages",
     "manageCoupons": "Manage Coupons",
     "manageReviews": "Manage Reviews",
+    "manageSellers": "Sellers",
+    "manageSocial": "Social Links",
+    "myProducts": "My Products",
+    "mySales": "My Sales",
+    "sellerLabel": "Seller",
+    "sellerWelcome": "Welcome to your seller dashboard",
+    "sales": {
+      "title": "My Sales",
+      "revenue": "Total revenue",
+      "readOnlyNote": "This is a read-only view of orders that include your products. Order statuses are managed by the store admin.",
+      "empty": "No sales yet — they'll appear here as soon as a customer orders one of your products.",
+      "orderNo": "Order #",
+      "date": "Date",
+      "items": "Your items",
+      "total": "Your total",
+      "status": "Status"
+    },
+    "sellersAdmin": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "empty": "No seller accounts yet.",
+      "seller": "Seller",
+      "contact": "Contact",
+      "products": "Products",
+      "status": "Status",
+      "actions": "Actions",
+      "approve": "Approve",
+      "reject": "Reject",
+      "setPending": "Move back to pending"
+    },
+    "social": {
+      "subtitle": "Add your channels, edit them, or toggle their visibility — the footer and the floating WhatsApp button update automatically.",
+      "visible": "Visible on the site",
+      "hidden": "Hidden",
+      "phonePlaceholder": "",
+      "urlPlaceholder": "https://..."
+    },
     "reviewsModeration": {
       "author": "Author",
       "product": "Product",
@@ -172,7 +218,27 @@
       "haveAccount": "Already have an account?",
       "loginLink": "Login",
       "passwordMismatch": "Passwords do not match",
-      "optional": "optional"
+      "optional": "optional",
+      "termsAgree": "I agree to the",
+      "termsLink": "Terms & Store Policies"
+    },
+    "sellerSignUp": {
+      "title": "Join as a seller",
+      "subtitle": "Create your seller account on Mosaad Baba",
+      "approvalNote": "Seller accounts are reviewed by our team. You'll be able to add your products from the dashboard as soon as your account is approved.",
+      "fullName": "Full name",
+      "phone": "Phone number",
+      "city": "City / Governorate",
+      "email": "Email",
+      "password": "Password",
+      "repeatPassword": "Repeat password",
+      "submit": "Create seller account",
+      "loading": "Creating your account…",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Login",
+      "passwordMismatch": "Passwords do not match",
+      "termsAgree": "I agree to the",
+      "termsLink": "Terms & Store Policies"
     },
     "profileForm": {
       "title": "My details",
@@ -208,6 +274,18 @@
       "newPassword": "New password",
       "submit": "Save new password",
       "loading": "Saving…"
+    },
+    "signUpSuccess": {
+      "title": "Thank you for signing up!",
+      "subtitle": "Check your email to confirm",
+      "body": "You've successfully signed up. Please check your email and click the confirmation link to activate your account before signing in.",
+      "loginCta": "Go to login"
+    },
+    "errorPage": {
+      "title": "Sorry, something went wrong.",
+      "codeError": "Error code",
+      "unspecified": "An unspecified error occurred. Please try again.",
+      "backToLogin": "Back to login"
     }
   },
   "home": {
@@ -335,6 +413,7 @@
     "policies": "Store Policies",
     "contactUs": "Contact Us",
     "trackOrder": "Track your order",
+    "joinSeller": "Join as a seller",
     "ourLocation": "Our Showroom Location",
     "followUs": "Follow Us",
     "rights": "All rights reserved. Mosaad Baba"
@@ -350,7 +429,10 @@
     "submit": "Send Message",
     "sending": "Sending...",
     "success": "Your message was sent successfully! We will get in touch soon.",
-    "error": "An error occurred while sending. Please try again."
+    "error": "An error occurred while sending. Please try again.",
+    "sellerCtaTitle": "Want to sell on Mosaad Baba?",
+    "sellerCtaBody": "Register as a seller and start listing your products once our team approves your account.",
+    "sellerCtaButton": "Join as a seller"
   },
   "checkout": {
     "title": "Checkout",
@@ -413,7 +495,7 @@
         "body": "Honest prices all year round, with real discounts when we can offer them."
       },
       {
-        "title": "Human service",
+        "title": "24/7 service",
         "body": "A real team that answers, advises, and follows up on every single order."
       },
       {

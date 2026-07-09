@@ -17,6 +17,7 @@ export function ProductForm({
   categories,
   subcategories,
   product,
+  canFeature = true,
   onCancel,
   onSaved,
 }: {
@@ -25,6 +26,7 @@ export function ProductForm({
   categories: CategoryRow[];
   subcategories: SubCategoryRow[];
   product?: ProductRow & { sub_category_id?: string | null; sku?: string | null };
+  canFeature?: boolean;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -203,10 +205,12 @@ export function ProductForm({
           <input type="checkbox" name="is_active" defaultChecked={product ? product.is_active : true} />
           {f.active}
         </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="is_featured" defaultChecked={product?.is_featured ?? false} />
-          {f.featured}
-        </label>
+        {canFeature && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="is_featured" defaultChecked={product?.is_featured ?? false} />
+            {f.featured}
+          </label>
+        )}
       </div>
 
       <div className="mt-6 flex gap-3 border-t border-brand-secondary/15 pt-4">

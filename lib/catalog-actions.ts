@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser, isStaff } from "@/lib/auth";
+import { getSessionUser, isStaff, isApprovedSeller, type SessionUser } from "@/lib/auth";
 import { uploadImage } from "@/lib/cloudinary";
 import { shippingFee } from "@/lib/shipping";
 import { notifyAdminNewOrder } from "@/lib/notify";
@@ -23,6 +23,15 @@ async function requireStaff() {
   if (!user || !isStaff(user.role)) throw new Error("Unauthorized");
 }
 
+/** Products can be managed by the admin or by an approved seller (own rows). */
+async function requireProductWriter(): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user || (!isStaff(user.role) && !isApprovedSeller(user))) {
+    throw new Error("Unauthorized");
+  }
+  return user;
+}
+
 function str(fd: FormData, key: string): string {
   const v = fd.get(key);
   return typeof v === "string" ? v.trim() : "";
@@ -38,7 +47,8 @@ export async function saveProduct(
   formData: FormData,
 ): Promise<FormState> {
   try {
-    await requireStaff();
+    const user = await requireProductWriter();
+    const isSeller = user.role === "seller";
     const supabase = await createClient();
     const locale = toLocale(str(formData, "locale"));
     const id = str(formData, "id");
@@ -60,8 +70,11 @@ export async function saveProduct(
       category_id: str(formData, "category_id") || null,
       sub_category_id: str(formData, "sub_category_id") || null,
       is_active: bool(formData, "is_active"),
-      is_featured: bool(formData, "is_featured"),
+      // Sellers can never feature their own products on the home page.
+      is_featured: isSeller ? false : bool(formData, "is_featured"),
     };
+    if (isSeller && !id) payload.seller_id = user.id;
+    if (isSeller && id) delete payload.is_featured; // keep admin's curation on edit
 
     // Images: keep the ones the user didn't remove + upload new files, max 5.
     const keptStr = str(formData, "kept_images");
@@ -82,8 +95,21 @@ export async function saveProduct(
     payload.images = images.slice(0, 5);
 
     if (id) {
-      const { error } = await supabase.from("mb_products").update(payload).eq("id", id);
+      let update = supabase.from("mb_products").update(payload).eq("id", id);
+      // Sellers may only touch their own rows (RLS enforces this too).
+      if (isSeller) update = update.eq("seller_id", user.id);
+      const { error, count } = await update;
       if (error) return { error: error.message };
+      if (isSeller && count === 0) {
+        // count is null unless requested; re-check ownership explicitly.
+        const { data: owned } = await supabase
+          .from("mb_products")
+          .select("id")
+          .eq("id", id)
+          .eq("seller_id", user.id)
+          .maybeSingle();
+        if (!owned) return { error: "Unauthorized" };
+      }
     } else {
       const { error } = await supabase.from("mb_products").insert(payload);
       if (error) return { error: error.message };
@@ -98,13 +124,12 @@ export async function saveProduct(
 }
 
 export async function deleteProduct(formData: FormData): Promise<DeleteResult> {
-  await requireStaff();
+  const user = await requireProductWriter();
   const supabase = await createClient();
   const locale = toLocale(str(formData, "locale"));
-  const { error } = await supabase
-    .from("mb_products")
-    .delete()
-    .eq("id", str(formData, "id"));
+  let del = supabase.from("mb_products").delete().eq("id", str(formData, "id"));
+  if (user.role === "seller") del = del.eq("seller_id", user.id);
+  const { error } = await del;
   if (error) return { ok: false, error: "generic" };
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/dashboard/products`);

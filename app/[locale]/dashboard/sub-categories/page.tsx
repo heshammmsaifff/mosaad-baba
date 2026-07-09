@@ -4,6 +4,7 @@ import { DeleteButton } from "@/components/dashboard/delete-button";
 import { SubCategoryFormModal } from "@/components/dashboard/subcategory-form-modal";
 import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale } from "@/i18n/config";
+import { requireAdminPage } from "@/lib/auth";
 
 export default async function SubCategoriesAdminPage({
   params,
@@ -11,6 +12,7 @@ export default async function SubCategoriesAdminPage({
   params: Promise<{ locale: string }>;
 }) {
   const locale = toLocale((await params).locale);
+  await requireAdminPage(locale);
   const dict = await getDictionary(locale);
   const subcategories = await getAllSubCategories();
   const categories = await getAllCategories();

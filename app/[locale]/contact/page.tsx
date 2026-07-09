@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { Mail, Phone, MapPin, Clock } from "lucide-react";
+import Link from "next/link";
+import { Mail, Phone, MapPin, Clock, Store } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { ContactForm } from "@/components/contact-form";
@@ -131,6 +132,29 @@ export default async function ContactPage({
           <div className="lg:col-span-7 bg-white p-8 border border-brand-secondary/15 rounded-sharp shadow-sm">
             <ContactForm locale={locale} dict={dict.contact} />
           </div>
+        </div>
+
+        {/* Join as a seller CTA */}
+        <div className="mt-12 flex flex-col items-center gap-4 rounded-sharp bg-brand-secondary px-8 py-10 text-center text-brand-bg sm:flex-row sm:justify-between sm:text-start">
+          <div className="flex items-center gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sharp bg-brand-bg/10">
+              <Store size={24} />
+            </span>
+            <div>
+              <h2 className="font-arabic text-xl font-bold">
+                {dict.contact.sellerCtaTitle}
+              </h2>
+              <p className="mt-1 text-sm text-brand-bg/75">
+                {dict.contact.sellerCtaBody}
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`/${locale}/auth/seller-sign-up`}
+            className="shrink-0 rounded-sharp bg-brand-primary px-7 py-3 font-medium text-brand-bg transition-colors hover:bg-brand-primary/90"
+          >
+            {dict.contact.sellerCtaButton}
+          </Link>
         </div>
       </div>
 

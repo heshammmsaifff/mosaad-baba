@@ -2,6 +2,7 @@ import { getAllReviews } from "@/lib/reviews";
 import { ReviewsList } from "@/components/dashboard/reviews-list";
 import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale } from "@/i18n/config";
+import { requireAdminPage } from "@/lib/auth";
 
 export default async function ReviewsAdminPage({
   params,
@@ -9,6 +10,7 @@ export default async function ReviewsAdminPage({
   params: Promise<{ locale: string }>;
 }) {
   const locale = toLocale((await params).locale);
+  await requireAdminPage(locale);
   const dict = await getDictionary(locale);
   const reviews = await getAllReviews();
   const pendingCount = reviews.filter((r) => !r.is_approved).length;

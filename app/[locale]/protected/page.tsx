@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LayoutDashboard } from "lucide-react";
-import { getSessionUser, isStaff } from "@/lib/auth";
+import { getSessionUser, canAccessDashboard } from "@/lib/auth";
 import { getMyOrders } from "@/lib/catalog";
 import { ProfileInfo } from "@/components/profile-info";
 import { MyOrders } from "@/components/my-orders";
@@ -57,9 +57,22 @@ async function ProfilePanel({
               {dict.profile.roles[user.role]}
             </span>
           )}
+          {user.role === "seller" && user.sellerStatus !== "approved" && (
+            <span
+              className={`rounded-sharp px-3 py-1 text-xs font-semibold ${
+                user.sellerStatus === "rejected"
+                  ? "bg-red-500/10 text-red-700"
+                  : "bg-brand-alert/20 text-brand-text/70"
+              }`}
+            >
+              {user.sellerStatus === "rejected"
+                ? dict.profile.sellerRejected
+                : dict.profile.sellerPending}
+            </span>
+          )}
         </div>
 
-        {isStaff(user.role) && (
+        {canAccessDashboard(user) && (
           <Link
             href={`/${locale}/dashboard`}
             className="inline-flex items-center justify-center gap-2 rounded-sharp bg-brand-primary px-5 py-2.5 text-sm font-medium text-brand-bg transition-colors hover:bg-brand-secondary"

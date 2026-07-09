@@ -16,30 +16,46 @@ import {
   X,
   Ticket,
   MessageSquareText,
+  BadgeDollarSign,
+  UserCheck,
+  Share2,
 } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
+import type { UserRole } from "@/lib/auth";
 
 export function DashboardSidebar({
   locale,
   dict,
+  role,
 }: {
   locale: string;
   dict: Dictionary["dashboard"];
+  role: UserRole;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const base = `/${locale}/dashboard`;
 
-  const links = [
-    { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
-    { href: `${base}/orders`, label: dict.manageOrders, Icon: ShoppingBag, exact: false },
-    { href: `${base}/contact-messages`, label: dict.contactMessages, Icon: Mail, exact: false },
-    { href: `${base}/categories`, label: dict.manageCategories, Icon: Layers, exact: false },
-    { href: `${base}/sub-categories`, label: dict.manageSubCategories, Icon: Tag, exact: false },
-    { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
-    { href: `${base}/coupons`, label: dict.manageCoupons, Icon: Ticket, exact: false },
-    { href: `${base}/reviews`, label: dict.manageReviews, Icon: MessageSquareText, exact: false },
-  ];
+  // Sellers get a limited dashboard: their products + their sales.
+  const links =
+    role === "seller"
+      ? [
+          { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
+          { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
+          { href: `${base}/sales`, label: dict.mySales, Icon: BadgeDollarSign, exact: false },
+        ]
+      : [
+          { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
+          { href: `${base}/orders`, label: dict.manageOrders, Icon: ShoppingBag, exact: false },
+          { href: `${base}/contact-messages`, label: dict.contactMessages, Icon: Mail, exact: false },
+          { href: `${base}/categories`, label: dict.manageCategories, Icon: Layers, exact: false },
+          { href: `${base}/sub-categories`, label: dict.manageSubCategories, Icon: Tag, exact: false },
+          { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
+          { href: `${base}/coupons`, label: dict.manageCoupons, Icon: Ticket, exact: false },
+          { href: `${base}/reviews`, label: dict.manageReviews, Icon: MessageSquareText, exact: false },
+          { href: `${base}/sellers`, label: dict.manageSellers, Icon: UserCheck, exact: false },
+          { href: `${base}/social`, label: dict.manageSocial, Icon: Share2, exact: false },
+        ];
 
   const isActive = (href: string, exact: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);

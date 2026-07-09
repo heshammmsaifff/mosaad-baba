@@ -1,13 +1,24 @@
 "use client";
 
-import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/site-config";
+import { whatsappLinkTo } from "@/lib/site-config";
 
-export function WhatsAppButton({ text }: { text: string }) {
-  if (!WHATSAPP_NUMBER) return null;
+/**
+ * Floating WhatsApp button. The number comes from the admin-managed social
+ * links system (mb_social_links) — passed down by the locale layout. Renders
+ * nothing when the admin hasn't added/enabled a WhatsApp channel.
+ */
+export function WhatsAppButton({
+  number,
+  text,
+}: {
+  number: string;
+  text: string;
+}) {
+  if (!number) return null;
 
   return (
     <a
-      href={whatsappLink(text)}
+      href={whatsappLinkTo(number, text)}
       target="_blank"
       rel="noreferrer"
       aria-label="WhatsApp"

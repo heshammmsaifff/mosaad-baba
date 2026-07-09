@@ -14,8 +14,10 @@ import {
 } from "lucide-react";
 import { statusLabel, statusColor, ORDER_STATUSES } from "@/lib/order-status";
 import { getSessionUser } from "@/lib/auth";
+import { getSellerSales } from "@/lib/sellers";
 import { getDictionary } from "@/i18n/dictionaries";
-import { toLocale } from "@/i18n/config";
+import { toLocale, type Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function DashboardPage({
@@ -25,7 +27,13 @@ export default async function DashboardPage({
 }) {
   const locale = toLocale((await params).locale);
   const dict = await getDictionary(locale);
-  
+  const sessionUser = await getSessionUser();
+
+  // Sellers get their own overview: product count + sales, nothing store-wide.
+  if (sessionUser?.role === "seller") {
+    return <SellerOverview locale={locale} dict={dict} userId={sessionUser.id} />;
+  }
+
   const supabase = await createClient();
   const [
     { count: productsCount },
@@ -232,6 +240,91 @@ export default async function DashboardPage({
             <ArrowRight size={18} strokeWidth={2} className="rtl:rotate-180" />
             {dict.dashboard.backProfile}
           </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function SellerOverview({
+  locale,
+  dict,
+  userId,
+}: {
+  locale: Locale;
+  dict: Dictionary;
+  userId: string;
+}) {
+  const supabase = await createClient();
+  const [{ count: productCount }, sales] = await Promise.all([
+    supabase
+      .from("mb_products")
+      .select("id", { count: "exact", head: true })
+      .eq("seller_id", userId),
+    getSellerSales(),
+  ]);
+
+  const revenue = sales.reduce(
+    (s, r) => (r.status !== "cancelled" ? s + Number(r.seller_total) : s),
+    0,
+  );
+  const t = dict.dashboard;
+
+  const cards = [
+    {
+      label: t.myProducts,
+      value: String(productCount ?? 0),
+      href: `/${locale}/dashboard/products`,
+      Icon: Package,
+      color: "bg-brand-primary/10 text-brand-primary",
+    },
+    {
+      label: t.mySales,
+      value: String(sales.length),
+      href: `/${locale}/dashboard/sales`,
+      Icon: ShoppingBag,
+      color: "bg-green-500/10 text-green-600",
+    },
+    {
+      label: t.sales.revenue,
+      value: `${revenue.toLocaleString()} ${dict.product.currency}`,
+      href: `/${locale}/dashboard/sales`,
+      Icon: BanknoteArrowUp,
+      color: "bg-brand-secondary/10 text-brand-secondary",
+    },
+  ];
+
+  return (
+    <div className="text-brand-text">
+      <div className="mx-auto max-w-5xl px-5 py-10">
+        <div className="flex items-center gap-3">
+          <span className="h-3 w-3 shrink-0 bg-brand-alert" />
+          <span className="font-mono text-xs uppercase tracking-[0.25em] text-brand-secondary">
+            {t.title}
+          </span>
+        </div>
+        <h1 className="mt-6 font-arabic text-4xl font-bold text-brand-text sm:text-5xl">
+          {t.sellerWelcome}
+        </h1>
+
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {cards.map(({ label, value, href, Icon, color }) => (
+            <Link
+              key={label}
+              href={href}
+              className="group flex flex-col justify-between rounded-sharp border border-brand-secondary/20 bg-white p-6 transition-all hover:border-brand-primary hover:shadow-md"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className={`flex h-12 w-12 items-center justify-center rounded-sharp ${color}`}>
+                  <Icon size={24} />
+                </span>
+                <span className="font-mono text-2xl font-bold text-brand-text group-hover:text-brand-primary transition-colors">
+                  {value}
+                </span>
+              </div>
+              <span className="mt-6 text-sm font-semibold text-brand-text">{label}</span>
+            </Link>
+          ))}
         </div>
       </div>
     </div>
