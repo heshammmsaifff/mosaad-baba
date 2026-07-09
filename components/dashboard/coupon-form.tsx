@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import { saveCoupon, type FormState } from "@/lib/catalog-actions";
 import type { CouponRow } from "@/lib/catalog";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { SaveButton } from "@/components/dashboard/save-button";
 
 const field =
   "w-full rounded-sharp border border-brand-secondary/25 bg-white px-3 py-2 text-brand-text outline-none focus:border-brand-primary";
@@ -135,13 +136,7 @@ export function CouponForm({
       </div>
 
       <div className="flex gap-3 mt-4">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-sharp bg-brand-primary px-6 py-3 font-medium text-brand-bg transition-colors hover:bg-brand-secondary disabled:opacity-60"
-        >
-          {dict.save}
-        </button>
+        <SaveButton pending={pending} locale={locale} label={dict.save} />
         <button
           type="button"
           onClick={onCancel}

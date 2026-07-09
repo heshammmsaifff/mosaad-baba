@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
 import Swal from "sweetalert2";
-import { Trash2 } from "lucide-react";
 import { saveProduct, type FormState } from "@/lib/catalog-actions";
 import type { CategoryRow, ProductRow, SubCategoryRow } from "@/lib/catalog";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { ImageUploader } from "@/components/dashboard/image-uploader";
+import { SaveButton } from "@/components/dashboard/save-button";
 
 const field =
   "w-full rounded-sharp border border-brand-secondary/25 bg-white px-3 py-2 text-brand-text outline-none focus:border-brand-primary";
@@ -37,9 +37,6 @@ export function ProductForm({
   const f = dict.fields;
 
   const [selectedCategory, setSelectedCategory] = useState(product?.category_id ?? "");
-  const [keptImages, setKeptImages] = useState<
-    { url: string; alt_ar?: string; alt_en?: string }[]
-  >(product?.images ?? []);
 
   useEffect(() => {
     if (state.ok) {
@@ -145,59 +142,16 @@ export function ProductForm({
         </Field>
       </div>
 
+      {/* ── Image Uploader ─────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium text-brand-text">
-          {f.image}{" "}
-          <span className="text-xs text-brand-text/50">
-            ({locale === "ar" ? "حتى ٥ صور" : "up to 5 images"})
-          </span>
+          {f.image}
         </span>
-        <input type="hidden" name="kept_images" value={JSON.stringify(keptImages)} />
-        {keptImages.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {keptImages.map((im, i) => (
-              <div
-                key={i}
-                className="relative h-20 w-20 overflow-hidden rounded-sharp border border-brand-secondary/20"
-              >
-                <Image src={im.url} alt="" fill sizes="80px" className="object-cover" />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setKeptImages((prev) => prev.filter((_, idx) => idx !== i))
-                  }
-                  aria-label="remove image"
-                  className="absolute end-0 top-0 bg-brand-text/70 p-0.5 text-brand-bg hover:bg-red-500"
-                >
-                  <Trash2 size={12} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        {keptImages.length < 5 && (
-          <input
-            name="newImages"
-            type="file"
-            accept="image/*"
-            multiple
-            className="text-sm"
-            onChange={(e) => {
-              const room = 5 - keptImages.length;
-              if (e.target.files && e.target.files.length > room) {
-                Swal.fire({
-                  toast: true,
-                  position: "top",
-                  icon: "warning",
-                  title: locale === "ar" ? "الحد الأقصى ٥ صور" : "Max 5 images",
-                  showConfirmButton: false,
-                  timer: 2500,
-                });
-                e.target.value = "";
-              }
-            }}
-          />
-        )}
+        <ImageUploader
+          existing={product?.images ?? []}
+          max={5}
+          locale={locale}
+        />
       </div>
 
       <div className="flex flex-wrap gap-6 text-sm">
@@ -214,10 +168,12 @@ export function ProductForm({
       </div>
 
       <div className="mt-6 flex gap-3 border-t border-brand-secondary/15 pt-4">
-        <button type="submit" disabled={pending} className="rounded-sharp bg-brand-primary px-6 py-3 font-medium text-brand-bg transition-colors hover:bg-brand-secondary disabled:opacity-60">
-          {dict.save}
-        </button>
-        <button type="button" onClick={onCancel} className="rounded-sharp border border-brand-secondary px-6 py-3 font-medium text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg">
+        <SaveButton pending={pending} locale={locale} label={dict.save} />
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-sharp border border-brand-secondary px-6 py-3 font-medium text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
+        >
           {dict.cancel}
         </button>
       </div>

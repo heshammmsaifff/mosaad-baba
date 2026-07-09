@@ -7,6 +7,7 @@ import { CartDrawer } from "@/components/cart/cart-drawer";
 import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { SocialLinksProvider } from "@/components/social/social-provider";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { SplashScreen } from "@/components/splash-screen";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getSessionUser } from "@/lib/auth";
 import { getVisibleSocialLinks } from "@/lib/social";
@@ -79,6 +80,7 @@ export default async function LocaleLayout({
       className={`${arabic.variable} ${mono.variable}`}
     >
       <body className="font-arabic antialiased">
+        <SplashScreen />
         <CartProvider>
           <WishlistProvider>
           <SocialLinksProvider links={socialLinks}>

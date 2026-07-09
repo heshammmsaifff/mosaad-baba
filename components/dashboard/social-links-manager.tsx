@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
-import { Eye, EyeOff, Save, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Save, Trash2, Loader2 } from "lucide-react";
 import { saveSocialLink, deleteSocialLink } from "@/lib/social-actions";
 import { SocialIcon, PLATFORM_LABELS } from "@/components/social/social-icon";
 import {
@@ -153,10 +153,16 @@ export function SocialLinksManager({
                 type="button"
                 disabled={pending || !row.value.trim()}
                 onClick={() => save(platform)}
-                className="inline-flex items-center gap-1.5 rounded-sharp bg-brand-secondary px-4 py-2 text-xs font-semibold text-brand-bg transition-colors hover:bg-brand-primary disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-sharp bg-brand-secondary px-4 py-2 text-xs font-semibold text-brand-bg transition-all hover:bg-brand-primary disabled:opacity-50"
               >
-                <Save size={14} />
-                {dict.save}
+                {pending ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <Save size={14} />
+                )}
+                {pending
+                  ? (locale === "ar" ? "جاري الحفظ…" : "Saving…")
+                  : dict.save}
               </button>
               {existing && (
                 <button
