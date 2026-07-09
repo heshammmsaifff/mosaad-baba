@@ -92,11 +92,11 @@ export function DashboardSidebar({
       <div className="flex items-center justify-between p-4">
         <Link href={base} className="flex items-center gap-2 font-arabic text-lg font-bold text-brand-text">
           <Image
-            src="/logo-withput-text.jpeg"
+            src="/logo-without-text.png"
             alt="Logo"
-            width={28}
-            height={28}
-            className="rounded-full object-cover border border-brand-secondary/10"
+            width={50}
+            height={50}
+            className="object-cover border border-brand-secondary/10"
           />
           <span>مسعد <span className="text-brand-primary">بابا</span></span>
         </Link>
