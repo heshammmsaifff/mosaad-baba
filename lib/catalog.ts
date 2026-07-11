@@ -259,6 +259,20 @@ export async function getRelatedProducts(
   return (data as Product[]) ?? [];
 }
 
+/** Newest active products for the "New arrivals" homepage section. */
+export async function getNewArrivals(limit = 4): Promise<Product[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("mb_products")
+    .select(
+      "id, slug, name_ar, name_en, price, compare_at_price, currency, images",
+    )
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return (data as Product[]) ?? [];
+}
+
 /** Active featured products for the homepage showcase, ordered. */
 export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
   const supabase = await createClient();
@@ -359,4 +373,42 @@ export async function getAllCoupons(): Promise<CouponRow[]> {
     .select("id, code, discount_type, discount_value, expiration_date, max_usages, used_count, is_active, created_at")
     .order("created_at", { ascending: false });
   return (data as CouponRow[]) ?? [];
+}
+
+export type HeaderRow = {
+  id: string;
+  title_ar: string | null;
+  title_en: string | null;
+  subtitle_ar: string | null;
+  subtitle_en: string | null;
+  image_url: string;
+  link: string | null;
+  is_active: boolean;
+  created_at: string;
+};
+
+const HEADER_COLS =
+  "id, title_ar, title_en, subtitle_ar, subtitle_en, image_url, link, is_active, created_at";
+
+/** All promo banners for the dashboard (staff read via RLS). */
+export async function getAllHeaders(): Promise<HeaderRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("mb_headers")
+    .select(HEADER_COLS)
+    .order("created_at", { ascending: false });
+  return (data as HeaderRow[]) ?? [];
+}
+
+/** The newest active promo banner for the homepage, or null. */
+export async function getActiveHeader(): Promise<HeaderRow | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("mb_headers")
+    .select(HEADER_COLS)
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data as HeaderRow) ?? null;
 }

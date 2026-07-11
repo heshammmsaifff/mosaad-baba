@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpLeft } from "lucide-react";
 
 export type HeroDict = {
   kicker: string;
@@ -40,12 +42,12 @@ const HERO_IMAGES: HeroImage[] = [
  * sharp-edged "Mosaad Baba" brand. Copy on one side, up to 4 images as a
  * constructed offset mosaic on the other.
  */
-export function Hero({ dict }: { dict: HeroDict }) {
+export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
   return (
     <section className="relative w-full overflow-hidden bg-brand-bg text-brand-text">
       <IsoBackdrop />
       <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 py-16 lg:grid-cols-12 lg:gap-8 lg:py-24">
-        <HeroCopy dict={dict} className="lg:col-span-5" />
+        <HeroCopy dict={dict} locale={locale} className="lg:col-span-5" />
         <div className="lg:col-span-7">
           <Mosaic images={HERO_IMAGES} />
         </div>
@@ -54,7 +56,15 @@ export function Hero({ dict }: { dict: HeroDict }) {
   );
 }
 
-function HeroCopy({ dict, className }: { dict: HeroDict; className?: string }) {
+function HeroCopy({
+  dict,
+  locale,
+  className,
+}: {
+  dict: HeroDict;
+  locale: string;
+  className?: string;
+}) {
   return (
     <div className={className}>
       <div className="flex items-center gap-3">
@@ -75,21 +85,22 @@ function HeroCopy({ dict, className }: { dict: HeroDict; className?: string }) {
       </p>
 
       <div className="mt-9 flex flex-wrap items-center gap-4">
-        <a
-          href="#products"
-          className="inline-flex items-center gap-2 rounded-sharp bg-brand-primary px-7 py-3.5 font-medium text-brand-bg transition-colors hover:bg-brand-secondary"
+        <Link
+          href={`/${locale}/shop`}
+          className="group inline-flex items-center gap-2 rounded-sharp bg-brand-primary px-8 py-4 text-base font-semibold text-brand-bg shadow-sm transition-colors hover:bg-brand-secondary"
         >
           {dict.shop}
-          <span aria-hidden className="font-mono">
-            ↖
-          </span>
-        </a>
-        <a
-          href="#about"
-          className="inline-flex items-center rounded-sharp border border-brand-secondary px-7 py-3.5 font-medium text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
+          <ArrowUpLeft
+            size={18}
+            className="transition-transform group-hover:-translate-y-0.5 ltr:rotate-90 ltr:group-hover:translate-x-0.5 ltr:group-hover:translate-y-0"
+          />
+        </Link>
+        <Link
+          href={`/${locale}/about`}
+          className="inline-flex items-center rounded-sharp border border-brand-secondary px-7 py-4 font-medium text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
         >
           {dict.more}
-        </a>
+        </Link>
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Heart, ShoppingBag, Trash2 } from "lucide-react";
+import { SafeImage } from "@/components/safe-image";
 import { useWishlist } from "./wishlist-provider";
 import { useCart } from "@/components/cart/cart-provider";
 
@@ -52,15 +52,13 @@ export function WishlistView({
             className="relative block aspect-square overflow-hidden"
             aria-label={item.name}
           >
-            {item.image && (
-              <Image
-                src={item.image}
-                alt={item.name}
-                fill
-                sizes="(max-width: 768px) 50vw, 25vw"
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            )}
+            <SafeImage
+              src={item.image}
+              alt={item.name}
+              fill
+              sizes="(max-width: 768px) 50vw, 25vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+            />
           </Link>
           <div className="flex flex-1 flex-col gap-2 p-4">
             <h3 className="line-clamp-1 font-medium text-brand-text">

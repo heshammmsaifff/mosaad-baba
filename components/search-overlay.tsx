@@ -8,9 +8,9 @@ import {
   useState,
   useTransition,
 } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Search, X, ArrowLeft, TrendingUp, Layers } from "lucide-react";
+import { SafeImage } from "@/components/safe-image";
 import {
   searchCatalog,
   type SearchResults,
@@ -240,15 +240,13 @@ export function SearchOverlay({
                               }`}
                             >
                               <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15 bg-white">
-                                {img?.url && (
-                                  <Image
-                                    src={img.url}
-                                    alt={(isAr ? img.alt_ar : img.alt_en) ?? name}
-                                    fill
-                                    sizes="56px"
-                                    className="object-cover"
-                                  />
-                                )}
+                                <SafeImage
+                                  src={img?.url}
+                                  alt={(isAr ? img?.alt_ar : img?.alt_en) ?? name}
+                                  fill
+                                  sizes="56px"
+                                  className="object-cover"
+                                />
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="line-clamp-1 text-sm font-medium text-brand-text">

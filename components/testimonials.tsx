@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Quote } from "lucide-react";
-import { getFeaturedReviews } from "@/lib/reviews";
+import { getFeaturedReviewsCached } from "@/lib/cached";
 import { StarRating } from "@/components/star-rating";
 import { SectionHeading } from "@/components/section-heading";
 import type { Locale } from "@/i18n/config";
@@ -15,7 +15,7 @@ export async function Testimonials({
   title: string;
   sub: string;
 }) {
-  const reviews = await getFeaturedReviews(6);
+  const reviews = await getFeaturedReviewsCached(6);
   if (!reviews.length) return null;
   const isAr = locale === "ar";
 

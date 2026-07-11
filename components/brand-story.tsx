@@ -1,4 +1,5 @@
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { Check, ArrowLeft } from "lucide-react";
 
 export type BrandDict = {
   brandTitle: string;
@@ -6,9 +7,10 @@ export type BrandDict = {
   brandPoint1: string;
   brandPoint2: string;
   brandPoint3: string;
+  brandCta: string;
 };
 
-export function BrandStory({ dict }: { dict: BrandDict }) {
+export function BrandStory({ dict, locale }: { dict: BrandDict; locale: string }) {
   const points = [dict.brandPoint1, dict.brandPoint2, dict.brandPoint3];
 
   return (
@@ -21,6 +23,13 @@ export function BrandStory({ dict }: { dict: BrandDict }) {
           <p className="mt-4 max-w-md leading-relaxed text-brand-bg/80">
             {dict.brandBody}
           </p>
+          <Link
+            href={`/${locale}/shop`}
+            className="mt-7 inline-flex items-center gap-2 rounded-sharp bg-brand-primary px-7 py-3.5 font-semibold text-brand-bg transition-colors hover:bg-brand-bg hover:text-brand-secondary"
+          >
+            {dict.brandCta}
+            <ArrowLeft size={16} className="ltr:rotate-180" />
+          </Link>
         </div>
         <ul className="flex flex-col gap-4">
           {points.map((point) => (

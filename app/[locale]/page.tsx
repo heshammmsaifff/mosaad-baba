@@ -4,8 +4,11 @@ import { Hero } from "@/components/hero";
 import { TrustBar } from "@/components/trust-bar";
 import { CategoryGrid } from "@/components/category-grid";
 import { FeaturedProducts } from "@/components/featured-products";
+import { NewArrivals } from "@/components/new-arrivals";
 import { Testimonials } from "@/components/testimonials";
 import { BrandStory } from "@/components/brand-story";
+import { FinalCta } from "@/components/final-cta";
+import { PromoBanner } from "@/components/promo-banner";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { hasEnvVars } from "@/lib/utils";
@@ -52,7 +55,11 @@ export default async function Home({
       />
 
       <div className="flex w-full flex-col">
-        <Hero dict={dict.hero} />
+        <Hero dict={dict.hero} locale={locale} />
+
+        <Suspense fallback={null}>
+          <PromoBanner locale={locale} ctaLabel={dict.home.promoCta} />
+        </Suspense>
 
         <TrustBar dict={dict.home.trust} />
 
@@ -61,6 +68,7 @@ export default async function Home({
             locale={locale}
             title={dict.home.categoriesTitle}
             sub={dict.home.categoriesSub}
+            viewAllLabel={dict.home.shopAllCategories}
           />
         </Suspense>
 
@@ -69,6 +77,17 @@ export default async function Home({
             locale={locale}
             title={dict.home.featuredTitle}
             sub={dict.home.featuredSub}
+            viewAllLabel={dict.home.viewAllProducts}
+            productDict={dict.product}
+          />
+        </Suspense>
+
+        <Suspense fallback={<HomeSectionSkeleton count={4} />}>
+          <NewArrivals
+            locale={locale}
+            title={dict.home.newArrivalsTitle}
+            sub={dict.home.newArrivalsSub}
+            viewAllLabel={dict.home.viewAllProducts}
             productDict={dict.product}
           />
         </Suspense>
@@ -81,7 +100,18 @@ export default async function Home({
           />
         </Suspense>
 
-        <BrandStory dict={dict.home} />
+        <BrandStory dict={dict.home} locale={locale} />
+
+        <FinalCta
+          locale={locale}
+          dict={{
+            kicker: dict.home.finalCtaKicker,
+            title: dict.home.finalCtaTitle,
+            body: dict.home.finalCtaBody,
+            button: dict.home.finalCtaButton,
+            secondary: dict.home.finalCtaSecondary,
+          }}
+        />
       </div>
 
       <SiteFooter locale={locale} dict={dict} />

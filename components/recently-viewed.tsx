@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import { SafeImage } from "@/components/safe-image";
 import { SectionHeading } from "@/components/section-heading";
 
 export type RecentProduct = {
@@ -70,15 +70,13 @@ export function RecentlyViewed({
             className="group overflow-hidden rounded-sharp border border-brand-secondary/15 bg-white"
           >
             <div className="relative aspect-square overflow-hidden">
-              {p.image && (
-                <Image
-                  src={p.image}
-                  alt={p.name}
-                  fill
-                  sizes="(max-width: 768px) 50vw, 25vw"
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              )}
+              <SafeImage
+                src={p.image}
+                alt={p.name}
+                fill
+                sizes="(max-width: 768px) 50vw, 25vw"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
+              />
             </div>
             <div className="flex flex-col gap-1 p-3">
               <span className="line-clamp-1 text-sm font-medium text-brand-text group-hover:text-brand-primary">

@@ -10,7 +10,7 @@ import { WhatsAppButton } from "@/components/whatsapp-button";
 import { SplashScreen } from "@/components/splash-screen";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getSessionUser } from "@/lib/auth";
-import { getVisibleSocialLinks } from "@/lib/social";
+import { getVisibleSocialLinksCached } from "@/lib/cached";
 import "../globals.css";
 
 import { SITE_URL } from "@/lib/seo";
@@ -65,7 +65,7 @@ export default async function LocaleLayout({
   const [dict, user, socialLinks] = await Promise.all([
     getDictionary(locale),
     getSessionUser(),
-    getVisibleSocialLinks(),
+    getVisibleSocialLinksCached(),
   ]);
   const isLoggedIn = !!user;
   // Floating button number comes from the admin-managed social links system.

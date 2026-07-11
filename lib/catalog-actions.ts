@@ -7,6 +7,7 @@ import { uploadImage } from "@/lib/cloudinary";
 import { shippingFee } from "@/lib/shipping";
 import { notifyAdminNewOrder } from "@/lib/notify";
 import { paymentsActive, buildKashierPaymentUrl } from "@/lib/kashier";
+import { revalidateCatalogCache, revalidateHeadersCache } from "@/lib/cached";
 import { toLocale } from "@/i18n/config";
 
 export type FormState = {
@@ -115,6 +116,7 @@ export async function saveProduct(
       if (error) return { error: error.message };
     }
 
+    revalidateCatalogCache();
     revalidatePath(`/${locale}`);
     revalidatePath(`/${locale}/dashboard/products`);
     return { ok: true };
@@ -131,6 +133,7 @@ export async function deleteProduct(formData: FormData): Promise<DeleteResult> {
   if (user.role === "seller") del = del.eq("seller_id", user.id);
   const { error } = await del;
   if (error) return { ok: false, error: "generic" };
+  revalidateCatalogCache();
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/dashboard/products`);
   return { ok: true };
@@ -169,6 +172,7 @@ export async function saveCategory(
       if (error) return { error: error.message };
     }
 
+    revalidateCatalogCache();
     revalidatePath(`/${locale}`);
     revalidatePath(`/${locale}/dashboard/categories`);
     return { ok: true };
@@ -192,6 +196,7 @@ export async function deleteCategory(formData: FormData): Promise<DeleteResult> 
 
   const { error } = await supabase.from("mb_categories").delete().eq("id", id);
   if (error) return { ok: false, error: "generic" };
+  revalidateCatalogCache();
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/dashboard/categories`);
   return { ok: true };
@@ -573,6 +578,68 @@ export async function deleteCoupon(formData: FormData): Promise<DeleteResult> {
   if (error) return { ok: false, error: "generic" };
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/dashboard/coupons`);
+  return { ok: true };
+}
+
+// ===== Promo banners (mb_headers) =====
+export async function saveHeader(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    await requireStaff();
+    const supabase = await createClient();
+    const locale = toLocale(str(formData, "locale"));
+    const id = str(formData, "id");
+
+    const payload: Record<string, unknown> = {
+      title_ar: str(formData, "title_ar") || null,
+      title_en: str(formData, "title_en") || null,
+      subtitle_ar: str(formData, "subtitle_ar") || null,
+      subtitle_en: str(formData, "subtitle_en") || null,
+      link: str(formData, "link") || null,
+      is_active: bool(formData, "is_active"),
+    };
+
+    const file = formData.get("image");
+    if (file instanceof File && file.size > 0) {
+      payload.image_url = await uploadImage(file, "mosaad-baba/headers");
+    } else if (!id) {
+      // image_url is NOT NULL, required on create.
+      return {
+        error:
+          locale === "ar"
+            ? "من فضلك اختر صورة للبانر."
+            : "Please choose a banner image.",
+      };
+    }
+
+    if (id) {
+      const { error } = await supabase.from("mb_headers").update(payload).eq("id", id);
+      if (error) return { error: error.message };
+    } else {
+      const { error } = await supabase.from("mb_headers").insert(payload);
+      if (error) return { error: error.message };
+    }
+
+    revalidatePath(`/${locale}`);
+    revalidatePath(`/${locale}/dashboard/manage-header`);
+    return { ok: true };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "error" };
+  }
+}
+
+export async function deleteHeader(formData: FormData): Promise<DeleteResult> {
+  await requireStaff();
+  const supabase = await createClient();
+  const locale = toLocale(str(formData, "locale"));
+  const id = str(formData, "id");
+
+  const { error } = await supabase.from("mb_headers").delete().eq("id", id);
+  if (error) return { ok: false, error: "generic" };
+  revalidatePath(`/${locale}`);
+  revalidatePath(`/${locale}/dashboard/manage-header`);
   return { ok: true };
 }
 

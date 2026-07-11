@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage } from "@/components/safe-image";
 import { getAllCategories } from "@/lib/catalog";
 import { deleteCategory } from "@/lib/catalog-actions";
 import { DeleteButton } from "@/components/dashboard/delete-button";
@@ -33,9 +33,7 @@ export default async function CategoriesAdminPage({
           {categories.map((c) => (
             <li key={c.id} className="flex items-center gap-4 py-3">
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
-                {c.image_url && (
-                  <Image src={c.image_url} alt="" fill sizes="56px" className="object-cover" />
-                )}
+                <SafeImage src={c.image_url} alt="" fill sizes="56px" className="object-cover" />
               </div>
               <div className="flex-1">
                 <p className="font-medium text-brand-text">

@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import Swal from "sweetalert2";
 import { useCart } from "@/components/cart/cart-provider";
+import { SafeImage } from "@/components/safe-image";
 import { StarRating } from "@/components/star-rating";
 import { WishlistButton } from "@/components/wishlist/wishlist-button";
 
@@ -81,15 +81,13 @@ export function ProductCard({
         isList ? "w-36 shrink-0" : ""
       }`}
     >
-      {product.image && (
-        <Image
-          src={product.image}
-          alt={product.alt}
-          fill
-          sizes={isList ? "144px" : "(max-width: 768px) 50vw, 25vw"}
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-      )}
+      <SafeImage
+        src={product.image}
+        alt={product.alt}
+        fill
+        sizes={isList ? "144px" : "(max-width: 768px) 50vw, 25vw"}
+        className="object-cover transition-transform duration-500 group-hover:scale-105"
+      />
       {discount && (
         <span className="absolute start-0 top-0 bg-brand-primary px-2 py-1 font-mono text-xs text-brand-bg">
           -{discount}% {dict.off}

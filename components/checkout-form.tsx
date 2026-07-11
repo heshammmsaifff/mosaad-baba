@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import { SafeImage } from "@/components/safe-image";
 import Swal from "sweetalert2";
 import { useCart } from "@/components/cart/cart-provider";
 import { placeOrder, verifyCouponCode, type FormState, type VerifyResult } from "@/lib/catalog-actions";
@@ -352,11 +352,9 @@ export function CheckoutForm({
         <div className="flex flex-col divide-y divide-brand-secondary/10 max-h-[220px] overflow-y-auto pr-1">
           {items.map((item) => (
             <div key={item.id} className="flex gap-4 py-3 items-center">
-              {item.image && (
-                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/10">
-                  <Image src={item.image} alt={item.name} fill sizes="56px" className="object-cover" />
-                </div>
-              )}
+              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/10">
+                <SafeImage src={item.image} alt={item.name} fill sizes="56px" className="object-cover" />
+              </div>
               <div className="flex-grow min-w-0">
                 <h4 className="font-semibold text-xs text-brand-text truncate">{item.name}</h4>
                 <p className="text-[11px] text-brand-text/50 font-mono mt-0.5">

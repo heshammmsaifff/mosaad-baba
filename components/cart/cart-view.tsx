@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SafeImage } from "@/components/safe-image";
 import Swal from "sweetalert2";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
@@ -92,15 +92,13 @@ export function CartView({
         {items.map((it) => (
           <li key={it.id} className="flex items-center gap-4 py-4">
             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
-              {it.image && (
-                <Image
-                  src={it.image}
-                  alt={it.name}
-                  fill
-                  sizes="64px"
-                  className="object-cover"
-                />
-              )}
+              <SafeImage
+                src={it.image}
+                alt={it.name}
+                fill
+                sizes="64px"
+                className="object-cover"
+              />
             </div>
             <div className="flex-1">
               <p className="font-medium text-brand-text">{it.name}</p>

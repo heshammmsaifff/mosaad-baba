@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage } from "@/components/safe-image";
 import { getAllCategories, getAllProducts, getAllSubCategories } from "@/lib/catalog";
 import { deleteProduct } from "@/lib/catalog-actions";
 import { getSessionUser } from "@/lib/auth";
@@ -45,9 +45,7 @@ export default async function ProductsAdminPage({
           {products.map((p) => (
             <li key={p.id} className="flex items-center gap-4 py-3">
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
-                {p.images?.[0]?.url && (
-                  <Image src={p.images[0].url} alt="" fill sizes="56px" className="object-cover" />
-                )}
+                <SafeImage src={p.images?.[0]?.url} alt="" fill sizes="56px" className="object-cover" />
               </div>
               <div className="flex-1">
                 <p className="font-medium text-brand-text">

@@ -19,6 +19,7 @@ import {
   BadgeDollarSign,
   UserCheck,
   Share2,
+  Megaphone,
 } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { UserRole } from "@/lib/auth";
@@ -53,6 +54,7 @@ export function DashboardSidebar({
           { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
           { href: `${base}/coupons`, label: dict.manageCoupons, Icon: Ticket, exact: false },
           { href: `${base}/reviews`, label: dict.manageReviews, Icon: MessageSquareText, exact: false },
+          { href: `${base}/manage-header`, label: dict.manageHeader, Icon: Megaphone, exact: false },
           { href: `${base}/sellers`, label: dict.manageSellers, Icon: UserCheck, exact: false },
           { href: `${base}/social`, label: dict.manageSocial, Icon: Share2, exact: false },
         ];

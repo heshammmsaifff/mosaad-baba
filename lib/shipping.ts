@@ -20,7 +20,12 @@ export const GOVERNORATES: Governorate[] = [
   { key: "sharqia", name_ar: "الشرقية", name_en: "Sharqia", fee: 55 },
   { key: "gharbia", name_ar: "الغربية", name_en: "Gharbia", fee: 55 },
   { key: "monufia", name_ar: "المنوفية", name_en: "Monufia", fee: 55 },
-  { key: "kafr-el-sheikh", name_ar: "كفر الشيخ", name_en: "Kafr El Sheikh", fee: 60 },
+  {
+    key: "kafr-el-sheikh",
+    name_ar: "كفر الشيخ",
+    name_en: "Kafr El Sheikh",
+    fee: 60,
+  },
   { key: "beheira", name_ar: "البحيرة", name_en: "Beheira", fee: 60 },
   { key: "damietta", name_ar: "دمياط", name_en: "Damietta", fee: 60 },
   { key: "port-said", name_ar: "بورسعيد", name_en: "Port Said", fee: 65 },
@@ -35,10 +40,25 @@ export const GOVERNORATES: Governorate[] = [
   { key: "luxor", name_ar: "الأقصر", name_en: "Luxor", fee: 90 },
   { key: "aswan", name_ar: "أسوان", name_en: "Aswan", fee: 95 },
   { key: "red-sea", name_ar: "البحر الأحمر", name_en: "Red Sea", fee: 100 },
-  { key: "new-valley", name_ar: "الوادي الجديد", name_en: "New Valley", fee: 110 },
+  {
+    key: "new-valley",
+    name_ar: "الوادي الجديد",
+    name_en: "New Valley",
+    fee: 110,
+  },
   { key: "matrouh", name_ar: "مطروح", name_en: "Matrouh", fee: 100 },
-  { key: "north-sinai", name_ar: "شمال سيناء", name_en: "North Sinai", fee: 110 },
-  { key: "south-sinai", name_ar: "جنوب سيناء", name_en: "South Sinai", fee: 110 },
+  {
+    key: "north-sinai",
+    name_ar: "شمال سيناء",
+    name_en: "North Sinai",
+    fee: 110,
+  },
+  {
+    key: "south-sinai",
+    name_ar: "جنوب سيناء",
+    name_en: "South Sinai",
+    fee: 110,
+  },
 ];
 
 export function governorateByKey(key: string): Governorate | undefined {

@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
+import { SafeImage } from "@/components/safe-image";
 
 export function ProductGallery({
   images,
@@ -34,7 +34,7 @@ export function ProductGallery({
         onMouseLeave={() => setZoom(false)}
         onMouseMove={onMove}
       >
-        <Image
+        <SafeImage
           src={images[active].url}
           alt={images[active].alt ?? alt}
           fill
@@ -60,7 +60,7 @@ export function ProductGallery({
                 i === active ? "border-brand-primary" : "border-brand-secondary/15"
               }`}
             >
-              <Image src={im.url} alt="" fill sizes="64px" className="object-cover" />
+              <SafeImage src={im.url} alt="" fill sizes="64px" className="object-cover" />
             </button>
           ))}
         </div>
