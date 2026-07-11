@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser, isStaff } from "@/lib/auth";
 import { toLocale } from "@/i18n/config";
+import { revalidateReviewsCache } from "@/lib/cached";
 
 export type ReviewFormState = {
   ok?: boolean;
@@ -71,6 +72,7 @@ export async function setReviewApproval(formData: FormData): Promise<ModerationR
       .update({ is_approved: approve, ...(approve ? {} : { is_featured: false }) })
       .eq("id", str(formData, "id"));
     if (error) return { ok: false };
+    revalidateReviewsCache();
     revalidatePath(`/${locale}/dashboard/reviews`);
     revalidatePath(`/${locale}`);
     return { ok: true };
@@ -90,6 +92,7 @@ export async function setReviewFeatured(formData: FormData): Promise<ModerationR
       .update({ is_featured: feature })
       .eq("id", str(formData, "id"));
     if (error) return { ok: false };
+    revalidateReviewsCache();
     revalidatePath(`/${locale}/dashboard/reviews`);
     revalidatePath(`/${locale}`);
     return { ok: true };
@@ -108,6 +111,7 @@ export async function deleteReview(formData: FormData): Promise<ModerationResult
       .delete()
       .eq("id", str(formData, "id"));
     if (error) return { ok: false };
+    revalidateReviewsCache();
     revalidatePath(`/${locale}/dashboard/reviews`);
     revalidatePath(`/${locale}`);
     return { ok: true };

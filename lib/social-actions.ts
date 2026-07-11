@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser, isAdmin } from "@/lib/auth";
 import { SOCIAL_PLATFORMS, type SocialPlatform } from "@/lib/social-types";
 import { toLocale } from "@/i18n/config";
+import { revalidateSocialCache } from "@/lib/cached";
 
 export type SocialActionResult = { ok: boolean; error?: string };
 
@@ -50,6 +51,7 @@ export async function saveSocialLink(
     );
     if (error) return { ok: false, error: error.message };
 
+    revalidateSocialCache();
     revalidateSite(locale);
     return { ok: true };
   } catch {
@@ -72,6 +74,7 @@ export async function deleteSocialLink(
       .eq("platform", str(formData, "platform"));
     if (error) return { ok: false, error: error.message };
 
+    revalidateSocialCache();
     revalidateSite(locale);
     return { ok: true };
   } catch {

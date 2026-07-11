@@ -28,10 +28,10 @@ export const CACHE_TAGS = {
 const REVALIDATE = 300; // seconds
 
 /** Call from mutation actions to refresh cached content immediately. */
-export const revalidateCatalogCache = () => revalidateTag(CACHE_TAGS.catalog);
-export const revalidateHeadersCache = () => revalidateTag(CACHE_TAGS.headers);
-export const revalidateReviewsCache = () => revalidateTag(CACHE_TAGS.reviews);
-export const revalidateSocialCache = () => revalidateTag(CACHE_TAGS.social);
+export const revalidateCatalogCache = () => revalidateTag(CACHE_TAGS.catalog, {});
+export const revalidateHeadersCache = () => revalidateTag(CACHE_TAGS.headers, {});
+export const revalidateReviewsCache = () => revalidateTag(CACHE_TAGS.reviews, {});
+export const revalidateSocialCache = () => revalidateTag(CACHE_TAGS.social, {});
 
 export const getVisibleSocialLinksCached = unstable_cache(
   async (): Promise<SocialLink[]> => {

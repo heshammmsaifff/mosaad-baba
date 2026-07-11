@@ -622,6 +622,7 @@ export async function saveHeader(
       if (error) return { error: error.message };
     }
 
+    revalidateHeadersCache();
     revalidatePath(`/${locale}`);
     revalidatePath(`/${locale}/dashboard/manage-header`);
     return { ok: true };
@@ -638,6 +639,7 @@ export async function deleteHeader(formData: FormData): Promise<DeleteResult> {
 
   const { error } = await supabase.from("mb_headers").delete().eq("id", id);
   if (error) return { ok: false, error: "generic" };
+  revalidateHeadersCache();
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/dashboard/manage-header`);
   return { ok: true };
