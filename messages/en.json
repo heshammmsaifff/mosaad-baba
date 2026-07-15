@@ -74,6 +74,25 @@
     "manageReviews": "Manage Reviews",
     "manageSellers": "Sellers",
     "manageSocial": "Social Links",
+    "manageDonations": "Donation Box",
+    "activeNow": "Active now",
+    "donationsAdmin": {
+      "views": "page visits",
+      "pageNote": "Add the e-wallet numbers and InstaPay usernames donors can use. Hide a channel to remove it from the donate page without deleting it.",
+      "addNew": "Add a donation channel",
+      "kind": "Type",
+      "wallet": "E-wallet",
+      "instapay": "InstaPay",
+      "label": "Label",
+      "value": "Number / username",
+      "labelPlaceholder": "e.g. Vodafone Cash",
+      "walletPlaceholder": "e.g. 01092141964",
+      "instapayPlaceholder": "e.g. name@instapay",
+      "add": "Add",
+      "empty": "No donation channels yet.",
+      "visible": "Visible on the donate page",
+      "hidden": "Hidden"
+    },
     "manageHeader": "Promo Banner",
     "newHeader": "New banner",
     "noHeaders": "No promo banners yet.",
@@ -506,6 +525,31 @@
     "track": "Track order",
     "continue": "Continue shopping",
     "whatsapp": "Chat with us on WhatsApp"
+  },
+  "donation": {
+    "nav": "Donation Box",
+    "home": {
+      "kicker": "Lend a hand",
+      "title": "Donation Box for brides-to-be",
+      "body": "Many soon-to-be brides can't afford the basic home appliances they need to start their new life. A small contribution from you can make a real difference.",
+      "button": "Learn more & donate"
+    },
+    "page": {
+      "title": "Donation Box",
+      "subtitle": "Help a bride-to-be furnish her new home",
+      "storyTitle": "A small gift, a big difference",
+      "storyBody1": "Every home needs its essentials — a stove, a fridge, a kettle, the small things that turn a house into a home. For many brides-to-be from families in need, even these basics are out of reach.",
+      "storyBody2": "Through the Mosaad Baba Donation Box, your contribution goes toward home appliances and kitchenware for brides who can't afford them. Every pound helps a family start their new life with dignity.",
+      "howTitle": "How to donate",
+      "howBody": "Send your contribution to any of the channels below, then reach out to us so we can direct it where it's needed most.",
+      "walletsTitle": "E-wallets",
+      "instapayTitle": "InstaPay",
+      "copy": "Copy",
+      "copied": "Copied ✓",
+      "empty": "Donation channels will be available soon — please check back shortly.",
+      "thanks": "Thank you for your generosity 💛",
+      "imageAlt": "Home appliances for brides in need"
+    }
   },
   "about": {
     "kicker": "Our story",

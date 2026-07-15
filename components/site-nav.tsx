@@ -4,7 +4,7 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Menu, X, ShoppingBag, Search, Heart } from "lucide-react";
+import { Menu, X, ShoppingBag, Search, Heart, HeartHandshake } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { useWishlist } from "@/components/wishlist/wishlist-provider";
 import { SearchOverlay } from "@/components/search-overlay";
@@ -73,6 +73,13 @@ export function SiteNav({
             className="text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
           >
             {dict.nav.faq}
+          </Link>
+          <Link
+            href={`/${locale}/donate`}
+            className="inline-flex items-center gap-1.5 rounded-sharp bg-brand-primary/10 px-3 py-1.5 text-sm font-semibold text-brand-primary transition-colors hover:bg-brand-primary hover:text-brand-bg"
+          >
+            <HeartHandshake size={15} />
+            {dict.donation.nav}
           </Link>
         </div>
 
@@ -169,6 +176,21 @@ export function SiteNav({
               className="text-sm font-medium text-brand-text hover:text-brand-primary"
             >
               {dict.nav.contact}
+            </Link>
+            <Link
+              href={`/${locale}/faq`}
+              onClick={() => setMenuOpen(false)}
+              className="text-sm font-medium text-brand-text hover:text-brand-primary"
+            >
+              {dict.nav.faq}
+            </Link>
+            <Link
+              href={`/${locale}/donate`}
+              onClick={() => setMenuOpen(false)}
+              className="inline-flex items-center gap-1.5 rounded-sharp bg-brand-primary/10 px-3 py-1.5 text-sm font-semibold text-brand-primary"
+            >
+              <HeartHandshake size={15} />
+              {dict.donation.nav}
             </Link>
             <hr className="w-full border-brand-secondary/10" />
             {authSlot}

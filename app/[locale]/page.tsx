@@ -9,6 +9,7 @@ import { Testimonials } from "@/components/testimonials";
 import { BrandStory } from "@/components/brand-story";
 import { FinalCta } from "@/components/final-cta";
 import { PromoBanner } from "@/components/promo-banner";
+import { DonateBand } from "@/components/donation/donate-band";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { hasEnvVars } from "@/lib/utils";
@@ -101,6 +102,8 @@ export default async function Home({
         </Suspense>
 
         <BrandStory dict={dict.home} locale={locale} />
+
+        <DonateBand locale={locale} dict={dict.donation.home} />
 
         <FinalCta
           locale={locale}

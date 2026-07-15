@@ -7,6 +7,7 @@ import { CartDrawer } from "@/components/cart/cart-drawer";
 import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { SocialLinksProvider } from "@/components/social/social-provider";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { SplashScreen } from "@/components/splash-screen";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getSessionUser } from "@/lib/auth";
@@ -97,6 +98,7 @@ export default async function LocaleLayout({
               locale === "ar" ? "مرحبًا، محتاج مساعدة" : "Hi, I need some help"
             }
           />
+          <PresenceHeartbeat />
           </SocialLinksProvider>
           </WishlistProvider>
         </CartProvider>

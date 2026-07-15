@@ -20,7 +20,9 @@ import {
   UserCheck,
   Share2,
   Megaphone,
+  HeartHandshake,
 } from "lucide-react";
+import { ActiveUsersBadge } from "@/components/dashboard/active-users-badge";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { UserRole } from "@/lib/auth";
 
@@ -55,6 +57,7 @@ export function DashboardSidebar({
           { href: `${base}/coupons`, label: dict.manageCoupons, Icon: Ticket, exact: false },
           { href: `${base}/reviews`, label: dict.manageReviews, Icon: MessageSquareText, exact: false },
           { href: `${base}/manage-header`, label: dict.manageHeader, Icon: Megaphone, exact: false },
+          { href: `${base}/donations`, label: dict.manageDonations, Icon: HeartHandshake, exact: false },
           { href: `${base}/sellers`, label: dict.manageSellers, Icon: UserCheck, exact: false },
           { href: `${base}/social`, label: dict.manageSocial, Icon: Share2, exact: false },
         ];
@@ -111,7 +114,10 @@ export function DashboardSidebar({
           {open ? <X size={22} /> : <Menu size={22} />}
         </button>
       </div>
-      <div className={`px-4 pb-4 ${open ? "block" : "hidden"} md:block`}>{nav}</div>
+      <div className={`pb-4 ${open ? "block" : "hidden"} md:block`}>
+        {role === "admin" && <ActiveUsersBadge label={dict.activeNow} />}
+        <div className="px-4">{nav}</div>
+      </div>
     </aside>
   );
 }
