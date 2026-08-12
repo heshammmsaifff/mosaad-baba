@@ -26,7 +26,8 @@ export async function POST(req: Request) {
   }
 
   const data = body?.data;
-  if (!data) return NextResponse.json({ error: "missing data" }, { status: 400 });
+  if (!data)
+    return NextResponse.json({ error: "missing data" }, { status: 400 });
 
   const signature = req.headers.get("x-kashier-signature");
   if (!verifyKashierWebhook(data, signature)) {
@@ -37,7 +38,10 @@ export async function POST(req: Request) {
   if (!supabase) {
     // SUPABASE_SECRET_KEY not configured — accept but do nothing rather than
     // making Kashier retry forever. TODO(kashier): set SUPABASE_SECRET_KEY.
-    return NextResponse.json({ warning: "service key missing" }, { status: 202 });
+    return NextResponse.json(
+      { warning: "service key missing" },
+      { status: 202 },
+    );
   }
 
   const orderNumber = Number(data.merchantOrderId ?? data.orderId);
@@ -52,10 +56,15 @@ export async function POST(req: Request) {
     // Paid → move the order into processing.
     const { error } = await supabase
       .from("mb_orders")
-      .update({ payment_status: "paid", status: "processing", payment_ref: paymentRef })
+      .update({
+        payment_status: "paid",
+        status: "processing",
+        payment_ref: paymentRef,
+      })
       .eq("order_number", orderNumber)
       .eq("payment_method", "card");
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error)
+      return NextResponse.json({ error: error.message }, { status: 500 });
   } else {
     // Failed/expired → keep the order pending so staff can follow up.
     const { error } = await supabase
@@ -64,7 +73,8 @@ export async function POST(req: Request) {
       .eq("order_number", orderNumber)
       .eq("payment_method", "card")
       .eq("payment_status", "unpaid");
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error)
+      return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
