@@ -222,7 +222,7 @@ export function SignUpForm({
             <SocialAuthButtons
               locale={locale}
               dict={social}
-              providers={["google", "facebook"]}
+              providers={["google"]}
             />
           </div>
         </CardContent>

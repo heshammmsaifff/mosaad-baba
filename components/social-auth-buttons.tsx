@@ -16,7 +16,7 @@ type Provider = "google" | "facebook" | "apple";
 export function SocialAuthButtons({
   locale,
   dict,
-  providers = ["google", "facebook", "apple"],
+  providers = ["google"],
 }: {
   locale: string;
   dict: SocialDict;
