@@ -41,6 +41,7 @@ export function SiteNav({
             alt="Logo"
             width={50}
             height={50}
+            style={{ width: "auto", height: "auto" }}
             className="rounded-full object-cover"
           />
           <span>

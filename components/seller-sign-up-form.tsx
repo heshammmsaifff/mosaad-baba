@@ -107,6 +107,7 @@ export function SellerSignUpForm({
             alt="Logo"
             width={120}
             height={120}
+            style={{ width: "auto", height: "auto" }}
             className="rounded-sharp object-cover shadow-sm border border-brand-secondary/15"
           />
         </Link>

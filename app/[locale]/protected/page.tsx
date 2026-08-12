@@ -6,6 +6,7 @@ import { getSessionUser, canAccessDashboard } from "@/lib/auth";
 import { getMyOrders } from "@/lib/catalog";
 import { ProfileInfo } from "@/components/profile-info";
 import { MyOrders } from "@/components/my-orders";
+import { LogoutButton } from "@/components/logout-button";
 import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
 import { toLocale, type Locale } from "@/i18n/config";
 
@@ -81,6 +82,14 @@ async function ProfilePanel({
             {dict.profile.goDashboard}
           </Link>
         )}
+
+        <hr className="border-brand-secondary/15" />
+        <LogoutButton
+          locale={locale}
+          label={dict.auth.logout}
+          variant="outline"
+          className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200"
+        />
       </aside>
 
       {/* Content */}
