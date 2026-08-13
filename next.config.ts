@@ -29,12 +29,6 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    allowedDevOrigins: [
-      "192.168.1.3:3000",
-      "192.168.1.3",
-      "localhost:3000",
-      "127.0.0.1:3000",
-    ],
     serverActions: {
       bodySizeLimit: "10mb",
     },
