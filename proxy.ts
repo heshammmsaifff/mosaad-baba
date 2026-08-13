@@ -15,6 +15,18 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Auth callback and confirm routes manage their own cookies via
+  // exchangeCodeForSession / verifyOtp. Running updateSession here would
+  // race against those route handlers and clear the session cookies they set.
+  const isAuthExchange = locales.some(
+    (l) =>
+      pathname.startsWith(`/${l}/auth/callback`) ||
+      pathname.startsWith(`/${l}/auth/confirm`),
+  );
+  if (isAuthExchange) {
+    return NextResponse.next({ request });
+  }
+
   // Keep the Supabase auth session fresh.
   return await updateSession(request);
 }
