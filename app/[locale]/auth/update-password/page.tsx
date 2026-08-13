@@ -38,17 +38,6 @@ export default async function Page({
     }
   }
 
-  // Ensure an active session exists before showing update password form
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect(
-      `/${locale}/auth/forgot-password?error=${encodeURIComponent("No active session")}`,
-    );
-  }
-
   return (
     <div className="w-full max-w-sm">
       <UpdatePasswordForm locale={locale} dict={dict.auth.updatePassword} />

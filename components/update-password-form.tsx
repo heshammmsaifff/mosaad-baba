@@ -12,8 +12,9 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export type UpdatePasswordDict = {
   title: string;
@@ -41,7 +42,34 @@ export function UpdatePasswordForm({
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [hasSession, setHasSession] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    const supabase = createClient();
+
+    // Check if session exists currently or via URL auth token
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        setHasSession(true);
+      }
+      setCheckingSession(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        setHasSession(true);
+      }
+      setCheckingSession(false);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,6 +100,45 @@ export function UpdatePasswordForm({
       setIsLoading(false);
     }
   };
+
+  if (checkingSession) {
+    return (
+      <div className={cn("flex flex-col gap-6", className)} {...props}>
+        <Card>
+          <CardContent className="p-8 text-center">
+            <p className="text-sm text-muted-foreground animate-pulse">
+              جاري التحقق من رابط تعيين كلمة المرور…
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!hasSession) {
+    return (
+      <div className={cn("flex flex-col gap-6", className)} {...props}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl text-red-600">
+              رابط غير صالح أو انتهت صلاحيته
+            </CardTitle>
+            <CardDescription>
+              انتهت صلاحية رابط إعادة تعيين كلمة المرور أو تم استخدامه بالفعل.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <Link
+              href={`/${locale}/auth/forgot-password`}
+              className="inline-flex w-full items-center justify-center rounded-sharp bg-brand-primary py-2.5 text-sm font-medium text-brand-bg transition-colors hover:bg-brand-secondary"
+            >
+              طلب رابط جديد لإعادة التعيين
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>

@@ -23,23 +23,31 @@ export type SessionUser = {
  */
 export async function getSessionUser(): Promise<SessionUser | null> {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const claims = data?.claims;
-  if (!claims?.sub) return null;
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) return null;
 
   const { data: profile } = await supabase
     .from("mb_profiles")
     .select("role, seller_status, full_name, phone, city")
-    .eq("id", claims.sub)
-    .single();
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const metadataName =
+    (user.user_metadata?.full_name as string) ||
+    (user.user_metadata?.name as string) ||
+    null;
 
   return {
-    id: claims.sub as string,
-    email: claims.email as string | undefined,
+    id: user.id,
+    email: user.email,
     role: (profile?.role as UserRole) ?? "user",
     sellerStatus: (profile?.seller_status as SellerStatus | null) ?? null,
-    fullName: (profile?.full_name as string | null) ?? null,
-    phone: (profile?.phone as string | null) ?? null,
+    fullName: (profile?.full_name as string | null) ?? metadataName,
+    phone: (profile?.phone as string | null) ?? (user.phone as string | null) ?? null,
     city: (profile?.city as string | null) ?? null,
   };
 }
