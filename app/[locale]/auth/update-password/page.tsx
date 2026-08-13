@@ -24,20 +24,14 @@ export default async function Page({
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      redirect(`/${locale}/auth/update-password`);
-    } else {
+    if (error) {
       redirect(
         `/${locale}/auth/error?error=${encodeURIComponent(error.message)}`,
       );
     }
-  }
-
-  if (token_hash && type) {
+  } else if (token_hash && type) {
     const { error } = await supabase.auth.verifyOtp({ token_hash, type });
-    if (!error) {
-      redirect(`/${locale}/auth/update-password`);
-    } else {
+    if (error) {
       redirect(
         `/${locale}/auth/error?error=${encodeURIComponent(error.message)}`,
       );
@@ -61,4 +55,3 @@ export default async function Page({
     </div>
   );
 }
-

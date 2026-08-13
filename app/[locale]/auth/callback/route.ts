@@ -1,23 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { toLocale } from "@/i18n/config";
 
-function getRedirectUrl(request: NextRequest, targetPath: string): string {
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const forwardedProto = request.headers.get("x-forwarded-proto") ?? "https";
-  const origin = request.nextUrl.origin;
-
-  const cleanPath = targetPath.startsWith("/") ? targetPath : `/${targetPath}`;
-
-  if (forwardedHost) {
-    return `${forwardedProto}://${forwardedHost}${cleanPath}`;
-  }
-  return `${origin}${cleanPath}`;
-}
-
 /**
  * OAuth (Google/Facebook/Apple) redirect target. Exchanges the returned code
- * for a session (sets cookies), then forwards to `next`.
+ * for a session (sets cookies on response), then forwards to `next`.
  */
 export async function GET(
   request: NextRequest,
@@ -30,34 +17,57 @@ export async function GET(
   const providerError =
     searchParams.get("error_description") ?? searchParams.get("error");
 
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedProto = request.headers.get("x-forwarded-proto") ?? "https";
+  const origin = request.nextUrl.origin;
+
+  const targetPath = next.startsWith("/") ? next : `/${next}`;
+  const redirectUrl = forwardedHost
+    ? `${forwardedProto}://${forwardedHost}${targetPath}`
+    : `${origin}${targetPath}`;
+
+  const createErrorRedirect = (errorMsg: string) => {
+    const errorPath = `/${locale}/auth/error?error=${encodeURIComponent(errorMsg)}`;
+    const fullErrorUrl = forwardedHost
+      ? `${forwardedProto}://${forwardedHost}${errorPath}`
+      : `${origin}${errorPath}`;
+    return NextResponse.redirect(fullErrorUrl);
+  };
+
   if (providerError) {
-    return NextResponse.redirect(
-      getRedirectUrl(
-        request,
-        `/${locale}/auth/error?error=${encodeURIComponent(providerError)}`,
-      ),
-    );
+    return createErrorRedirect(providerError);
   }
 
   if (code) {
-    const supabase = await createClient();
+    let response = NextResponse.redirect(redirectUrl);
+
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value }) =>
+              request.cookies.set(name, value),
+            );
+            response = NextResponse.redirect(redirectUrl);
+            cookiesToSet.forEach(({ name, value, options }) =>
+              response.cookies.set(name, value, options),
+            );
+          },
+        },
+      },
+    );
+
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(getRedirectUrl(request, next));
+      return response;
     }
-    return NextResponse.redirect(
-      getRedirectUrl(
-        request,
-        `/${locale}/auth/error?error=${encodeURIComponent(error.message)}`,
-      ),
-    );
+    return createErrorRedirect(error.message);
   }
 
-  return NextResponse.redirect(
-    getRedirectUrl(
-      request,
-      `/${locale}/auth/error?error=${encodeURIComponent("No code provided")}`,
-    ),
-  );
+  return createErrorRedirect("No code provided");
 }
-
