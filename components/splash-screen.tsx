@@ -49,7 +49,10 @@ export function SplashScreen() {
   return (
     <div
       aria-hidden="true"
-      style={{ transition: "opacity 350ms ease" }}
+      style={{
+        transition: "opacity 350ms ease",
+        animation: "splashContainerFadeOut 1.2s ease forwards",
+      }}
       className={`
         fixed inset-0 z-[9999] flex flex-col items-center justify-center
         bg-white
@@ -82,6 +85,10 @@ export function SplashScreen() {
         @keyframes splashBar {
           from { transform: scaleX(0); }
           to   { transform: scaleX(1); }
+        }
+        @keyframes splashContainerFadeOut {
+          0%, 70% { opacity: 1; pointer-events: auto; }
+          100%    { opacity: 0; pointer-events: none; }
         }
       `}</style>
     </div>

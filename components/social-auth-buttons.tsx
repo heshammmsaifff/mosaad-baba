@@ -29,13 +29,16 @@ export function SocialAuthButtons({
     setLoading(provider);
     setError(null);
     const supabase = createClient();
+    const origin = window.location.origin.replace(/\/$/, "");
     const next = `/${locale}/protected`;
+    const redirectUrl = `${origin}/${locale}/auth/callback?next=${encodeURIComponent(
+      next,
+    )}`;
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: `${window.location.origin}/${locale}/auth/callback?next=${encodeURIComponent(
-          next,
-        )}`,
+        redirectTo: redirectUrl,
       },
     });
     // On success the browser is redirected to the provider; only reset on error.

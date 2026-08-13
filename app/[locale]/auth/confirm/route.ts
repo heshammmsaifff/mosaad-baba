@@ -1,8 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
-import { redirect } from "next/navigation";
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { toLocale } from "@/i18n/config";
+
+function getRedirectUrl(request: NextRequest, targetPath: string): string {
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedProto = request.headers.get("x-forwarded-proto") ?? "https";
+  const origin = request.nextUrl.origin;
+
+  const cleanPath = targetPath.startsWith("/") ? targetPath : `/${targetPath}`;
+
+  if (forwardedHost) {
+    return `${forwardedProto}://${forwardedHost}${cleanPath}`;
+  }
+  return `${origin}${cleanPath}`;
+}
 
 export async function GET(
   request: NextRequest,
@@ -22,14 +34,22 @@ export async function GET(
       token_hash,
     });
     if (!error) {
-      // redirect user to specified redirect URL or root of app
-      redirect(next);
+      return NextResponse.redirect(getRedirectUrl(request, next));
     } else {
-      // redirect the user to an error page with some instructions
-      redirect(`/${locale}/auth/error?error=${error?.message}`);
+      return NextResponse.redirect(
+        getRedirectUrl(
+          request,
+          `/${locale}/auth/error?error=${encodeURIComponent(error?.message ?? "Invalid token")}`,
+        ),
+      );
     }
   }
 
-  // redirect the user to an error page with some instructions
-  redirect(`/${locale}/auth/error?error=No token hash or type`);
+  return NextResponse.redirect(
+    getRedirectUrl(
+      request,
+      `/${locale}/auth/error?error=${encodeURIComponent("No token hash or type")}`,
+    ),
+  );
 }
+

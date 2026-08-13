@@ -310,8 +310,12 @@
       "title": "Reset your password",
       "subtitle": "Please enter your new password below.",
       "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
       "submit": "Save new password",
-      "loading": "Saving…"
+      "loading": "Saving…",
+      "passwordMismatch": "Passwords do not match",
+      "passwordTooShort": "Password must be at least 6 characters long",
+      "success": "Password updated successfully! Redirecting..."
     },
     "signUpSuccess": {
       "title": "Thank you for signing up!",

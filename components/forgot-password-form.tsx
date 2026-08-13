@@ -46,8 +46,11 @@ export function ForgotPasswordForm({
     setError(null);
 
     try {
+      const origin = window.location.origin.replace(/\/$/, "");
+      const nextPath = `/${locale}/auth/update-password`;
+      const redirectTo = `${origin}/${locale}/auth/callback?next=${encodeURIComponent(nextPath)}`;
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/${locale}/auth/callback?next=/${locale}/auth/update-password`,
+        redirectTo,
       });
       if (error) throw error;
       setSuccess(true);
