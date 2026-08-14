@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getActiveCategories, getAllSubCategories } from "@/lib/catalog";
+import { getCategoryProductCountsCached } from "@/lib/cached";
 import { createClient } from "@/lib/supabase/server";
 import { localeAlternates } from "@/lib/seo";
 import { ShopSidebar } from "@/components/shop/shop-sidebar";
@@ -62,9 +63,10 @@ export default async function ShopPage({
 }) {
   const locale = toLocale((await params).locale);
   const dict = await getDictionary(locale);
-  const [categories, subcategories] = await Promise.all([
+  const [categories, subcategories, counts] = await Promise.all([
     getActiveCategories(),
     getAllSubCategories(),
+    getCategoryProductCountsCached(),
   ]);
   const other = locale === "ar" ? "en" : "ar";
 
@@ -103,6 +105,7 @@ export default async function ShopPage({
               categories={categories}
               subcategories={subcategories}
               dict={dict.shop}
+              counts={counts}
             />
           </aside>
 

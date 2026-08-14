@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Clock } from "lucide-react";
 import { SafeImage } from "@/components/safe-image";
-import { getHomeCategoriesCached } from "@/lib/cached";
+import { getHomeCategoriesCached, getCategoryProductCountsCached } from "@/lib/cached";
 import { SectionHeading } from "@/components/section-heading";
 import type { Locale } from "@/i18n/config";
 
@@ -16,8 +16,13 @@ export async function CategoryGrid({
   sub: string;
   viewAllLabel: string;
 }) {
-  const categories = await getHomeCategoriesCached();
+  const [categories, counts] = await Promise.all([
+    getHomeCategoriesCached(),
+    getCategoryProductCountsCached(),
+  ]);
   if (!categories.length) return null;
+
+  const comingSoonText = locale === "ar" ? "قريبًا" : "Coming Soon";
 
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-16">
@@ -34,6 +39,34 @@ export async function CategoryGrid({
       <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {categories.map((category) => {
           const name = locale === "ar" ? category.name_ar : category.name_en;
+          const isEmpty = (counts.byCategory[category.id] ?? 0) === 0;
+
+          if (isEmpty) {
+            return (
+              <div
+                key={category.id}
+                className="group relative aspect-square overflow-hidden rounded-sharp border border-brand-secondary/15"
+              >
+                <SafeImage
+                  src={category.image_url}
+                  alt={name}
+                  fill
+                  sizes="(max-width: 1024px) 50vw, 25vw"
+                  className="object-cover grayscale transition-all duration-500"
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-brand-text/80 to-brand-text/30" />
+                <span className="absolute bottom-0 start-0 p-4 font-arabic text-lg font-bold text-brand-bg">
+                  {name}
+                </span>
+                {/* Coming Soon badge */}
+                <span className="absolute end-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-brand-primary/90 px-3 py-1 text-xs font-bold text-white shadow-lg">
+                  <Clock size={12} />
+                  {comingSoonText}
+                </span>
+              </div>
+            );
+          }
+
           return (
             <Link
               key={category.id}

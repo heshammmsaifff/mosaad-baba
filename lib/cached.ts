@@ -169,3 +169,37 @@ export function getProductRatingsCached(
     { tags: [CACHE_TAGS.reviews], revalidate: REVALIDATE },
   )();
 }
+
+export type CategoryProductCounts = {
+  /** product count per category_id */
+  byCategory: Record<string, number>;
+  /** product count per sub_category_id */
+  bySubCategory: Record<string, number>;
+};
+
+/** Count active products grouped by category and subcategory (for "Coming Soon" badges). */
+export const getCategoryProductCountsCached = unstable_cache(
+  async (): Promise<CategoryProductCounts> => {
+    const supabase = createAnonClient();
+    // Fetch category_id and sub_category_id of all active products
+    const { data } = await supabase
+      .from("mb_products")
+      .select("category_id, sub_category_id")
+      .eq("is_active", true);
+
+    const byCategory: Record<string, number> = {};
+    const bySubCategory: Record<string, number> = {};
+    for (const row of (data ?? []) as { category_id: string | null; sub_category_id: string | null }[]) {
+      if (row.category_id) {
+        byCategory[row.category_id] = (byCategory[row.category_id] ?? 0) + 1;
+      }
+      if (row.sub_category_id) {
+        bySubCategory[row.sub_category_id] = (bySubCategory[row.sub_category_id] ?? 0) + 1;
+      }
+    }
+    return { byCategory, bySubCategory };
+  },
+  ["mb-category-product-counts"],
+  { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
+);
+

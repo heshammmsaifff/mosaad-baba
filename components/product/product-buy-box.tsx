@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Minus, Plus, ShoppingBag } from "lucide-react";
 import Swal from "sweetalert2";
 import { useCart } from "@/components/cart/cart-provider";
+import type { ProductVariantGroup } from "@/lib/catalog";
 
 export type BuyBoxDict = {
   quantity: string;
@@ -13,37 +14,67 @@ export type BuyBoxDict = {
 
 export function ProductBuyBox({
   product,
+  variants,
   inStock,
+  locale = "ar",
   dict,
 }: {
   product: { id: string; slug: string; name: string; price: number; image?: string };
+  variants?: ProductVariantGroup[] | null;
   inStock: boolean;
+  locale?: string;
   dict: BuyBoxDict;
 }) {
   const { add, open } = useCart();
   const [qty, setQty] = useState(1);
   const [loading, setLoading] = useState(false);
+  const isAr = locale === "ar";
+
+  // State for selected variant for each group
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    if (variants && Array.isArray(variants)) {
+      for (const g of variants) {
+        if (g.values && g.values.length > 0) {
+          const groupKey = isAr ? g.name_ar : (g.name_en || g.name_ar);
+          initial[groupKey] = g.values[0];
+        }
+      }
+    }
+    return initial;
+  });
+
+  const variantSummary = Object.entries(selectedVariants)
+    .map(([key, val]) => `${key}: ${val}`)
+    .join(" - ");
 
   const onAdd = () => {
     setLoading(true);
     setTimeout(() => {
-      add(product, qty);
+      // If variants are selected, include in item name & composite id
+      const finalItem = {
+        ...product,
+        id: variantSummary ? `${product.id}__${encodeURIComponent(variantSummary)}` : product.id,
+        name: variantSummary ? `${product.name} (${variantSummary})` : product.name,
+      };
+
+      add(finalItem, qty);
       setLoading(false);
       open();
 
-      const isAr = /[\u0600-\u06FF]/.test(dict.addToCart);
+      const isArabic = /[\u0600-\u06FF]/.test(dict.addToCart);
       Swal.fire({
         toast: true,
         position: "top-end",
         icon: "success",
-        title: product.name,
-        text: isAr ? "تمت الإضافة إلى السلة بنجاح" : "Added to cart successfully",
+        title: finalItem.name,
+        text: isArabic ? "تمت الإضافة إلى السلة بنجاح" : "Added to cart successfully",
         showConfirmButton: false,
         timer: 1800,
         timerProgressBar: true,
         customClass: { popup: "rounded-sharp" },
       });
-    }, 600);
+    }, 400);
   };
 
   if (!inStock) {
@@ -59,49 +90,100 @@ export function ProductBuyBox({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <div className="flex items-center gap-3">
-        <span className="text-sm text-brand-text/60">{dict.quantity}</span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setQty((q) => Math.max(1, q - 1))}
-            className="flex h-9 w-9 items-center justify-center rounded-sharp border border-brand-secondary/25 hover:bg-brand-secondary/10"
-          >
-            <Minus size={16} />
-          </button>
-          <span className="w-8 text-center font-mono">{qty}</span>
-          <button
-            type="button"
-            onClick={() => setQty((q) => q + 1)}
-            className="flex h-9 w-9 items-center justify-center rounded-sharp border border-brand-secondary/25 hover:bg-brand-secondary/10"
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5">
+      {/* ── Variant Selectors ─────────────────────────────────────── */}
+      {variants && variants.length > 0 && (
+        <div className="flex flex-col gap-4 rounded-sharp border border-brand-secondary/15 bg-brand-secondary/5 p-4">
+          {variants.map((group, gIdx) => {
+            const groupName = isAr ? group.name_ar : (group.name_en || group.name_ar);
+            const currentSelected = selectedVariants[groupName] || group.values[0];
 
-      <button
-        type="button"
-        onClick={onAdd}
-        disabled={loading}
-        className="inline-flex flex-1 items-center justify-center gap-2 rounded-sharp bg-brand-primary px-6 py-3.5 font-medium text-brand-bg transition-colors hover:bg-brand-secondary disabled:opacity-60"
-      >
-        {loading ? (
-          <>
-            <svg className="animate-spin h-4 w-4 text-brand-bg" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-            </svg>
-            {dict.addToCart}
-          </>
-        ) : (
-          <>
-            <ShoppingBag size={18} />
-            {dict.addToCart}
-          </>
-        )}
-      </button>
+            return (
+              <div key={gIdx} className="flex flex-col gap-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-brand-text">
+                    {groupName}:
+                  </span>
+                  <span className="font-bold text-brand-primary">
+                    {currentSelected}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {group.values.map((val, vIdx) => {
+                    const isSelected = currentSelected === val;
+                    return (
+                      <button
+                        key={vIdx}
+                        type="button"
+                        onClick={() =>
+                          setSelectedVariants((prev) => ({
+                            ...prev,
+                            [groupName]: val,
+                          }))
+                        }
+                        className={`rounded-sharp px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                          isSelected
+                            ? "bg-brand-primary text-white shadow-sm ring-2 ring-brand-primary/30"
+                            : "border border-brand-secondary/25 bg-white text-brand-text hover:border-brand-primary hover:text-brand-primary"
+                        }`}
+                      >
+                        {val}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── Quantity & Add to Cart ──────────────────────────────────── */}
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-brand-text/60">{dict.quantity}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              className="flex h-9 w-9 items-center justify-center rounded-sharp border border-brand-secondary/25 hover:bg-brand-secondary/10"
+            >
+              <Minus size={16} />
+            </button>
+            <span className="w-8 text-center font-mono">{qty}</span>
+            <button
+              type="button"
+              onClick={() => setQty((q) => q + 1)}
+              className="flex h-9 w-9 items-center justify-center rounded-sharp border border-brand-secondary/25 hover:bg-brand-secondary/10"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onAdd}
+          disabled={loading}
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-sharp bg-brand-primary px-6 py-3.5 font-medium text-brand-bg transition-colors hover:bg-brand-secondary disabled:opacity-60"
+        >
+          {loading ? (
+            <>
+              <svg className="animate-spin h-4 w-4 text-brand-bg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+              {dict.addToCart}
+            </>
+          ) : (
+            <>
+              <ShoppingBag size={18} />
+              {dict.addToCart}
+            </>
+          )}
+        </button>
+      </div>
     </div>
   );
 }

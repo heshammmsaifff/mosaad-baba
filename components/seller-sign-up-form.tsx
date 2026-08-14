@@ -86,6 +86,9 @@ export function SellerSignUpForm({
             city: city.trim(),
             // Creates the profile as role=seller, seller_status=pending.
             wants_seller: "true",
+            // Merchant agreement tracking
+            agreement_version: "1.0",
+            agreement_agreed_at: new Date().toISOString(),
           },
         },
       });
@@ -190,7 +193,7 @@ export function SellerSignUpForm({
                 />
               </div>
 
-              {/* Required agreement to the store terms & policies */}
+              {/* Required agreement to the merchant agreement */}
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
@@ -200,7 +203,7 @@ export function SellerSignUpForm({
                 <span className="text-sm text-brand-text/80">
                   {dict.termsAgree}{" "}
                   <Link
-                    href={`/${locale}/policies`}
+                    href={`/${locale}/policies/merchant-agreement`}
                     target="_blank"
                     className="font-semibold text-brand-primary underline underline-offset-4"
                   >

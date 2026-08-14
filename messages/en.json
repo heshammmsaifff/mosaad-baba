@@ -275,8 +275,8 @@
       "haveAccount": "Already have an account?",
       "loginLink": "Login",
       "passwordMismatch": "Passwords do not match",
-      "termsAgree": "I agree to the",
-      "termsLink": "Terms & Store Policies"
+      "termsAgree": "I have read and agree to the",
+      "termsLink": "Merchant Agreement & Commission Policy"
     },
     "profileForm": {
       "title": "My details",

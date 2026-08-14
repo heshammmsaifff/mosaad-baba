@@ -182,7 +182,7 @@ export default async function ProductPage({
           ]}
         />
         <div className="grid gap-10 lg:grid-cols-2">
-          <ProductGallery images={images} alt={name} />
+          <ProductGallery images={images} videoUrl={product.video_url} alt={name} />
 
           <div className="flex flex-col gap-5">
             {categoryName && (
@@ -229,7 +229,9 @@ export default async function ProductPage({
               <div className="flex-1">
                 <ProductBuyBox
                   product={{ id: product.id, slug: product.slug, name, price, image: images[0]?.url }}
+                  variants={product.variants}
                   inStock={inStock}
+                  locale={locale}
                   dict={{
                     quantity: dict.product.quantity,
                     addToCart: dict.product.addToCart,

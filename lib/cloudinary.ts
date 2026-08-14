@@ -44,6 +44,18 @@ export async function uploadImage(file: File, folder: string): Promise<string> {
   return res.secure_url;
 }
 
+/** Upload a Video File (from a form) to Cloudinary and return the secure URL. */
+export async function uploadVideo(file: File, folder: string): Promise<string> {
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const dataUri = `data:${file.type || "video/mp4"};base64,${bytes.toString("base64")}`;
+  const res = await cloudinary.uploader.upload(dataUri, {
+    resource_type: "video",
+    folder,
+  });
+  return res.secure_url;
+}
+
+
 /** Fetch up to `limit` hero images from the HERO_FOLDER (newest first). */
 export async function getHeroImages(limit = 4): Promise<HeroImage[]> {
   try {

@@ -2,25 +2,44 @@ import { SafeImage } from "@/components/safe-image";
 import { getAllCategories, getAllProducts, getAllSubCategories } from "@/lib/catalog";
 import { deleteProduct } from "@/lib/catalog-actions";
 import { getSessionUser } from "@/lib/auth";
+import { getApprovedSellersForFilter } from "@/lib/sellers";
 import { DeleteButton } from "@/components/dashboard/delete-button";
 import { ProductFormModal } from "@/components/dashboard/product-form-modal";
+import { ProductFilterBar } from "@/components/dashboard/product-filter-bar";
 import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale } from "@/i18n/config";
 
 export default async function ProductsAdminPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const locale = toLocale((await params).locale);
+  const sp = await searchParams;
   const dict = await getDictionary(locale);
   const user = await getSessionUser();
   const isSeller = user?.role === "seller";
+  const isAdmin = user?.role === "admin";
 
-  const [products, categories, subcategories] = await Promise.all([
-    getAllProducts(isSeller ? user!.id : undefined),
+  // Determine the product filter
+  const ownerFilter = typeof sp.owner === "string" ? sp.owner : "all";
+  let productFilter: string | { sellerId?: string; storeOnly?: boolean } | undefined;
+
+  if (isSeller) {
+    productFilter = user!.id;
+  } else if (ownerFilter === "store") {
+    productFilter = { storeOnly: true };
+  } else if (ownerFilter && ownerFilter !== "all") {
+    productFilter = { sellerId: ownerFilter };
+  }
+
+  const [products, categories, subcategories, sellers] = await Promise.all([
+    getAllProducts(productFilter),
     getAllCategories(),
     getAllSubCategories(),
+    isAdmin ? getApprovedSellersForFilter() : Promise.resolve([]),
   ]);
 
   return (
@@ -38,6 +57,20 @@ export default async function ProductsAdminPage({
         />
       </div>
 
+      {/* ── Admin filter bar ──────────────────────────────────── */}
+      {isAdmin && (
+        <div className="mb-2 flex items-center justify-between">
+          <ProductFilterBar
+            locale={locale}
+            sellers={sellers}
+            currentOwner={ownerFilter}
+          />
+          <span className="text-sm text-brand-text/50">
+            {products.length} {locale === "ar" ? "منتج" : "products"}
+          </span>
+        </div>
+      )}
+
       {products.length === 0 ? (
         <p className="text-brand-text/60">{dict.dashboard.noProducts}</p>
       ) : (
@@ -54,7 +87,7 @@ export default async function ProductsAdminPage({
                 <p className="text-sm text-brand-primary">
                   {Number(p.price).toLocaleString()} {dict.product.currency}
                 </p>
-                {/* Admin sees who owns each listing (never shown on the storefront) */}
+                {/* Admin sees who owns each listing */}
                 {!isSeller && p.seller_id && (
                   <p className="mt-0.5 font-mono text-[11px] text-brand-secondary">
                     {dict.dashboard.sellerLabel}: {p.seller_name ?? "—"}

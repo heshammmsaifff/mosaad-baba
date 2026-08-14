@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser, isStaff, isApprovedSeller, type SessionUser } from "@/lib/auth";
-import { uploadImage } from "@/lib/cloudinary";
+import { uploadImage, uploadVideo } from "@/lib/cloudinary";
 import { shippingFee } from "@/lib/shipping";
 import { notifyAdminNewOrder } from "@/lib/notify";
 import { paymentsActive, buildKashierPaymentUrl } from "@/lib/kashier";
@@ -94,6 +94,29 @@ export async function saveProduct(
       images.push({ url, alt_ar: name_ar, alt_en: name_en });
     }
     payload.images = images.slice(0, 5);
+
+    // Video: 1 optional product video
+    const keptVideo = str(formData, "kept_video_url");
+    const newVideoFile = formData.get("newVideo");
+    let videoUrl: string | null = keptVideo || null;
+    if (newVideoFile instanceof File && newVideoFile.size > 0) {
+      videoUrl = await uploadVideo(newVideoFile, "mosaad-baba/products/videos");
+    }
+    payload.video_url = videoUrl;
+
+    // Variants (sizes, colors, options)
+    const variantsStr = str(formData, "variants");
+    let variants = null;
+    try {
+      const parsed = variantsStr ? JSON.parse(variantsStr) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        variants = parsed;
+      }
+    } catch {
+      variants = null;
+    }
+    payload.variants = variants;
+
 
     if (id) {
       let update = supabase.from("mb_products").update(payload).eq("id", id);

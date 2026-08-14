@@ -11,6 +11,12 @@ export type Category = {
 
 export type ProductImage = { url: string; alt_ar?: string; alt_en?: string };
 
+export type ProductVariantGroup = {
+  name_ar: string;
+  name_en?: string;
+  values: string[];
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -20,6 +26,8 @@ export type Product = {
   compare_at_price: number | null;
   currency: string;
   images: ProductImage[];
+  video_url?: string | null;
+  variants?: ProductVariantGroup[] | null;
 };
 
 export type CategoryRow = {
@@ -48,6 +56,8 @@ export type ProductRow = {
   sub_category_id: string | null;
   sku: string | null;
   images: ProductImage[];
+  video_url: string | null;
+  variants: ProductVariantGroup[] | null;
   is_active: boolean;
   is_featured: boolean;
   home_sort: number;
@@ -57,7 +67,8 @@ export type ProductRow = {
 };
 
 const PRODUCT_ROW_COLS =
-  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, is_active, is_featured, home_sort, seller_id";
+  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, video_url, variants, is_active, is_featured, home_sort, seller_id";
+
 
 /** All categories (staff view; includes inactive). RLS allows staff only. */
 export async function getAllCategories(): Promise<CategoryRow[]> {
@@ -72,14 +83,28 @@ export async function getAllCategories(): Promise<CategoryRow[]> {
 /**
  * Dashboard products. Admin (no arg): every product with the owning seller's
  * name. Seller (own id): only their rows, including inactive ones.
+ * Filter options: sellerId (specific seller), storeOnly (null seller_id).
  */
-export async function getAllProducts(sellerId?: string): Promise<ProductRow[]> {
+export async function getAllProducts(filter?: string | {
+  sellerId?: string;
+  storeOnly?: boolean;
+}): Promise<ProductRow[]> {
   const supabase = await createClient();
   let query = supabase
     .from("mb_products")
     .select(`${PRODUCT_ROW_COLS}, mb_profiles(full_name)`)
     .order("home_sort", { ascending: true });
-  if (sellerId) query = query.eq("seller_id", sellerId);
+
+  // Backward compat: plain string = seller id
+  const sellerId = typeof filter === "string" ? filter : filter?.sellerId;
+  const storeOnly = typeof filter === "object" ? filter?.storeOnly : false;
+
+  if (sellerId) {
+    query = query.eq("seller_id", sellerId);
+  } else if (storeOnly) {
+    query = query.is("seller_id", null);
+  }
+
   const { data } = await query;
   if (!data) return [];
   return (data as any[]).map((row) => ({
@@ -88,6 +113,7 @@ export async function getAllProducts(sellerId?: string): Promise<ProductRow[]> {
     mb_profiles: undefined,
   })) as ProductRow[];
 }
+
 
 export async function getProductById(id: string): Promise<ProductRow | null> {
   const supabase = await createClient();
@@ -221,7 +247,7 @@ export async function getProductBySlug(
   const { data } = await supabase
     .from("mb_products")
     .select(
-      "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, category_id, mb_categories(slug, name_ar, name_en)",
+      "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, category_id, mb_categories(slug, name_ar, name_en)",
     )
     .eq("slug", slug)
     .eq("is_active", true)
@@ -238,6 +264,7 @@ export async function getProductBySlug(
     category_slug: d.mb_categories?.slug ?? null,
   };
 }
+
 
 /** Other active products in the same category (cross-sell). */
 export async function getRelatedProducts(

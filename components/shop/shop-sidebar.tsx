@@ -1,8 +1,10 @@
 "use client";
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { Clock } from "lucide-react";
 import { StarRating } from "@/components/star-rating";
 import type { Category, SubCategoryRow } from "@/lib/catalog";
+import type { CategoryProductCounts } from "@/lib/cached";
 
 export type ShopSidebarDict = {
   filters: string;
@@ -25,16 +27,19 @@ export function ShopSidebar({
   categories,
   subcategories,
   dict,
+  counts,
 }: {
   locale: string;
   categories: Category[];
   subcategories: SubCategoryRow[];
   dict: ShopSidebarDict;
+  counts?: CategoryProductCounts;
 }) {
   const sp = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const current = sp.get("category") ?? "";
+  const comingSoon = locale === "ar" ? "قريبًا" : "Coming Soon";
 
   const update = (mut: (p: URLSearchParams) => void) => {
     const p = new URLSearchParams(sp.toString());
@@ -80,25 +85,54 @@ export function ShopSidebar({
           {categories.map((c) => {
             const isCatActive = current === c.slug;
             const subList = subcategories.filter(sub => sub.category_id === c.id);
+            const catEmpty = counts ? (counts.byCategory[c.id] ?? 0) === 0 : false;
             return (
               <div key={c.id} className="flex flex-col gap-0.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    update((p) => {
-                      p.set("category", c.slug);
-                      p.delete("subcategory");
-                    })
-                  }
-                  className={catBtn(isCatActive)}
-                >
-                  {locale === "ar" ? c.name_ar : c.name_en}
-                </button>
+                {catEmpty ? (
+                  <div
+                    className="flex w-full items-center justify-between rounded-sharp px-3 py-2 text-start text-sm text-brand-text/40 cursor-default"
+                  >
+                    <span>{locale === "ar" ? c.name_ar : c.name_en}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-secondary/10 px-2 py-0.5 text-[10px] font-semibold text-brand-secondary">
+                      <Clock size={10} />
+                      {comingSoon}
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      update((p) => {
+                        p.set("category", c.slug);
+                        p.delete("subcategory");
+                      })
+                    }
+                    className={catBtn(isCatActive)}
+                  >
+                    {locale === "ar" ? c.name_ar : c.name_en}
+                  </button>
+                )}
 
                 {isCatActive && subList.length > 0 && (
                   <div className="ps-4 flex flex-col gap-0.5 border-s border-brand-secondary/15 ms-3 my-1">
                     {subList.map((sub) => {
                       const isSubActive = sp.get("subcategory") === sub.slug;
+                      const subEmpty = counts ? (counts.bySubCategory[sub.id] ?? 0) === 0 : false;
+
+                      if (subEmpty) {
+                        return (
+                          <div
+                            key={sub.id}
+                            className="flex w-full items-center justify-between rounded-sharp px-2 py-1 text-start text-[11px] text-brand-text/30 cursor-default"
+                          >
+                            <span>{locale === "ar" ? sub.name_ar : sub.name_en}</span>
+                            <span className="text-[9px] font-semibold text-brand-secondary/50">
+                              {comingSoon}
+                            </span>
+                          </div>
+                        );
+                      }
+
                       return (
                         <button
                           key={sub.id}

@@ -6,6 +6,8 @@ import { saveProduct, type FormState } from "@/lib/catalog-actions";
 import type { CategoryRow, ProductRow, SubCategoryRow } from "@/lib/catalog";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { ImageUploader } from "@/components/dashboard/image-uploader";
+import { VideoUploader } from "@/components/dashboard/video-uploader";
+import { VariantEditor } from "@/components/dashboard/variant-editor";
 import { SaveButton } from "@/components/dashboard/save-button";
 
 const field =
@@ -35,6 +37,7 @@ export function ProductForm({
     {},
   );
   const f = dict.fields;
+  const isAr = locale === "ar";
 
   const [selectedCategory, setSelectedCategory] = useState(product?.category_id ?? "");
 
@@ -142,14 +145,31 @@ export function ProductForm({
         </Field>
       </div>
 
+      {/* ── Product Variants / Sizes ─────────────────────────────────────── */}
+      <VariantEditor
+        initialVariants={product?.variants}
+        locale={locale}
+      />
+
       {/* ── Image Uploader ─────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium text-brand-text">
-          {f.image}
+          {f.image} ({isAr ? "حتى 5 صور" : "up to 5 images"})
         </span>
         <ImageUploader
           existing={product?.images ?? []}
           max={5}
+          locale={locale}
+        />
+      </div>
+
+      {/* ── Video Uploader ─────────────────────────────────────────────────── */}
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium text-brand-text">
+          {isAr ? "فيديو المنتج" : "Product Video"}
+        </span>
+        <VideoUploader
+          existingUrl={product?.video_url}
           locale={locale}
         />
       </div>
@@ -166,6 +186,7 @@ export function ProductForm({
           </label>
         )}
       </div>
+
 
       <div className="mt-6 flex gap-3 border-t border-brand-secondary/15 pt-4">
         <SaveButton pending={pending} locale={locale} label={dict.save} />

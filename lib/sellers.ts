@@ -56,3 +56,18 @@ export async function getAllSellers(): Promise<SellerProfileRow[]> {
     (p) => ({ ...p, product_count: counts.get(p.id) ?? 0 }),
   );
 }
+
+export type SellerFilterOption = { id: string; full_name: string | null };
+
+/** Lightweight list of approved sellers for the admin products filter dropdown. */
+export async function getApprovedSellersForFilter(): Promise<SellerFilterOption[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("mb_profiles")
+    .select("id, full_name")
+    .eq("role", "seller")
+    .eq("seller_status", "approved")
+    .order("full_name", { ascending: true });
+  return (data as SellerFilterOption[]) ?? [];
+}
+

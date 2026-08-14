@@ -269,8 +269,8 @@
       "haveAccount": "عندك حساب بالفعل؟",
       "loginLink": "تسجيل الدخول",
       "passwordMismatch": "كلمتا المرور غير متطابقتين",
-      "termsAgree": "أوافق على",
-      "termsLink": "الشروط وسياسات المتجر"
+      "termsAgree": "قرأت وأوافق على",
+      "termsLink": "اتفاقية التاجر وسياسة العمولات والرسوم"
     },
     "profileForm": {
       "title": "بياناتي",
