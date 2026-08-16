@@ -22,14 +22,20 @@ export function SafeImage({ src, alt, ...props }: SafeImageProps) {
   const useFallback = errored || !src;
   const finalSrc = useFallback ? IMAGE_FALLBACK : src!;
 
+  const isExternalCdn =
+    typeof finalSrc === "string" &&
+    (finalSrc.includes("res.cloudinary.com") ||
+      finalSrc.includes("images.unsplash.com") ||
+      finalSrc.includes("placehold.co"));
+
   return (
     <Image
       {...props}
       src={finalSrc}
       alt={alt}
       onError={() => setErrored(true)}
-      // The placeholder is served directly (no Next optimizer / remotePattern).
-      unoptimized={useFallback || props.unoptimized}
+      // CDN and fallback images are served directly (no Vercel transformation quota used).
+      unoptimized={useFallback || isExternalCdn || props.unoptimized}
     />
   );
 }

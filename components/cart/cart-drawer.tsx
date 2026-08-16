@@ -9,12 +9,10 @@ export function CartDrawer({
   locale,
   dict,
   currency,
-  isLoggedIn = false,
 }: {
   locale: string;
   dict: CartDict;
   currency: string;
-  isLoggedIn?: boolean;
 }) {
   const { isOpen, close } = useCart();
 
@@ -66,7 +64,6 @@ export function CartDrawer({
             dict={dict}
             currency={currency}
             onClose={close}
-            isLoggedIn={isLoggedIn}
           />
         </div>
       </aside>

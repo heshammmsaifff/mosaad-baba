@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getActiveCategories, getAllSubCategories } from "@/lib/catalog";
 import { getCategoryProductCountsCached } from "@/lib/cached";
-import { createClient } from "@/lib/supabase/server";
+import { createAnonClient } from "@/lib/supabase/anon";
 import { localeAlternates } from "@/lib/seo";
 import { ShopSidebar } from "@/components/shop/shop-sidebar";
 import { ShopToolbar } from "@/components/shop/shop-toolbar";
@@ -31,7 +31,7 @@ export async function generateMetadata({
 
   // Category-specific title/description when browsing a category.
   if (categorySlug) {
-    const supabase = await createClient();
+    const supabase = createAnonClient();
     const { data: cat } = await supabase
       .from("mb_categories")
       .select("name_ar, name_en")
@@ -54,6 +54,8 @@ export async function generateMetadata({
   };
 }
 
+export const revalidate = 300;
+
 export default async function ShopPage({
   params,
   searchParams,
@@ -74,7 +76,7 @@ export default async function ShopPage({
     <EnvVarWarning />
   ) : (
     <Suspense>
-      <AuthButton locale={locale} />
+      <AuthButton locale={locale} dict={dict.auth} />
     </Suspense>
   );
 
@@ -100,18 +102,22 @@ export default async function ShopPage({
 
         <div className="flex flex-col gap-8 lg:flex-row">
           <aside className="lg:w-60 lg:shrink-0">
-            <ShopSidebar
-              locale={locale}
-              categories={categories}
-              subcategories={subcategories}
-              dict={dict.shop}
-              counts={counts}
-            />
+            <Suspense fallback={<div className="h-64 animate-pulse rounded-sharp bg-brand-secondary/5" />}>
+              <ShopSidebar
+                locale={locale}
+                categories={categories}
+                subcategories={subcategories}
+                dict={dict.shop}
+                counts={counts}
+              />
+            </Suspense>
           </aside>
 
           <div className="min-w-0 flex-1">
             <div className="mb-6">
-              <ShopToolbar dict={dict.shop} />
+              <Suspense fallback={null}>
+                <ShopToolbar dict={dict.shop} />
+              </Suspense>
             </div>
             <Suspense
               fallback={

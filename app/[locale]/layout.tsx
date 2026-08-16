@@ -10,7 +10,6 @@ import { WhatsAppButton } from "@/components/whatsapp-button";
 import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { SplashScreen } from "@/components/splash-screen";
 import { getDictionary } from "@/i18n/dictionaries";
-import { getSessionUser } from "@/lib/auth";
 import { getVisibleSocialLinksCached } from "@/lib/cached";
 import "../globals.css";
 
@@ -85,12 +84,11 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const [dict, user, socialLinks] = await Promise.all([
+  const [dict, socialLinks] = await Promise.all([
     getDictionary(locale),
-    getSessionUser(),
     getVisibleSocialLinksCached(),
   ]);
-  const isLoggedIn = !!user;
+
   // Floating button number comes from the admin-managed social links system.
   const whatsappNumber =
     socialLinks.find((l) => l.platform === "whatsapp")?.value ?? "";
@@ -106,22 +104,21 @@ export default async function LocaleLayout({
         <SplashScreen />
         <CartProvider>
           <WishlistProvider>
-          <SocialLinksProvider links={socialLinks}>
-          {children}
-          <CartDrawer
-            locale={locale}
-            dict={dict.cart}
-            currency={dict.product.currency}
-            isLoggedIn={isLoggedIn}
-          />
-          <WhatsAppButton
-            number={whatsappNumber}
-            text={
-              locale === "ar" ? "مرحبًا، محتاج مساعدة" : "Hi, I need some help"
-            }
-          />
-          <PresenceHeartbeat />
-          </SocialLinksProvider>
+            <SocialLinksProvider links={socialLinks}>
+              {children}
+              <CartDrawer
+                locale={locale}
+                dict={dict.cart}
+                currency={dict.product.currency}
+              />
+              <WhatsAppButton
+                number={whatsappNumber}
+                text={
+                  locale === "ar" ? "مرحبًا، محتاج مساعدة" : "Hi, I need some help"
+                }
+              />
+              <PresenceHeartbeat />
+            </SocialLinksProvider>
           </WishlistProvider>
         </CartProvider>
       </body>

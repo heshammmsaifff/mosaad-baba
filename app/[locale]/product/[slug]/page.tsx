@@ -20,9 +20,35 @@ import { EnvVarWarning } from "@/components/env-var-warning";
 import { AuthButton } from "@/components/auth-button";
 import { getDictionary } from "@/i18n/dictionaries";
 import { hasEnvVars } from "@/lib/utils";
-import { toLocale } from "@/i18n/config";
+import { toLocale, locales } from "@/i18n/config";
+import { createAnonClient } from "@/lib/supabase/anon";
 
-export const dynamic = "force-dynamic";
+export const dynamicParams = true;
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  try {
+    const supabase = createAnonClient();
+    const { data } = await supabase
+      .from("mb_products")
+      .select("slug")
+      .eq("is_active", true)
+      .limit(50);
+
+    const slugs = (data ?? [])
+      .map((p) => p.slug)
+      .filter((slug) => slug && !/[:*?"<>|\\]/.test(slug));
+    const params: { locale: string; slug: string }[] = [];
+    for (const locale of locales) {
+      for (const slug of slugs) {
+        params.push({ locale, slug });
+      }
+    }
+    return params;
+  } catch {
+    return [];
+  }
+}
 
 export async function generateMetadata({
   params,
@@ -106,7 +132,7 @@ export default async function ProductPage({
     <EnvVarWarning />
   ) : (
     <Suspense>
-      <AuthButton locale={locale} />
+      <AuthButton locale={locale} dict={dict.auth} />
     </Suspense>
   );
 

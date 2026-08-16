@@ -20,6 +20,8 @@ import { HomeSectionSkeleton } from "@/components/skeletons";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {
@@ -42,7 +44,7 @@ export default async function Home({
     <EnvVarWarning />
   ) : (
     <Suspense>
-      <AuthButton locale={locale} />
+      <AuthButton locale={locale} dict={dict.auth} />
     </Suspense>
   );
 

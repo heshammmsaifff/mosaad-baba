@@ -22,7 +22,7 @@ export function SiteShell({
     <EnvVarWarning />
   ) : (
     <Suspense>
-      <AuthButton locale={locale} />
+      <AuthButton locale={locale} dict={dict.auth} />
     </Suspense>
   );
 

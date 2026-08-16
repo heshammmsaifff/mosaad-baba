@@ -9,8 +9,6 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { hasEnvVars } from "@/lib/utils";
 import { toLocale } from "@/i18n/config";
 
-export const dynamic = "force-dynamic";
-
 export default async function OrderConfirmationPage({
   params,
   searchParams,
@@ -27,7 +25,7 @@ export default async function OrderConfirmationPage({
     <EnvVarWarning />
   ) : (
     <Suspense>
-      <AuthButton locale={locale} />
+      <AuthButton locale={locale} dict={dict.auth} />
     </Suspense>
   );
 

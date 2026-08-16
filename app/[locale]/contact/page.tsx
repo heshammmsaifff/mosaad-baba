@@ -12,6 +12,8 @@ import { toLocale } from "@/i18n/config";
 import { localeAlternates } from "@/lib/seo";
 import type { Metadata } from "next";
 
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {
@@ -39,7 +41,7 @@ export default async function ContactPage({
     <EnvVarWarning />
   ) : (
     <Suspense>
-      <AuthButton locale={locale} />
+      <AuthButton locale={locale} dict={dict.auth} />
     </Suspense>
   );
 

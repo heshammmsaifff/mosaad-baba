@@ -8,6 +8,8 @@ import { toLocale } from "@/i18n/config";
 import { hasEnvVars } from "@/lib/utils";
 import { Suspense } from "react";
 
+export const revalidate = 300;
+
 export default async function CartPage({
   params,
 }: {
@@ -21,7 +23,7 @@ export default async function CartPage({
     <EnvVarWarning />
   ) : (
     <Suspense>
-      <AuthButton locale={locale} />
+      <AuthButton locale={locale} dict={dict.auth} />
     </Suspense>
   );
 

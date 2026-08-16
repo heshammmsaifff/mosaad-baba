@@ -9,7 +9,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale } from "@/i18n/config";
 import { localeAlternates } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

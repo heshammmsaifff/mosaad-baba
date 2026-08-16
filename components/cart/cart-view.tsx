@@ -7,6 +7,8 @@ import Swal from "sweetalert2";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 
+import { createClient } from "@/lib/supabase/client";
+
 export type CartDict = {
   title: string;
   empty: string;
@@ -21,7 +23,7 @@ export function CartView({
   dict,
   currency,
   onClose,
-  isLoggedIn = false,
+  isLoggedIn: initialIsLoggedIn,
 }: {
   locale: string;
   dict: CartDict;
@@ -32,8 +34,15 @@ export function CartView({
   const { items, setQty, remove, total } = useCart();
   const router = useRouter();
 
-  const handleCheckout = () => {
-    if (isLoggedIn) {
+  const handleCheckout = async () => {
+    let loggedIn = initialIsLoggedIn;
+    if (loggedIn === undefined) {
+      const supabase = createClient();
+      const { data } = await supabase.auth.getUser();
+      loggedIn = Boolean(data.user);
+    }
+
+    if (loggedIn) {
       router.push(`/${locale}/checkout`);
       if (onClose) onClose();
     } else {

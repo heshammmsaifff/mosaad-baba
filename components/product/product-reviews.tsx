@@ -1,5 +1,4 @@
-import { getApprovedReviews, getProductRatings, hasUserReviewed } from "@/lib/reviews";
-import { getSessionUser } from "@/lib/auth";
+import { getApprovedReviews, getProductRatings } from "@/lib/reviews";
 import { StarRating } from "@/components/star-rating";
 import { SectionHeading } from "@/components/section-heading";
 import { ReviewForm, type ReviewFormDict } from "@/components/product/review-form";
@@ -21,13 +20,11 @@ export async function ProductReviews({
   locale: Locale;
   dict: ProductReviewsDict;
 }) {
-  const [reviews, ratings, user] = await Promise.all([
+  const [reviews, ratings] = await Promise.all([
     getApprovedReviews(productId),
     getProductRatings([productId]),
-    getSessionUser(),
   ]);
   const summary = ratings[productId];
-  const alreadyReviewed = user ? await hasUserReviewed(productId) : false;
 
   const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
     year: "numeric",
@@ -56,9 +53,6 @@ export async function ProductReviews({
           <ReviewForm
             productId={productId}
             locale={locale}
-            isLoggedIn={!!user}
-            alreadyReviewed={alreadyReviewed}
-            defaultName={user?.fullName ?? ""}
             dict={dict}
           />
         </div>

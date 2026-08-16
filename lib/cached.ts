@@ -1,28 +1,26 @@
 import "server-only";
+import { cache } from "react";
 import { unstable_cache, revalidateTag } from "next/cache";
 import { createAnonClient } from "@/lib/supabase/anon";
-import type { Category, Product, HeaderRow } from "@/lib/catalog";
+import type { Category, Product, HeaderRow, ProductDetail, SubCategoryRow } from "@/lib/catalog";
 import type { SocialLink } from "@/lib/social-types";
-import type { FeaturedReview, RatingSummary } from "@/lib/reviews";
+import type { FeaturedReview, RatingSummary, Review } from "@/lib/reviews";
+import type { DonationMethod } from "@/lib/donation";
 
 /**
- * Cached, cookie-free reads for public storefront content (homepage + footer).
+ * Cached, cookie-free reads for public storefront content.
  *
- * Why this exists: these queries run on high-traffic pages and their data
- * changes rarely. Wrapping them in unstable_cache keeps Supabase request volume
- * low on the free tier — each result is reused for up to REVALIDATE seconds and
- * invalidated instantly when an admin edits the underlying data (via the tags
- * below, revalidated from the mutation server actions).
- *
- * They use the anon client (no cookies) because unstable_cache callbacks cannot
- * read request cookies; public RLS returns exactly the same rows anyway.
+ * Wrapping these in unstable_cache + React.cache() keeps Supabase request volume
+ * and CPU time minimal. Results are reused for up to REVALIDATE seconds and
+ * invalidated instantly when an admin edits underlying data via mutation actions.
  */
 
 export const CACHE_TAGS = {
-  catalog: "mb-catalog", // products + categories
+  catalog: "mb-catalog", // products + categories + subcategories
   headers: "mb-headers", // promo banners
   reviews: "mb-reviews", // reviews + rating aggregates
   social: "mb-social", // social links
+  donations: "mb-donations", // donation channels
 } as const;
 
 const REVALIDATE = 300; // seconds
@@ -32,6 +30,7 @@ export const revalidateCatalogCache = () => revalidateTag(CACHE_TAGS.catalog, {}
 export const revalidateHeadersCache = () => revalidateTag(CACHE_TAGS.headers, {});
 export const revalidateReviewsCache = () => revalidateTag(CACHE_TAGS.reviews, {});
 export const revalidateSocialCache = () => revalidateTag(CACHE_TAGS.social, {});
+export const revalidateDonationCache = () => revalidateTag(CACHE_TAGS.donations, {});
 
 export const getVisibleSocialLinksCached = unstable_cache(
   async (): Promise<SocialLink[]> => {
@@ -59,6 +58,43 @@ export const getHomeCategoriesCached = unstable_cache(
     return (data as Category[]) ?? [];
   },
   ["mb-home-categories"],
+  { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
+);
+
+export const getActiveCategoriesCached = unstable_cache(
+  async (): Promise<Category[]> => {
+    const supabase = createAnonClient();
+    const { data } = await supabase
+      .from("mb_categories")
+      .select("id, slug, name_ar, name_en, image_url")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+    return (data as Category[]) ?? [];
+  },
+  ["mb-active-categories"],
+  { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
+);
+
+export const getAllSubCategoriesCached = unstable_cache(
+  async (): Promise<SubCategoryRow[]> => {
+    const supabase = createAnonClient();
+    const { data } = await supabase
+      .from("mb_sub_categories")
+      .select("id, slug, name_ar, name_en, category_id, mb_categories(name_ar, name_en)")
+      .order("created_at", { ascending: false });
+
+    if (!data) return [];
+    return (data as any[]).map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name_ar: row.name_ar,
+      name_en: row.name_en,
+      category_id: row.category_id,
+      category_name_ar: row.mb_categories?.name_ar ?? null,
+      category_name_en: row.mb_categories?.name_en ?? null,
+    }));
+  },
+  ["mb-all-subcategories"],
   { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
 );
 
@@ -93,6 +129,57 @@ export const getNewArrivalsCached = unstable_cache(
     return (data as Product[]) ?? [];
   },
   ["mb-new-arrivals"],
+  { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
+);
+
+const fetchProductBySlugUncached = unstable_cache(
+  async (slug: string): Promise<ProductDetail | null> => {
+    const supabase = createAnonClient();
+    const { data } = await supabase
+      .from("mb_products")
+      .select(
+        "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, category_id, mb_categories(slug, name_ar, name_en)",
+      )
+      .eq("slug", slug)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (!data) return null;
+    const d = data as unknown as ProductDetail & {
+      mb_categories: { slug: string; name_ar: string; name_en: string } | null;
+    };
+    return {
+      ...d,
+      category_name_ar: d.mb_categories?.name_ar ?? null,
+      category_name_en: d.mb_categories?.name_en ?? null,
+      category_slug: d.mb_categories?.slug ?? null,
+    };
+  },
+  ["mb-product-by-slug"],
+  { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
+);
+
+/** Deduplicated within single request pass via React.cache + cached across requests via unstable_cache */
+export const getProductBySlugCached = cache((slug: string) => fetchProductBySlugUncached(slug));
+
+export const getRelatedProductsCached = unstable_cache(
+  async (
+    categoryId: string | null,
+    excludeId: string,
+    limit = 4,
+  ): Promise<Product[]> => {
+    const supabase = createAnonClient();
+    let query = supabase
+      .from("mb_products")
+      .select(PRODUCT_CARD_COLS)
+      .eq("is_active", true)
+      .neq("id", excludeId)
+      .limit(limit);
+    if (categoryId) query = query.eq("category_id", categoryId);
+    const { data } = await query;
+    return (data as Product[]) ?? [];
+  },
+  ["mb-related-products"],
   { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
 );
 
@@ -139,6 +226,22 @@ export const getFeaturedReviewsCached = unstable_cache(
     }));
   },
   ["mb-featured-reviews"],
+  { tags: [CACHE_TAGS.reviews], revalidate: REVALIDATE },
+);
+
+export const getApprovedReviewsCached = unstable_cache(
+  async (productId: string): Promise<Review[]> => {
+    const supabase = createAnonClient();
+    const { data } = await supabase
+      .from("mb_reviews")
+      .select("id, author_name, rating, body, created_at")
+      .eq("product_id", productId)
+      .eq("is_approved", true)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    return (data as Review[]) ?? [];
+  },
+  ["mb-approved-reviews"],
   { tags: [CACHE_TAGS.reviews], revalidate: REVALIDATE },
 );
 
@@ -201,5 +304,19 @@ export const getCategoryProductCountsCached = unstable_cache(
   },
   ["mb-category-product-counts"],
   { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
+);
+
+export const getVisibleDonationMethodsCached = unstable_cache(
+  async (): Promise<DonationMethod[]> => {
+    const supabase = createAnonClient();
+    const { data } = await supabase
+      .from("mb_donation_methods")
+      .select("id, kind, label, value, is_visible, sort_order")
+      .eq("is_visible", true)
+      .order("sort_order", { ascending: true });
+    return (data as DonationMethod[]) ?? [];
+  },
+  ["mb-visible-donation-methods"],
+  { tags: [CACHE_TAGS.donations], revalidate: REVALIDATE },
 );
 

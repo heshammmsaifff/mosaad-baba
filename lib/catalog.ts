@@ -135,27 +135,25 @@ export async function getCategoryById(id: string): Promise<CategoryRow | null> {
   return (data as CategoryRow) ?? null;
 }
 
+import {
+  getHomeCategoriesCached,
+  getActiveCategoriesCached,
+  getAllSubCategoriesCached,
+  getProductBySlugCached,
+  getRelatedProductsCached,
+  getNewArrivalsCached,
+  getFeaturedProductsCached,
+} from "@/lib/cached";
+import { createAnonClient } from "@/lib/supabase/anon";
+
 /** Active categories flagged for the homepage grid, ordered. */
 export async function getHomeCategories(): Promise<Category[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("mb_categories")
-    .select("id, slug, name_ar, name_en, image_url")
-    .eq("is_active", true)
-    .eq("show_on_home", true)
-    .order("sort_order", { ascending: true });
-  return (data as Category[]) ?? [];
+  return getHomeCategoriesCached();
 }
 
 /** All active categories (for the shop filter), ordered. */
 export async function getActiveCategories(): Promise<Category[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("mb_categories")
-    .select("id, slug, name_ar, name_en, image_url")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
-  return (data as Category[]) ?? [];
+  return getActiveCategoriesCached();
 }
 
 export type CatalogFilters = {
@@ -171,7 +169,7 @@ export type CatalogFilters = {
 export async function getCatalogProducts(
   filters: CatalogFilters,
 ): Promise<Product[]> {
-  const supabase = await createClient();
+  const supabase = createAnonClient();
   let query = supabase
     .from("mb_products")
     .select(
@@ -243,28 +241,8 @@ export type ProductDetail = Product & {
 export async function getProductBySlug(
   slug: string,
 ): Promise<ProductDetail | null> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("mb_products")
-    .select(
-      "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, category_id, mb_categories(slug, name_ar, name_en)",
-    )
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .maybeSingle();
-
-  if (!data) return null;
-  const d = data as unknown as ProductDetail & {
-    mb_categories: { slug: string; name_ar: string; name_en: string } | null;
-  };
-  return {
-    ...d,
-    category_name_ar: d.mb_categories?.name_ar ?? null,
-    category_name_en: d.mb_categories?.name_en ?? null,
-    category_slug: d.mb_categories?.slug ?? null,
-  };
+  return getProductBySlugCached(slug);
 }
-
 
 /** Other active products in the same category (cross-sell). */
 export async function getRelatedProducts(
@@ -272,47 +250,17 @@ export async function getRelatedProducts(
   excludeId: string,
   limit = 4,
 ): Promise<Product[]> {
-  const supabase = await createClient();
-  let query = supabase
-    .from("mb_products")
-    .select(
-      "id, slug, name_ar, name_en, price, compare_at_price, currency, images",
-    )
-    .eq("is_active", true)
-    .neq("id", excludeId)
-    .limit(limit);
-  if (categoryId) query = query.eq("category_id", categoryId);
-  const { data } = await query;
-  return (data as Product[]) ?? [];
+  return getRelatedProductsCached(categoryId, excludeId, limit);
 }
 
 /** Newest active products for the "New arrivals" homepage section. */
 export async function getNewArrivals(limit = 4): Promise<Product[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("mb_products")
-    .select(
-      "id, slug, name_ar, name_en, price, compare_at_price, currency, images",
-    )
-    .eq("is_active", true)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  return (data as Product[]) ?? [];
+  return getNewArrivalsCached(limit);
 }
 
 /** Active featured products for the homepage showcase, ordered. */
 export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("mb_products")
-    .select(
-      "id, slug, name_ar, name_en, price, compare_at_price, currency, images",
-    )
-    .eq("is_active", true)
-    .eq("is_featured", true)
-    .order("home_sort", { ascending: true })
-    .limit(limit);
-  return (data as Product[]) ?? [];
+  return getFeaturedProductsCached(limit);
 }
 
 export type SubCategoryRow = {
@@ -363,22 +311,7 @@ export async function getMyOrders(): Promise<OrderRow[]> {
 }
 
 export async function getAllSubCategories(): Promise<SubCategoryRow[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("mb_sub_categories")
-    .select("id, slug, name_ar, name_en, category_id, mb_categories(name_ar, name_en)")
-    .order("created_at", { ascending: false });
-
-  if (!data) return [];
-  return (data as any[]).map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    name_ar: row.name_ar,
-    name_en: row.name_en,
-    category_id: row.category_id,
-    category_name_ar: row.mb_categories?.name_ar ?? null,
-    category_name_en: row.mb_categories?.name_en ?? null,
-  }));
+  return getAllSubCategoriesCached();
 }
 
 export type CouponRow = {
@@ -429,13 +362,6 @@ export async function getAllHeaders(): Promise<HeaderRow[]> {
 
 /** The newest active promo banner for the homepage, or null. */
 export async function getActiveHeader(): Promise<HeaderRow | null> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("mb_headers")
-    .select(HEADER_COLS)
-    .eq("is_active", true)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return (data as HeaderRow) ?? null;
+  const { getActiveHeaderCached } = await import("@/lib/cached");
+  return getActiveHeaderCached();
 }

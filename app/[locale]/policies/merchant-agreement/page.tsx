@@ -10,6 +10,8 @@ import { hasEnvVars } from "@/lib/utils";
 import { toLocale } from "@/i18n/config";
 import { Suspense } from "react";
 
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {
@@ -41,7 +43,7 @@ export default async function MerchantAgreementPage({
     <EnvVarWarning />
   ) : (
     <Suspense>
-      <AuthButton locale={locale} />
+      <AuthButton locale={locale} dict={dict.auth} />
     </Suspense>
   );
 

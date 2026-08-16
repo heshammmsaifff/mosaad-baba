@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser, isAdmin } from "@/lib/auth";
 import { toLocale } from "@/i18n/config";
 
+import { revalidateDonationCache } from "@/lib/cached";
+import { createAnonClient } from "@/lib/supabase/anon";
+
 export type DonationResult = { ok: boolean; error?: string };
 
 function str(fd: FormData, key: string): string {
@@ -47,6 +50,7 @@ export async function saveDonationMethod(
       : await supabase.from("mb_donation_methods").insert(payload);
     if (error) return { ok: false, error: error.message };
 
+    revalidateDonationCache();
     revalidatePath(`/${locale}/dashboard/donations`);
     revalidatePath(`/${locale}/donate`);
     return { ok: true };
@@ -67,6 +71,7 @@ export async function deleteDonationMethod(
       .delete()
       .eq("id", str(formData, "id"));
     if (error) return { ok: false, error: error.message };
+    revalidateDonationCache();
     revalidatePath(`/${locale}/dashboard/donations`);
     revalidatePath(`/${locale}/donate`);
     return { ok: true };
@@ -78,7 +83,7 @@ export async function deleteDonationMethod(
 /** Public: count a visit to the donate page (whitelisted metric RPC). */
 export async function trackDonationView(): Promise<void> {
   try {
-    const supabase = await createClient();
+    const supabase = createAnonClient();
     await supabase.rpc("mb_increment_metric", { p_key: "donation_page_views" });
   } catch {
     // never let analytics break the page

@@ -14,15 +14,11 @@ export type DonationMethod = {
 
 const COLS = "id, kind, label, value, is_visible, sort_order";
 
+import { getVisibleDonationMethodsCached } from "@/lib/cached";
+
 /** Visible donation channels for the public donate page. */
 export async function getVisibleDonationMethods(): Promise<DonationMethod[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("mb_donation_methods")
-    .select(COLS)
-    .eq("is_visible", true)
-    .order("sort_order", { ascending: true });
-  return (data as DonationMethod[]) ?? [];
+  return getVisibleDonationMethodsCached();
 }
 
 /** All donation channels for the admin dashboard (staff RLS). */

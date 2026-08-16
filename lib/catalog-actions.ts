@@ -251,6 +251,7 @@ export async function saveSubCategory(
       if (error) return { error: error.message };
     }
 
+    revalidateCatalogCache();
     revalidatePath(`/${locale}`);
     revalidatePath(`/${locale}/dashboard/sub-categories`);
     return { ok: true };
@@ -274,6 +275,7 @@ export async function deleteSubCategory(formData: FormData): Promise<DeleteResul
 
   const { error } = await supabase.from("mb_sub_categories").delete().eq("id", id);
   if (error) return { ok: false, error: "generic" };
+  revalidateCatalogCache();
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/dashboard/sub-categories`);
   return { ok: true };

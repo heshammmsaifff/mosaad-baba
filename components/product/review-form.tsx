@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect } from "react";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import { submitReview, type ReviewFormState } from "@/lib/review-actions";
+import { createClient } from "@/lib/supabase/client";
 
 export type ReviewFormDict = {
   writeTitle: string;
@@ -27,16 +28,16 @@ const field =
 export function ReviewForm({
   productId,
   locale,
-  isLoggedIn,
-  alreadyReviewed,
-  defaultName,
+  isLoggedIn: initialIsLoggedIn,
+  alreadyReviewed: initialAlreadyReviewed,
+  defaultName: initialDefaultName,
   dict,
 }: {
   productId: string;
   locale: string;
-  isLoggedIn: boolean;
-  alreadyReviewed: boolean;
-  defaultName: string;
+  isLoggedIn?: boolean;
+  alreadyReviewed?: boolean;
+  defaultName?: string;
   dict: ReviewFormDict;
 }) {
   const [state, formAction, pending] = useActionState<ReviewFormState, FormData>(
@@ -45,6 +46,41 @@ export function ReviewForm({
   );
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
+  const [isLoggedIn, setIsLoggedIn] = useState(initialIsLoggedIn ?? false);
+  const [alreadyReviewed, setAlreadyReviewed] = useState(initialAlreadyReviewed ?? false);
+  const [defaultName, setDefaultName] = useState(initialDefaultName ?? "");
+  const [authLoaded, setAuthLoaded] = useState(initialIsLoggedIn !== undefined);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (user) {
+        setIsLoggedIn(true);
+        const name =
+          (user.user_metadata?.full_name as string) ||
+          (user.user_metadata?.name as string) ||
+          user.email ||
+          "";
+        setDefaultName(name);
+
+        const { count } = await supabase
+          .from("mb_reviews")
+          .select("id", { count: "exact", head: true })
+          .eq("product_id", productId)
+          .eq("user_id", user.id);
+        if ((count ?? 0) > 0) {
+          setAlreadyReviewed(true);
+        }
+      } else {
+        setIsLoggedIn(false);
+      }
+      setAuthLoaded(true);
+    });
+  }, [productId]);
+
+  if (!authLoaded) {
+    return null;
+  }
 
   if (!isLoggedIn) {
     return (

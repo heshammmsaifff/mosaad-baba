@@ -9,7 +9,7 @@ import { hasEnvVars } from "@/lib/utils";
 import { toLocale } from "@/i18n/config";
 import { localeAlternates } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,
@@ -38,7 +38,7 @@ export default async function TrackPage({
     <EnvVarWarning />
   ) : (
     <Suspense>
-      <AuthButton locale={locale} />
+      <AuthButton locale={locale} dict={dict.auth} />
     </Suspense>
   );
 

@@ -74,7 +74,7 @@ export function SearchOverlay({
     };
   }, [open]);
 
-  // Debounced live search (~250ms).
+  // Debounced live search (~350ms).
   useEffect(() => {
     if (!open) return;
     const q = query.trim();
@@ -91,7 +91,7 @@ export function SearchOverlay({
         setSearched(true);
         setActiveIndex(-1);
       });
-    }, 250);
+    }, 350);
     return () => clearTimeout(t);
   }, [query, open]);
 
