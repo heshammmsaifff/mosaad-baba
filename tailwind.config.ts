@@ -69,6 +69,15 @@ export default {
         sm: "calc(var(--radius) - 4px)",
         sharp: "var(--border-radius-sharp)",
       },
+      keyframes: {
+        "hero-progress": {
+          "0%": { width: "0%" },
+          "100%": { width: "100%" },
+        },
+      },
+      animation: {
+        "hero-progress": "hero-progress 5s linear forwards",
+      },
     },
   },
   plugins: [require("tailwindcss-animate")],

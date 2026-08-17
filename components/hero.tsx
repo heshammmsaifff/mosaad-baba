@@ -1,6 +1,9 @@
+"use client";
+
+import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 
 export type HeroDict = {
   kicker: string;
@@ -11,189 +14,354 @@ export type HeroDict = {
   more: string;
 };
 
-type HeroImage = { url: string; alt: string };
+export type HeroSlide = {
+  id: string;
+  imageUrl: string;
+  kicker: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  badge?: string;
+};
 
-/**
- * TEMP hard-coded hero images. Swap these for real product photos, or wire back
- * to Cloudinary via `getHeroImages()` in `lib/cloudinary.ts` (kept for later).
- * Max 4 — arranged into the architectural mosaic below.
- */
-const HERO_IMAGES: HeroImage[] = [
-  {
-    url: "/hero3.jpg",
-    alt: "home",
-  },
-  {
-    url: "/hero4.jpg",
-    alt: "home",
-  },
-  {
-    url: "/hero7.jpg",
-    alt: "home",
-  },
-  {
-    url: "/hero6.jpg",
-    alt: "home",
-  },
-];
+const SLIDE_DURATION_MS = 5000; // 5 seconds auto-swipe
 
-/**
- * Hero — an asymmetric, architectural / isometric composition matching the
- * sharp-edged "Mosaad Baba" brand. Copy on one side, up to 4 images as a
- * constructed offset mosaic on the other.
- */
+/** Localized hero slides with rich e-commerce content */
+function getSlides(dict: HeroDict, locale: string): HeroSlide[] {
+  const isAr = locale === "ar";
+  const shopLink = `/${locale}/shop`;
+
+  if (isAr) {
+    return [
+      {
+        id: "slide-1",
+        imageUrl: "/hero11.jpeg",
+        badge: "الأكثر طلباً",
+        kicker: dict.kicker || "أدوات وأجهزة منزلية",
+        title: `${dict.brandLine1 || "مسعد"} ${dict.brandLine2 || "بابا"} — لكل ركن في بيتك`,
+        subtitle:
+          dict.tagline ||
+          "تشكيلة مختارة بعناية من أفضل الأجهزة والأدوات المنزلية بجودة استثنائية وأسعار تنافسية.",
+        ctaText: dict.shop || "تسوّق الآن",
+        ctaLink: shopLink,
+      },
+      {
+        id: "slide-2",
+        imageUrl: "/hero12.jpeg",
+        badge: "عروض حصرية",
+        kicker: "أجهزة المطبخ الذكية",
+        title: "ارتقِ بتجربة الطهي مع أحدث الأجهزة العصرية",
+        subtitle:
+          "قلايات هوائية، خلاطات قوية، وعجانات متطورة تجعل تحضير كل وجبة أسهل وأسرع.",
+        ctaText: "تسوّق الآن",
+        ctaLink: shopLink,
+      },
+      {
+        id: "slide-3",
+        imageUrl: "/hero13.jpeg",
+        badge: "جودة وضمان",
+        kicker: "أطقم الطهي الفاخرة",
+        title: "أواني طهي تدوم لسنوات بأداء فائق وتوزيع حراري مثالي",
+        subtitle:
+          "مجموعات جرانيت وسيراميك وستانلس ستيل خالية من المواد الضارة لطهي صحي وممتع.",
+        ctaText: "تسوّق الآن",
+        ctaLink: shopLink,
+      },
+    ];
+  }
+
+  return [
+    {
+      id: "slide-1",
+      imageUrl: "/hero11.jpeg",
+      badge: "Best Seller",
+      kicker: dict.kicker || "Home appliances & kitchenware",
+      title: `${dict.brandLine1 || "Mosaad"} ${dict.brandLine2 || "Baba"} — For Every Home`,
+      subtitle:
+        dict.tagline ||
+        "A curated selection of premium kitchenware and home appliances at competitive prices.",
+      ctaText: dict.shop || "Shop Now",
+      ctaLink: shopLink,
+    },
+    {
+      id: "slide-2",
+      imageUrl: "/hero12.jpeg",
+      badge: "Exclusive Deals",
+      kicker: "Smart Kitchen Appliances",
+      title: "Elevate Your Cooking with Modern Appliances",
+      subtitle:
+        "High-performance air fryers, blenders, and food processors for effortless meals.",
+      ctaText: "Shop Now",
+      ctaLink: shopLink,
+    },
+    {
+      id: "slide-3",
+      imageUrl: "/hero13.jpeg",
+      badge: "Guaranteed Quality",
+      kicker: "Premium Cookware",
+      title: "Durable Cookware Built for Exceptional Performance",
+      subtitle:
+        "Non-stick granite, ceramic, and stainless steel cookware sets for healthy cooking.",
+      ctaText: "Shop Now",
+      ctaLink: shopLink,
+    },
+  ];
+}
+
 export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
+  const isAr = locale === "ar";
+  const slides = getSlides(dict, locale);
+  const totalSlides = slides.length;
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [progressKey, setProgressKey] = useState(0);
+
+  // Touch and drag tracking
+  const touchStartX = useRef<number | null>(null);
+  const touchDeltaX = useRef<number>(0);
+
+  const goToNext = useCallback(() => {
+    setCurrentIndex((prev) => (prev + 1) % totalSlides);
+    setProgressKey((k) => k + 1);
+  }, [totalSlides]);
+
+  const goToPrev = useCallback(() => {
+    setCurrentIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
+    setProgressKey((k) => k + 1);
+  }, [totalSlides]);
+
+  const goToSlide = (index: number) => {
+    setCurrentIndex(index);
+    setProgressKey((k) => k + 1);
+  };
+
+  // Auto-swipe timer (every 5 seconds)
+  useEffect(() => {
+    if (isPaused) return;
+
+    const timer = setInterval(() => {
+      goToNext();
+    }, SLIDE_DURATION_MS);
+
+    return () => clearInterval(timer);
+  }, [isPaused, goToNext, currentIndex]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        if (isAr) goToNext();
+        else goToPrev();
+      } else if (e.key === "ArrowRight") {
+        if (isAr) goToPrev();
+        else goToNext();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isAr, goToNext, goToPrev]);
+
+  // Touch event handlers for mobile swipe
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchDeltaX.current = 0;
+    setIsPaused(true);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    touchDeltaX.current = e.touches[0].clientX - touchStartX.current;
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartX.current !== null) {
+      const minSwipeDistance = 45;
+      if (Math.abs(touchDeltaX.current) > minSwipeDistance) {
+        if (isAr) {
+          // In RTL: swipe left (negative delta) means previous, swipe right (positive) means next
+          if (touchDeltaX.current > 0) goToNext();
+          else goToPrev();
+        } else {
+          // In LTR: swipe left (negative delta) means next, swipe right (positive) means previous
+          if (touchDeltaX.current < 0) goToNext();
+          else goToPrev();
+        }
+      }
+    }
+    touchStartX.current = null;
+    touchDeltaX.current = 0;
+    setIsPaused(false);
+  };
+
   return (
-    <section className="relative w-full overflow-hidden bg-brand-bg text-brand-text">
-      <IsoBackdrop />
-      <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 py-16 lg:grid-cols-12 lg:gap-8 lg:py-24">
-        <HeroCopy dict={dict} locale={locale} className="lg:col-span-5" />
-        <div className="lg:col-span-7">
-          <Mosaic images={HERO_IMAGES} />
-        </div>
+    <section
+      aria-roledescription="carousel"
+      aria-label={isAr ? "عروض المتجر الرئيسية" : "Main store promotions"}
+      className="group relative w-full overflow-hidden bg-neutral-900 select-none shadow-sm"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* Slides Container - Aspect Ratio exactly matching banner images (1600x892 / ~16:9) */}
+      <div className="relative w-full aspect-[1600/892] overflow-hidden">
+        {slides.map((slide, index) => {
+          const isActive = index === currentIndex;
+          return (
+            <div
+              key={slide.id}
+              aria-hidden={!isActive}
+              className={`absolute inset-0 h-full w-full transition-opacity duration-700 ease-in-out ${
+                isActive
+                  ? "opacity-100 z-10 pointer-events-auto"
+                  : "opacity-0 z-0 pointer-events-none"
+              }`}
+            >
+              {/* Background Image - Matches container aspect ratio exactly */}
+              <Image
+                src={slide.imageUrl}
+                alt={slide.title}
+                fill
+                priority={index === 0}
+                sizes="100vw"
+                className={`object-cover object-center transition-transform duration-7000 ease-out ${
+                  isActive ? "scale-105" : "scale-100"
+                }`}
+              />
+
+              {/* Gradient Overlays for optimal readability and rich contrast */}
+              {/* Directional gradient */}
+              <div
+                className={`absolute inset-0 ${
+                  isAr
+                    ? "bg-gradient-to-l from-black/85 via-black/50 to-transparent"
+                    : "bg-gradient-to-r from-black/85 via-black/50 to-transparent"
+                }`}
+              />
+              {/* Subtle top/bottom vignette */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
+
+              {/* Slide Content Overlay */}
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col justify-center px-4 sm:px-8 md:px-12 lg:px-16">
+                <div
+                  className={`max-w-[70%] sm:max-w-xl md:max-w-2xl flex flex-col items-start transition-all duration-700 delay-100 ${
+                    isActive
+                      ? "translate-y-0 opacity-100"
+                      : "translate-y-4 opacity-0"
+                  }`}
+                >
+                  {/* Badge & Kicker */}
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+                    {slide.badge && (
+                      <span className="inline-flex items-center gap-1 rounded-sharp bg-brand-primary px-1.5 py-0.5 sm:px-2.5 sm:py-0.5 md:px-3 md:py-1 text-[9px] sm:text-xs font-semibold text-white shadow-sm">
+                        <Sparkles size={10} className="shrink-0 text-brand-alert sm:size-3" />
+                        {slide.badge}
+                      </span>
+                    )}
+                    <span className="font-mono text-[9px] sm:text-xs font-medium uppercase tracking-wider text-brand-alert drop-shadow">
+                      {slide.kicker}
+                    </span>
+                  </div>
+
+                  {/* Title */}
+                  <h1 className="mt-1 sm:mt-2 md:mt-3 font-arabic text-sm sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold leading-tight text-white drop-shadow-md">
+                    {slide.title}
+                  </h1>
+
+                  {/* Subtitle - responsive line clamp */}
+                  <p className="mt-1 sm:mt-2 md:mt-3 line-clamp-1 sm:line-clamp-2 max-w-lg text-[10px] sm:text-xs md:text-sm lg:text-base font-medium text-white/85 drop-shadow">
+                    {slide.subtitle}
+                  </p>
+
+                  {/* CTA Button */}
+                  <div className="mt-2 sm:mt-4 md:mt-5 flex items-center gap-2 sm:gap-3">
+                    <Link
+                      href={slide.ctaLink}
+                      className="group/btn inline-flex items-center gap-1.5 sm:gap-2 rounded-sharp bg-brand-primary px-3 py-1 sm:px-5 sm:py-2 md:px-6 md:py-2.5 text-[10px] sm:text-xs md:text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:bg-brand-primary/90 hover:shadow-xl active:scale-95"
+                    >
+                      <span>{slide.ctaText}</span>
+                      {isAr ? (
+                        <ArrowLeft
+                          size={14}
+                          className="transition-transform duration-200 group-hover/btn:-translate-x-1 sm:size-4"
+                        />
+                      ) : (
+                        <ArrowRight
+                          size={14}
+                          className="transition-transform duration-200 group-hover/btn:translate-x-1 sm:size-4"
+                        />
+                      )}
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Navigation Arrows (Prev / Next) */}
+      <button
+        type="button"
+        onClick={isAr ? goToNext : goToPrev}
+        aria-label={isAr ? "الشريحة التالية" : "Previous slide"}
+        className="absolute start-1.5 sm:start-3 md:start-4 top-1/2 -translate-y-1/2 z-20 flex h-7 w-7 sm:h-9 sm:w-9 md:h-11 md:w-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md border border-white/15 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-black/80 hover:scale-105 active:scale-90"
+      >
+        {isAr ? (
+          <ChevronRight size={16} className="shrink-0 sm:size-5 md:size-6" />
+        ) : (
+          <ChevronLeft size={16} className="shrink-0 sm:size-5 md:size-6" />
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={isAr ? goToPrev : goToNext}
+        aria-label={isAr ? "الشريحة السابقة" : "Next slide"}
+        className="absolute end-1.5 sm:end-3 md:end-4 top-1/2 -translate-y-1/2 z-20 flex h-7 w-7 sm:h-9 sm:w-9 md:h-11 md:w-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md border border-white/15 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-black/80 hover:scale-105 active:scale-90"
+      >
+        {isAr ? (
+          <ChevronLeft size={16} className="shrink-0 sm:size-5 md:size-6" />
+        ) : (
+          <ChevronRight size={16} className="shrink-0 sm:size-5 md:size-6" />
+        )}
+      </button>
+
+      {/* Bottom Indicators with 5-Second Progress Animation */}
+      <div className="absolute bottom-2 sm:bottom-3 md:bottom-4 inset-x-0 z-20 flex items-center justify-center gap-1 sm:gap-2">
+        {slides.map((slide, idx) => {
+          const isActive = idx === currentIndex;
+          return (
+            <button
+              key={slide.id}
+              type="button"
+              onClick={() => goToSlide(idx)}
+              aria-label={`${isAr ? "انتقل إلى الشريحة" : "Go to slide"} ${idx + 1}`}
+              aria-current={isActive ? "true" : "false"}
+              className={`group/dot relative h-1 sm:h-1.5 md:h-2 rounded-full overflow-hidden transition-all duration-300 ${
+                isActive
+                  ? "w-6 sm:w-10 md:w-12 bg-white/30"
+                  : "w-1.5 sm:w-2 md:w-2.5 bg-white/40 hover:bg-white/70"
+              }`}
+            >
+              {isActive && (
+                <span
+                  key={progressKey}
+                  style={{
+                    animationDuration: `${SLIDE_DURATION_MS}ms`,
+                    animationPlayState: isPaused ? "paused" : "running",
+                  }}
+                  className="absolute inset-0 bg-brand-primary rounded-full origin-left animate-hero-progress"
+                />
+              )}
+            </button>
+          );
+        })}
       </div>
     </section>
-  );
-}
-
-function HeroCopy({
-  dict,
-  locale,
-  className,
-}: {
-  dict: HeroDict;
-  locale: string;
-  className?: string;
-}) {
-  return (
-    <div className={className}>
-      <div className="flex items-center gap-3">
-        <span className="h-3 w-3 shrink-0 bg-brand-alert" />
-        <span className="font-mono text-xs uppercase tracking-[0.25em] text-brand-secondary">
-          {dict.kicker}
-        </span>
-      </div>
-
-      <h1 className="mt-6 font-arabic text-6xl font-bold leading-[0.95] tracking-tight text-brand-text sm:text-7xl">
-        {dict.brandLine1}
-        <br />
-        <span className="text-brand-primary">{dict.brandLine2}</span>
-      </h1>
-
-      <p className="mt-6 max-w-md text-lg leading-relaxed text-brand-text/70">
-        {dict.tagline}
-      </p>
-
-      <div className="mt-9 flex flex-wrap items-center gap-4">
-        <Link
-          href={`/${locale}/shop`}
-          className="group inline-flex items-center gap-2 rounded-sharp bg-brand-primary px-8 py-4 text-base font-semibold text-brand-bg shadow-sm transition-colors hover:bg-brand-secondary"
-        >
-          {dict.shop}
-          <ArrowUpLeft
-            size={18}
-            className="transition-transform group-hover:-translate-y-0.5 ltr:rotate-90 ltr:group-hover:translate-x-0.5 ltr:group-hover:translate-y-0"
-          />
-        </Link>
-        <Link
-          href={`/${locale}/about`}
-          className="inline-flex items-center rounded-sharp border border-brand-secondary px-7 py-4 font-medium text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
-        >
-          {dict.more}
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-const SLOTS = [
-  "col-start-3 col-span-4 row-start-1 row-span-4",
-  "col-start-1 col-span-2 row-start-1 row-span-3",
-  "col-start-1 col-span-3 row-start-4 row-span-3",
-  "col-start-4 col-span-3 row-start-5 row-span-2",
-] as const;
-
-const ACCENTS = [
-  "border-brand-primary",
-  "border-brand-secondary",
-  "border-brand-alert",
-  "border-brand-secondary",
-] as const;
-
-function Mosaic({ images }: { images: HeroImage[] }) {
-  return (
-    <div className="relative h-[440px] w-full sm:h-[520px] lg:h-[600px]">
-      {/* isometric depth frame */}
-      <span
-        aria-hidden
-        className="absolute -right-3 -top-3 hidden h-full w-full border border-brand-alert/40 lg:block"
-      />
-
-      <div className="grid h-full w-full grid-cols-6 grid-rows-6 gap-3">
-        {images.slice(0, 4).map((image, i) => (
-          <Tile
-            key={image.url}
-            className={SLOTS[i]}
-            accent={ACCENTS[i]}
-            index={i + 1}
-            image={image}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Tile({
-  className,
-  accent,
-  index,
-  image,
-}: {
-  className: string;
-  accent: string;
-  index: number;
-  image: HeroImage;
-}) {
-  // const label = String(index).padStart(2, "0");
-  return (
-    <div
-      className={`group relative overflow-hidden rounded-sharp border ${accent} ${className}`}
-    >
-      <Image
-        src={image.url}
-        alt={image.alt}
-        fill
-        sizes="(max-width: 1024px) 60vw, 40vw"
-        className="object-cover transition-transform duration-500 group-hover:scale-105"
-        priority={index === 1}
-      />
-      {/* <span className="absolute start-0 top-0 bg-brand-text/85 px-2 py-1 font-mono text-[11px] text-brand-bg">
-        {label}
-      </span> */}
-    </div>
-  );
-}
-
-/** Subtle isometric line grid behind the whole hero. */
-function IsoBackdrop() {
-  return (
-    <svg
-      aria-hidden
-      className="pointer-events-none absolute inset-0 h-full w-full text-brand-secondary opacity-[0.06]"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <defs>
-        <pattern id="iso" width="56" height="56" patternUnits="userSpaceOnUse">
-          <path
-            d="M0 28 L28 0 L56 28 L28 56 Z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-          />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#iso)" />
-    </svg>
   );
 }

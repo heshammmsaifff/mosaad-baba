@@ -61,3 +61,16 @@ html {
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes heroProgress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-hero-progress {
+  animation-name: heroProgress;
+}
