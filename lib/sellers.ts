@@ -57,6 +57,21 @@ export async function getAllSellers(): Promise<SellerProfileRow[]> {
   );
 }
 
+export type AccountRow = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  role: "user" | "employee";
+  created_at: string;
+};
+
+export async function getUsersAndEmployees(): Promise<AccountRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("mb_list_accounts");
+  return (data as AccountRow[]) ?? [];
+}
+
 export type SellerFilterOption = { id: string; full_name: string | null };
 
 /** Lightweight list of approved sellers for the admin products filter dropdown. */

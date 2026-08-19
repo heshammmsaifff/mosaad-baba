@@ -9,46 +9,46 @@ html {
 @layer base {
   :root {
     /* ===== مسعد بابا — Brand tokens (raw values) ===== */
-    --color-bg: #faf7f2;
-    --color-text: #2b2b2b;
-    --color-primary: #c85a32; /* Terracotta Red */
-    --color-secondary: #1f4e5b; /* Deep Teal Blue */
-    --color-alert: #d4a373; /* Warm Matte Gold */
+    --color-bg: #feffff;
+    --color-text: #0f5561;
+    --color-primary: #c76123; /* Burnt Orange */
+    --color-secondary: #11727b; /* Deep Teal */
+    --color-alert: #af6d31; /* Warm Copper */
     /* الزوايا الحادة اللي اتفقنا عليها */
     --border-radius-sharp: 4px;
 
     /* RGB channels of the same palette — let Tailwind apply /opacity modifiers */
-    --color-bg-rgb: 250 247 242;
-    --color-text-rgb: 43 43 43;
-    --color-primary-rgb: 200 90 50;
-    --color-secondary-rgb: 31 78 91;
-    --color-alert-rgb: 212 163 115;
+    --color-bg-rgb: 254 255 255;
+    --color-text-rgb: 15 85 97;
+    --color-primary-rgb: 199 97 35;
+    --color-secondary-rgb: 17 114 123;
+    --color-alert-rgb: 175 109 49;
 
     /* ===== shadcn/ui tokens mapped to the brand palette (HSL) ===== */
-    --background: 39 44% 96%; /* cream */
-    --foreground: 0 0% 17%; /* text */
-    --card: 39 44% 96%;
-    --card-foreground: 0 0% 17%;
-    --popover: 39 44% 96%;
-    --popover-foreground: 0 0% 17%;
-    --primary: 16 60% 49%; /* terracotta */
-    --primary-foreground: 39 44% 96%;
-    --secondary: 193 49% 24%; /* teal */
-    --secondary-foreground: 39 44% 96%;
-    --muted: 39 30% 92%;
-    --muted-foreground: 0 0% 40%;
-    --accent: 30 53% 64%; /* gold */
-    --accent-foreground: 0 0% 17%;
+    --background: 180 100% 100%;
+    --foreground: 189 73% 22%;
+    --card: 180 100% 100%;
+    --card-foreground: 189 73% 22%;
+    --popover: 180 100% 100%;
+    --popover-foreground: 189 73% 22%;
+    --primary: 23 70% 46%; /* burnt orange */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 185 76% 27%; /* deep teal */
+    --secondary-foreground: 0 0% 100%;
+    --muted: 185 10% 95%;
+    --muted-foreground: 189 30% 40%;
+    --accent: 29 56% 44%; /* warm copper */
+    --accent-foreground: 189 73% 22%;
     --destructive: 0 72% 45%;
-    --destructive-foreground: 39 44% 96%;
-    --border: 39 20% 84%;
-    --input: 39 20% 84%;
-    --ring: 16 60% 49%;
-    --chart-1: 16 60% 49%;
-    --chart-2: 193 49% 24%;
-    --chart-3: 30 53% 64%;
-    --chart-4: 39 44% 96%;
-    --chart-5: 0 0% 17%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 185 10% 85%;
+    --input: 185 10% 85%;
+    --ring: 23 70% 46%;
+    --chart-1: 23 70% 46%;
+    --chart-2: 185 76% 27%;
+    --chart-3: 29 56% 44%;
+    --chart-4: 180 100% 100%;
+    --chart-5: 189 73% 22%;
     --radius: 4px; /* sharp */
   }
 }

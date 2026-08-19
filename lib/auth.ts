@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type UserRole = "user" | "admin" | "seller";
+export type UserRole = "user" | "admin" | "seller" | "employee";
 
 export type SellerStatus = "pending" | "approved" | "rejected";
 
@@ -66,9 +66,13 @@ export function isApprovedSeller(user: SessionUser | null): boolean {
   return user?.role === "seller" && user.sellerStatus === "approved";
 }
 
-/** Anyone allowed into the dashboard shell: admin or approved seller. */
+export function isEmployee(role: UserRole | null | undefined): boolean {
+  return role === "employee";
+}
+
+/** Anyone allowed into the dashboard shell: admin, approved seller, or employee. */
 export function canAccessDashboard(user: SessionUser | null): boolean {
-  return user?.role === "admin" || isApprovedSeller(user);
+  return user?.role === "admin" || user?.role === "employee" || isApprovedSeller(user);
 }
 
 /** Page guard for admin-only dashboard routes; bounces sellers to the overview. */

@@ -47,7 +47,8 @@
     "roles": {
       "user": "مستخدم",
       "admin": "مدير",
-      "seller": "بائع"
+      "seller": "بائع",
+      "employee": "موظف"
     },
     "sellerPending": "حساب البائع في انتظار موافقة الإدارة",
     "sellerRejected": "تم رفض طلب حساب البائع",
@@ -67,6 +68,7 @@
     "manageCoupons": "إدارة أكواد الخصم",
     "manageReviews": "إدارة التقييمات",
     "manageSellers": "البائعون",
+    "manageAccounts": "إدارة الحسابات",
     "manageSocial": "روابط التواصل",
     "manageDonations": "صندوق التبرعات",
     "activeNow": "نشطون الآن",
@@ -132,6 +134,17 @@
       "approve": "اعتماد",
       "reject": "رفض",
       "setPending": "إرجاع لقيد المراجعة"
+    },
+    "accountsAdmin": {
+      "name": "الاسم",
+      "contact": "التواصل",
+      "role": "الصلاحية",
+      "actions": "الإجراءات",
+      "user": "مستخدم",
+      "employee": "موظف",
+      "promote": "تعيين كموظف",
+      "demote": "إلغاء التعيين",
+      "empty": "لا توجد حسابات بعد."
     },
     "social": {
       "subtitle": "أضف قنواتك أو عدّلها أو أخفِها — الفوتر وزر الواتساب العائم بيتحدثوا تلقائيًا.",

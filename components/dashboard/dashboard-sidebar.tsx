@@ -21,6 +21,7 @@ import {
   Share2,
   Megaphone,
   HeartHandshake,
+  Users,
 } from "lucide-react";
 import { ActiveUsersBadge } from "@/components/dashboard/active-users-badge";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -39,28 +40,39 @@ export function DashboardSidebar({
   const [open, setOpen] = useState(false);
   const base = `/${locale}/dashboard`;
 
-  // Sellers get a limited dashboard: their products + their sales.
+  const sellerLinks = [
+    { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
+    { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
+    { href: `${base}/sales`, label: dict.mySales, Icon: BadgeDollarSign, exact: false },
+  ];
+
+  const employeeLinks = [
+    { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
+    { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
+  ];
+
+  const adminLinks = [
+    { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
+    { href: `${base}/orders`, label: dict.manageOrders, Icon: ShoppingBag, exact: false },
+    { href: `${base}/contact-messages`, label: dict.contactMessages, Icon: Mail, exact: false },
+    { href: `${base}/categories`, label: dict.manageCategories, Icon: Layers, exact: false },
+    { href: `${base}/sub-categories`, label: dict.manageSubCategories, Icon: Tag, exact: false },
+    { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
+    { href: `${base}/coupons`, label: dict.manageCoupons, Icon: Ticket, exact: false },
+    { href: `${base}/reviews`, label: dict.manageReviews, Icon: MessageSquareText, exact: false },
+    { href: `${base}/manage-header`, label: dict.manageHeader, Icon: Megaphone, exact: false },
+    { href: `${base}/donations`, label: dict.manageDonations, Icon: HeartHandshake, exact: false },
+    { href: `${base}/sellers`, label: dict.manageSellers, Icon: UserCheck, exact: false },
+    { href: `${base}/accounts`, label: dict.manageAccounts, Icon: Users, exact: false },
+    { href: `${base}/social`, label: dict.manageSocial, Icon: Share2, exact: false },
+  ];
+
   const links =
     role === "seller"
-      ? [
-          { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
-          { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
-          { href: `${base}/sales`, label: dict.mySales, Icon: BadgeDollarSign, exact: false },
-        ]
-      : [
-          { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
-          { href: `${base}/orders`, label: dict.manageOrders, Icon: ShoppingBag, exact: false },
-          { href: `${base}/contact-messages`, label: dict.contactMessages, Icon: Mail, exact: false },
-          { href: `${base}/categories`, label: dict.manageCategories, Icon: Layers, exact: false },
-          { href: `${base}/sub-categories`, label: dict.manageSubCategories, Icon: Tag, exact: false },
-          { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
-          { href: `${base}/coupons`, label: dict.manageCoupons, Icon: Ticket, exact: false },
-          { href: `${base}/reviews`, label: dict.manageReviews, Icon: MessageSquareText, exact: false },
-          { href: `${base}/manage-header`, label: dict.manageHeader, Icon: Megaphone, exact: false },
-          { href: `${base}/donations`, label: dict.manageDonations, Icon: HeartHandshake, exact: false },
-          { href: `${base}/sellers`, label: dict.manageSellers, Icon: UserCheck, exact: false },
-          { href: `${base}/social`, label: dict.manageSocial, Icon: Share2, exact: false },
-        ];
+      ? sellerLinks
+      : role === "employee"
+        ? employeeLinks
+        : adminLinks;
 
   const isActive = (href: string, exact: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);

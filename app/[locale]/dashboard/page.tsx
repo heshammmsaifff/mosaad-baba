@@ -29,9 +29,12 @@ export default async function DashboardPage({
   const dict = await getDictionary(locale);
   const sessionUser = await getSessionUser();
 
-  // Sellers get their own overview: product count + sales, nothing store-wide.
   if (sessionUser?.role === "seller") {
     return <SellerOverview locale={locale} dict={dict} userId={sessionUser.id} />;
+  }
+
+  if (sessionUser?.role === "employee") {
+    return <EmployeeOverview locale={locale} dict={dict} />;
   }
 
   const supabase = await createClient();
@@ -325,6 +328,71 @@ async function SellerOverview({
               <span className="mt-6 text-sm font-semibold text-brand-text">{label}</span>
             </Link>
           ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function EmployeeOverview({
+  locale,
+  dict,
+}: {
+  locale: Locale;
+  dict: Dictionary;
+}) {
+  const supabase = await createClient();
+  const { count: storeProductCount } = await supabase
+    .from("mb_products")
+    .select("id", { count: "exact", head: true })
+    .is("seller_id", null);
+
+  const t = dict.dashboard;
+
+  return (
+    <div className="text-brand-text">
+      <div className="mx-auto max-w-5xl px-5 py-10">
+        <div className="flex items-center gap-3">
+          <span className="h-3 w-3 shrink-0 bg-brand-alert" />
+          <span className="font-mono text-xs uppercase tracking-[0.25em] text-brand-secondary">
+            {t.title}
+          </span>
+        </div>
+        <h1 className="mt-6 font-arabic text-4xl font-bold text-brand-text sm:text-5xl">
+          {t.welcome}
+        </h1>
+
+        <Suspense fallback={null}>
+          <RoleLine label={t.roleLabel} roles={dict.profile.roles} />
+        </Suspense>
+
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <Link
+            href={`/${locale}/dashboard/products`}
+            className="group flex flex-col justify-between rounded-sharp border border-brand-secondary/20 bg-white p-6 transition-all hover:border-brand-primary hover:shadow-md"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-12 w-12 items-center justify-center rounded-sharp bg-brand-primary/10 text-brand-primary">
+                <Package size={24} />
+              </span>
+              <span className="text-3xl font-bold text-brand-text group-hover:text-brand-primary transition-colors">
+                {storeProductCount ?? 0}
+              </span>
+            </div>
+            <span className="mt-6 font-semibold text-brand-text text-sm">
+              {t.manageProducts}
+            </span>
+          </Link>
+        </div>
+
+        <div className="mt-10 flex gap-4">
+          <Link
+            href={`/${locale}/protected`}
+            className="inline-flex items-center gap-2 rounded-sharp border border-brand-secondary px-6 py-3 font-medium text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
+          >
+            <ArrowRight size={18} strokeWidth={2} className="rtl:rotate-180" />
+            {t.backProfile}
+          </Link>
         </div>
       </div>
     </div>

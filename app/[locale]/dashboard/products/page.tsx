@@ -22,6 +22,7 @@ export default async function ProductsAdminPage({
   const user = await getSessionUser();
   const isSeller = user?.role === "seller";
   const isAdmin = user?.role === "admin";
+  const isEmp = user?.role === "employee";
 
   // Determine the product filter
   const ownerFilter = typeof sp.owner === "string" ? sp.owner : "all";
@@ -29,6 +30,8 @@ export default async function ProductsAdminPage({
 
   if (isSeller) {
     productFilter = user!.id;
+  } else if (isEmp) {
+    productFilter = { storeOnly: true };
   } else if (ownerFilter === "store") {
     productFilter = { storeOnly: true };
   } else if (ownerFilter && ownerFilter !== "all") {
@@ -53,7 +56,7 @@ export default async function ProductsAdminPage({
           dict={dict.dashboard}
           categories={categories}
           subcategories={subcategories}
-          canFeature={!isSeller}
+          canFeature={!isSeller && !isEmp}
         />
       </div>
 
@@ -88,7 +91,7 @@ export default async function ProductsAdminPage({
                   {Number(p.price).toLocaleString()} {dict.product.currency}
                 </p>
                 {/* Admin sees who owns each listing */}
-                {!isSeller && p.seller_id && (
+                {!isSeller && !isEmp && p.seller_id && (
                   <p className="mt-0.5 font-mono text-[11px] text-brand-secondary">
                     {dict.dashboard.sellerLabel}: {p.seller_name ?? "—"}
                   </p>

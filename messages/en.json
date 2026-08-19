@@ -53,7 +53,8 @@
     "roles": {
       "user": "User",
       "admin": "Admin",
-      "seller": "Seller"
+      "seller": "Seller",
+      "employee": "Employee"
     },
     "sellerPending": "Seller account pending admin approval",
     "sellerRejected": "Seller application rejected",
@@ -73,6 +74,7 @@
     "manageCoupons": "Manage Coupons",
     "manageReviews": "Manage Reviews",
     "manageSellers": "Sellers",
+    "manageAccounts": "Accounts",
     "manageSocial": "Social Links",
     "manageDonations": "Donation Box",
     "activeNow": "Active now",
@@ -138,6 +140,17 @@
       "approve": "Approve",
       "reject": "Reject",
       "setPending": "Move back to pending"
+    },
+    "accountsAdmin": {
+      "name": "Name",
+      "contact": "Contact",
+      "role": "Role",
+      "actions": "Actions",
+      "user": "User",
+      "employee": "Employee",
+      "promote": "Make Employee",
+      "demote": "Remove Role",
+      "empty": "No accounts yet."
     },
     "social": {
       "subtitle": "Add your channels, edit them, or toggle their visibility — the footer and the floating WhatsApp button update automatically.",
