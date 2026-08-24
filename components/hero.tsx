@@ -3,7 +3,13 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ArrowLeft,
+  ArrowRight,
+  Sparkles,
+} from "lucide-react";
 
 export type HeroDict = {
   kicker: string;
@@ -115,10 +121,9 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
   const totalSlides = slides.length;
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [progressKey, setProgressKey] = useState(0);
 
-  // Touch and drag tracking
+  // Touch tracking for mobile swipe
   const touchStartX = useRef<number | null>(null);
   const touchDeltaX = useRef<number>(0);
 
@@ -137,16 +142,14 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
     setProgressKey((k) => k + 1);
   };
 
-  // Auto-swipe timer (every 5 seconds)
+  // Continuous auto-swipe timer (5 seconds) - not interrupted by hover
   useEffect(() => {
-    if (isPaused) return;
-
     const timer = setInterval(() => {
       goToNext();
     }, SLIDE_DURATION_MS);
 
     return () => clearInterval(timer);
-  }, [isPaused, goToNext, currentIndex]);
+  }, [goToNext, currentIndex]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -164,11 +167,10 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isAr, goToNext, goToPrev]);
 
-  // Touch event handlers for mobile swipe
+  // Touch event handlers for mobile
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
     touchDeltaX.current = 0;
-    setIsPaused(true);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
@@ -181,11 +183,9 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
       const minSwipeDistance = 45;
       if (Math.abs(touchDeltaX.current) > minSwipeDistance) {
         if (isAr) {
-          // In RTL: swipe left (negative delta) means previous, swipe right (positive) means next
           if (touchDeltaX.current > 0) goToNext();
           else goToPrev();
         } else {
-          // In LTR: swipe left (negative delta) means next, swipe right (positive) means previous
           if (touchDeltaX.current < 0) goToNext();
           else goToPrev();
         }
@@ -193,7 +193,6 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
     }
     touchStartX.current = null;
     touchDeltaX.current = 0;
-    setIsPaused(false);
   };
 
   return (
@@ -201,13 +200,11 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
       aria-roledescription="carousel"
       aria-label={isAr ? "عروض المتجر الرئيسية" : "Main store promotions"}
       className="group relative w-full overflow-hidden bg-neutral-900 select-none shadow-sm"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Slides Container - Aspect Ratio exactly matching banner images (1600x892 / ~16:9) */}
+      {/* Slides Container - Aspect Ratio matching banner images */}
       <div className="relative w-full aspect-[1600/892] overflow-hidden">
         {slides.map((slide, index) => {
           const isActive = index === currentIndex;
@@ -221,7 +218,7 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
                   : "opacity-0 z-0 pointer-events-none"
               }`}
             >
-              {/* Background Image - Matches container aspect ratio exactly */}
+              {/* Background Image */}
               <Image
                 src={slide.imageUrl}
                 alt={slide.title}
@@ -233,8 +230,7 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
                 }`}
               />
 
-              {/* Gradient Overlays for optimal readability and rich contrast */}
-              {/* Directional gradient */}
+              {/* Gradient Overlays */}
               <div
                 className={`absolute inset-0 ${
                   isAr
@@ -242,10 +238,9 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
                     : "bg-gradient-to-r from-black/85 via-black/50 to-transparent"
                 }`}
               />
-              {/* Subtle top/bottom vignette */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
 
-              {/* Slide Content Overlay */}
+              {/* Slide Content */}
               <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col justify-center px-4 sm:px-8 md:px-12 lg:px-16">
                 <div
                   className={`max-w-[70%] sm:max-w-xl md:max-w-2xl flex flex-col items-start transition-all duration-700 delay-100 ${
@@ -272,7 +267,7 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
                     {slide.title}
                   </h1>
 
-                  {/* Subtitle - responsive line clamp */}
+                  {/* Subtitle */}
                   <p className="mt-1 sm:mt-2 md:mt-3 line-clamp-1 sm:line-clamp-2 max-w-lg text-[10px] sm:text-xs md:text-sm lg:text-base font-medium text-white/85 drop-shadow">
                     {slide.subtitle}
                   </p>
@@ -304,35 +299,27 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
         })}
       </div>
 
-      {/* Navigation Arrows (Prev / Next) */}
+      {/* Subtle Desktop-Only Navigation Arrows (Appears softly on hover) */}
       <button
         type="button"
         onClick={isAr ? goToNext : goToPrev}
         aria-label={isAr ? "الشريحة التالية" : "Previous slide"}
-        className="absolute start-1.5 sm:start-3 md:start-4 top-1/2 -translate-y-1/2 z-20 flex h-7 w-7 sm:h-9 sm:w-9 md:h-11 md:w-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md border border-white/15 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-black/80 hover:scale-105 active:scale-90"
+        className="hidden sm:flex absolute start-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-black/30 backdrop-blur-md text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-brand-primary hover:border-brand-primary hover:scale-110 active:scale-95"
       >
-        {isAr ? (
-          <ChevronRight size={16} className="shrink-0 sm:size-5 md:size-6" />
-        ) : (
-          <ChevronLeft size={16} className="shrink-0 sm:size-5 md:size-6" />
-        )}
+        {isAr ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
       </button>
 
       <button
         type="button"
         onClick={isAr ? goToPrev : goToNext}
         aria-label={isAr ? "الشريحة السابقة" : "Next slide"}
-        className="absolute end-1.5 sm:end-3 md:end-4 top-1/2 -translate-y-1/2 z-20 flex h-7 w-7 sm:h-9 sm:w-9 md:h-11 md:w-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md border border-white/15 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-black/80 hover:scale-105 active:scale-90"
+        className="hidden sm:flex absolute end-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-black/30 backdrop-blur-md text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-brand-primary hover:border-brand-primary hover:scale-110 active:scale-95"
       >
-        {isAr ? (
-          <ChevronLeft size={16} className="shrink-0 sm:size-5 md:size-6" />
-        ) : (
-          <ChevronRight size={16} className="shrink-0 sm:size-5 md:size-6" />
-        )}
+        {isAr ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
       </button>
 
-      {/* Bottom Indicators with 5-Second Progress Animation */}
-      <div className="absolute bottom-2 sm:bottom-3 md:bottom-4 inset-x-0 z-20 flex items-center justify-center gap-1 sm:gap-2">
+      {/* Clean Minimalist Progress Indicators (Centered at bottom) */}
+      <div className="absolute bottom-2.5 sm:bottom-4 md:bottom-5 inset-x-0 z-20 flex items-center justify-center gap-2">
         {slides.map((slide, idx) => {
           const isActive = idx === currentIndex;
           return (
@@ -340,12 +327,11 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
               key={slide.id}
               type="button"
               onClick={() => goToSlide(idx)}
-              aria-label={`${isAr ? "انتقل إلى الشريحة" : "Go to slide"} ${idx + 1}`}
-              aria-current={isActive ? "true" : "false"}
-              className={`group/dot relative h-1 sm:h-1.5 md:h-2 rounded-full overflow-hidden transition-all duration-300 ${
+              aria-label={`${isAr ? "شريحة" : "Slide"} ${idx + 1}`}
+              className={`group/dot relative h-1 sm:h-1.5 rounded-full overflow-hidden transition-all duration-300 ${
                 isActive
-                  ? "w-6 sm:w-10 md:w-12 bg-white/30"
-                  : "w-1.5 sm:w-2 md:w-2.5 bg-white/40 hover:bg-white/70"
+                  ? "w-8 sm:w-14 bg-white/30"
+                  : "w-2 sm:w-3 bg-white/40 hover:bg-white/70"
               }`}
             >
               {isActive && (
@@ -353,7 +339,6 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
                   key={progressKey}
                   style={{
                     animationDuration: `${SLIDE_DURATION_MS}ms`,
-                    animationPlayState: isPaused ? "paused" : "running",
                   }}
                   className="absolute inset-0 bg-brand-primary rounded-full origin-left animate-hero-progress"
                 />
