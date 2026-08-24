@@ -6,6 +6,7 @@ import type { Category, Product, HeaderRow, ProductDetail, SubCategoryRow } from
 import type { SocialLink } from "@/lib/social-types";
 import type { FeaturedReview, RatingSummary, Review } from "@/lib/reviews";
 import type { DonationMethod } from "@/lib/donation";
+import type { Importer } from "@/lib/importer-types";
 
 /**
  * Cached, cookie-free reads for public storefront content.
@@ -21,6 +22,7 @@ export const CACHE_TAGS = {
   reviews: "mb-reviews", // reviews + rating aggregates
   social: "mb-social", // social links
   donations: "mb-donations", // donation channels
+  importers: "mb-importers", // importers directory
 } as const;
 
 const REVALIDATE = 300; // seconds
@@ -31,6 +33,7 @@ export const revalidateHeadersCache = () => revalidateTag(CACHE_TAGS.headers, {}
 export const revalidateReviewsCache = () => revalidateTag(CACHE_TAGS.reviews, {});
 export const revalidateSocialCache = () => revalidateTag(CACHE_TAGS.social, {});
 export const revalidateDonationCache = () => revalidateTag(CACHE_TAGS.donations, {});
+export const revalidateImportersCache = () => revalidateTag(CACHE_TAGS.importers, {});
 
 export const getVisibleSocialLinksCached = unstable_cache(
   async (): Promise<SocialLink[]> => {
@@ -319,4 +322,21 @@ export const getVisibleDonationMethodsCached = unstable_cache(
   ["mb-visible-donation-methods"],
   { tags: [CACHE_TAGS.donations], revalidate: REVALIDATE },
 );
+
+export const getActiveImportersCached = unstable_cache(
+  async (): Promise<Importer[]> => {
+    const supabase = createAnonClient();
+    const { data } = await supabase
+      .from("mb_importers")
+      .select("*")
+      .eq("is_active", true)
+      .order("is_pinned", { ascending: false })
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
+    return (data as Importer[]) ?? [];
+  },
+  ["mb-active-importers"],
+  { tags: [CACHE_TAGS.importers], revalidate: REVALIDATE },
+);
+
 

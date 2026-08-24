@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSocialLinks } from "@/components/social/social-provider";
+import { useUserRole } from "@/components/auth/user-role-provider";
 import { SocialIcon, PLATFORM_LABELS } from "@/components/social/social-icon";
-import { socialHref, isPhoneLike } from "@/lib/social-types";
+import { socialHref, isPhoneLike, isEmailLike } from "@/lib/social-types";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 export function SiteFooter({
@@ -16,6 +17,11 @@ export function SiteFooter({
 }) {
   // Admin-managed channels (Dashboard → Social Links); only visible ones arrive here.
   const socialLinks = useSocialLinks();
+  const { canViewImporters } = useUserRole();
+
+  const importersLabel =
+    (dict as any).footer?.importers ??
+    (locale === "ar" ? "دليل المستوردين" : "Importers Directory");
 
   return (
     <footer className="w-full bg-white border-t border-brand-secondary/15 py-12 px-6 md:px-12 mt-auto">
@@ -121,16 +127,16 @@ export function SiteFooter({
                 {dict.footer.joinSeller}
               </Link>
             </li>
-            {/* <li>
-              <Link
-                target="_blank"
-                href="https://maps.google.com"
-                className="hover:text-brand-primary transition-colors flex items-center gap-1.5"
-              >
-                <MapPin size={14} />
-                {dict.footer.ourLocation}
-              </Link>
-            </li> */}
+            {canViewImporters && (
+              <li>
+                <Link
+                  href={`/${locale}/importers`}
+                  className="font-semibold text-brand-primary hover:text-brand-secondary transition-colors"
+                >
+                  {importersLabel}
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
 
@@ -146,7 +152,8 @@ export function SiteFooter({
                   key={link.id}
                   href={socialHref(link)}
                   target={
-                    isPhoneLike(link.platform) && link.platform === "phone"
+                    (isPhoneLike(link.platform) && link.platform === "phone") ||
+                    isEmailLike(link.platform)
                       ? undefined
                       : "_blank"
                   }

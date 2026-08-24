@@ -28,7 +28,7 @@ export function DeleteButton({
   id: string;
   locale: string;
   kind: "product" | "category" | "coupon" | "generic";
-  action: (fd: FormData) => Promise<DeleteResult>;
+  action: (fd: FormData) => Promise<{ ok: boolean; error?: string }>;
   dict: DeleteDialogDict;
 }) {
   const router = useRouter();

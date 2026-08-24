@@ -22,6 +22,7 @@ import {
   Megaphone,
   HeartHandshake,
   Users,
+  Building2,
 } from "lucide-react";
 import { ActiveUsersBadge } from "@/components/dashboard/active-users-badge";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -40,15 +41,25 @@ export function DashboardSidebar({
   const [open, setOpen] = useState(false);
   const base = `/${locale}/dashboard`;
 
+  const importersLabel =
+    (dict as any).manageImporters ??
+    (locale === "ar" ? "المستوردين" : "Importers");
+
+  const myImporterOrdersLabel =
+    (dict as any).myImporterOrders ??
+    (locale === "ar" ? "طلبات التوريد والمستوردين" : "My Supply Orders");
+
   const sellerLinks = [
     { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
     { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
     { href: `${base}/sales`, label: dict.mySales, Icon: BadgeDollarSign, exact: false },
+    { href: `${base}/my-importer-orders`, label: myImporterOrdersLabel, Icon: Building2, exact: false },
   ];
 
   const employeeLinks = [
     { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
     { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
+    { href: `${base}/importers`, label: importersLabel, Icon: Building2, exact: false },
   ];
 
   const adminLinks = [
@@ -58,6 +69,7 @@ export function DashboardSidebar({
     { href: `${base}/categories`, label: dict.manageCategories, Icon: Layers, exact: false },
     { href: `${base}/sub-categories`, label: dict.manageSubCategories, Icon: Tag, exact: false },
     { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
+    { href: `${base}/importers`, label: importersLabel, Icon: Building2, exact: false },
     { href: `${base}/coupons`, label: dict.manageCoupons, Icon: Ticket, exact: false },
     { href: `${base}/reviews`, label: dict.manageReviews, Icon: MessageSquareText, exact: false },
     { href: `${base}/manage-header`, label: dict.manageHeader, Icon: Megaphone, exact: false },

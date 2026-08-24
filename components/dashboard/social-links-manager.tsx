@@ -9,6 +9,7 @@ import { SocialIcon, PLATFORM_LABELS } from "@/components/social/social-icon";
 import {
   SOCIAL_PLATFORMS,
   isPhoneLike,
+  isEmailLike,
   type SocialLink,
   type SocialPlatform,
 } from "@/lib/social-types";
@@ -27,7 +28,7 @@ export function SocialLinksManager({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const t = dict.social;
+  const t = dict.social as Record<string, string>;
 
   const byPlatform = new Map(links.map((l) => [l.platform, l]));
   const [rows, setRows] = useState<Record<SocialPlatform, RowState>>(() =>
@@ -118,7 +119,7 @@ export function SocialLinksManager({
             </div>
 
             <input
-              type={isPhoneLike(platform) ? "tel" : "url"}
+              type={isPhoneLike(platform) ? "tel" : isEmailLike(platform) ? "email" : "url"}
               dir="ltr"
               value={row.value}
               onChange={(e) =>
@@ -127,7 +128,13 @@ export function SocialLinksManager({
                   [platform]: { ...prev[platform], value: e.target.value },
                 }))
               }
-              placeholder={isPhoneLike(platform) ? t.phonePlaceholder : t.urlPlaceholder}
+              placeholder={
+                isPhoneLike(platform)
+                  ? t.phonePlaceholder || "01092141964"
+                  : isEmailLike(platform)
+                    ? t.emailPlaceholder || "info@mosaad-baba.com"
+                    : t.urlPlaceholder || "https://..."
+              }
               className="min-w-0 flex-1 rounded-sharp border border-brand-secondary/25 bg-white px-3 py-2 font-mono text-xs text-brand-text outline-none focus:border-brand-primary"
             />
 

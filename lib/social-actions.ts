@@ -19,9 +19,11 @@ async function requireAdmin(): Promise<boolean> {
   return !!user && isAdmin(user.role);
 }
 
-/** Social links render in the root layout, so bust the whole layout cache. */
+/** Social links render in root layout, footer, contact page, and floating button. */
 function revalidateSite(locale: string) {
   revalidatePath("/", "layout");
+  revalidatePath(`/${locale}`);
+  revalidatePath(`/${locale}/contact`);
   revalidatePath(`/${locale}/dashboard/social`);
 }
 

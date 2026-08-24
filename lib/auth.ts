@@ -75,9 +75,32 @@ export function canAccessDashboard(user: SessionUser | null): boolean {
   return user?.role === "admin" || user?.role === "employee" || isApprovedSeller(user);
 }
 
+/** Anyone allowed to view the exclusive Importers section: admin, employee, or seller. */
+export function canViewImporters(user: SessionUser | null): boolean {
+  return user?.role === "admin" || user?.role === "employee" || user?.role === "seller";
+}
+
 /** Page guard for admin-only dashboard routes; bounces sellers to the overview. */
 export async function requireAdminPage(locale: string): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user || user.role !== "admin") redirect(`/${locale}/dashboard`);
+  return user;
+}
+
+/** Page guard for staff dashboard routes (admin or employee). */
+export async function requireStaffPage(locale: string): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user || (user.role !== "admin" && user.role !== "employee")) {
+    redirect(`/${locale}/dashboard`);
+  }
+  return user;
+}
+
+/** Page guard for traders/partners routes (admin, employee, seller). */
+export async function requireTraderPage(locale: string): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user || (user.role !== "admin" && user.role !== "employee" && user.role !== "seller")) {
+    redirect(`/${locale}/auth/login?next=/${locale}/importers`);
+  }
   return user;
 }

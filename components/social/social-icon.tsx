@@ -5,6 +5,7 @@ import {
   Ghost,
   MessageCircle,
   Phone,
+  Mail,
   type LucideIcon,
 } from "lucide-react";
 import type { SocialPlatform } from "@/lib/social-types";
@@ -17,6 +18,7 @@ const ICONS: Record<SocialPlatform, LucideIcon> = {
   snapchat: Ghost,
   whatsapp: MessageCircle,
   phone: Phone,
+  email: Mail,
 };
 
 export const PLATFORM_LABELS: Record<SocialPlatform, string> = {
@@ -26,6 +28,7 @@ export const PLATFORM_LABELS: Record<SocialPlatform, string> = {
   snapchat: "Snapchat",
   whatsapp: "WhatsApp",
   phone: "Phone",
+  email: "Email",
 };
 
 export function SocialIcon({
@@ -38,3 +41,4 @@ export function SocialIcon({
   const Icon = ICONS[platform];
   return <Icon size={size} />;
 }
+

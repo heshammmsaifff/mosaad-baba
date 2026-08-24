@@ -6,6 +6,7 @@ import { CartProvider } from "@/components/cart/cart-provider";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { SocialLinksProvider } from "@/components/social/social-provider";
+import { UserRoleProvider } from "@/components/auth/user-role-provider";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { SplashScreen } from "@/components/splash-screen";
@@ -102,25 +103,27 @@ export default async function LocaleLayout({
     >
       <body className="font-arabic antialiased">
         <SplashScreen />
-        <CartProvider>
-          <WishlistProvider>
-            <SocialLinksProvider links={socialLinks}>
-              {children}
-              <CartDrawer
-                locale={locale}
-                dict={dict.cart}
-                currency={dict.product.currency}
-              />
-              <WhatsAppButton
-                number={whatsappNumber}
-                text={
-                  locale === "ar" ? "مرحبًا، محتاج مساعدة" : "Hi, I need some help"
-                }
-              />
-              <PresenceHeartbeat />
-            </SocialLinksProvider>
-          </WishlistProvider>
-        </CartProvider>
+        <UserRoleProvider>
+          <CartProvider>
+            <WishlistProvider>
+              <SocialLinksProvider links={socialLinks}>
+                {children}
+                <CartDrawer
+                  locale={locale}
+                  dict={dict.cart}
+                  currency={dict.product.currency}
+                />
+                <WhatsAppButton
+                  number={whatsappNumber}
+                  text={
+                    locale === "ar" ? "مرحبًا، محتاج مساعدة" : "Hi, I need some help"
+                  }
+                />
+                <PresenceHeartbeat />
+              </SocialLinksProvider>
+            </WishlistProvider>
+          </CartProvider>
+        </UserRoleProvider>
       </body>
     </html>
   );

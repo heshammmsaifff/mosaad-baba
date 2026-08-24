@@ -1,12 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Mail, Phone, MapPin, Clock, Store } from "lucide-react";
+import { Mail, Phone, MapPin, Clock, Store, MessageCircle } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { ContactForm } from "@/components/contact-form";
 import { EnvVarWarning } from "@/components/env-var-warning";
 import { AuthButton } from "@/components/auth-button";
+import { SocialIcon, PLATFORM_LABELS } from "@/components/social/social-icon";
 import { getDictionary } from "@/i18n/dictionaries";
+import { getVisibleSocialLinksCached } from "@/lib/cached";
+import { socialHref } from "@/lib/social-types";
 import { hasEnvVars } from "@/lib/utils";
 import { toLocale } from "@/i18n/config";
 import { localeAlternates } from "@/lib/seo";
@@ -34,8 +37,18 @@ export default async function ContactPage({
   params: Promise<{ locale: string }>;
 }) {
   const locale = toLocale((await params).locale);
-  const dict = await getDictionary(locale);
+  const [dict, socialLinks] = await Promise.all([
+    getDictionary(locale),
+    getVisibleSocialLinksCached(),
+  ]);
   const other = locale === "ar" ? "en" : "ar";
+
+  const phoneLink = socialLinks.find((l) => l.platform === "phone");
+  const whatsappLink = socialLinks.find((l) => l.platform === "whatsapp");
+  const emailLink = socialLinks.find((l) => l.platform === "email");
+  const socialChannels = socialLinks.filter(
+    (l) => !["phone", "email", "whatsapp"].includes(l.platform),
+  );
 
   const authSlot = !hasEnvVars ? (
     <EnvVarWarning />
@@ -63,25 +76,12 @@ export default async function ContactPage({
           {/* Info Details column */}
           <div className="lg:col-span-5 flex flex-col gap-6 bg-white p-8 border border-brand-secondary/15 rounded-sharp shadow-sm">
             <h2 className="font-arabic text-xl font-bold text-brand-text mb-2">
-              {locale === "ar" ? "معلومات المعرض" : "Showroom Info"}
+              {locale === "ar" ? "معلومات التواصل والمعرض" : "Contact & Showroom Info"}
             </h2>
 
-            <div className="flex items-start gap-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sharp bg-brand-secondary/10 text-brand-secondary">
-                <MapPin size={20} />
-              </span>
-              <div>
-                <h4 className="font-bold text-sm">
-                  {locale === "ar" ? "العنوان" : "Address"}
-                </h4>
-                <p className="mt-1 text-xs text-brand-text/75 leading-relaxed">
-                  {locale === "ar"
-                    ? "ش الروضة، المنيل، القاهرة، مصر"
-                    : "El Rodah St, Manial, Cairo, Egypt"}
-                </p>
-              </div>
-            </div>
+            
 
+            {/* Phone */}
             <div className="flex items-start gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sharp bg-brand-secondary/10 text-brand-secondary">
                 <Phone size={20} />
@@ -90,15 +90,49 @@ export default async function ContactPage({
                 <h4 className="font-bold text-sm">
                   {locale === "ar" ? "الهاتف" : "Phone"}
                 </h4>
-                <p
-                  className="mt-1 text-xs font-mono text-brand-text/75"
-                  dir="ltr"
-                >
-                  +20 109 214 1964
-                </p>
+                {phoneLink?.value ? (
+                  <a
+                    href={`tel:${phoneLink.value.replace(/[^\d+]/g, "")}`}
+                    className="mt-1 block text-xs font-mono text-brand-text/75 hover:text-brand-primary transition-colors"
+                    dir="ltr"
+                  >
+                    {phoneLink.value}
+                  </a>
+                ) : (
+                  <p
+                    className="mt-1 text-xs font-mono text-brand-text/75"
+                    dir="ltr"
+                  >
+                    +20 109 214 1964
+                  </p>
+                )}
               </div>
             </div>
 
+            {/* WhatsApp */}
+            {whatsappLink?.value && (
+              <div className="flex items-start gap-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sharp bg-[#25D366]/15 text-[#25D366]">
+                  <MessageCircle size={20} />
+                </span>
+                <div>
+                  <h4 className="font-bold text-sm">
+                    {locale === "ar" ? "واتساب" : "WhatsApp"}
+                  </h4>
+                  <a
+                    href={socialHref(whatsappLink)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-block text-xs font-mono text-[#25D366] hover:underline"
+                    dir="ltr"
+                  >
+                    {whatsappLink.value}
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* Email */}
             <div className="flex items-start gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sharp bg-brand-secondary/10 text-brand-secondary">
                 <Mail size={20} />
@@ -107,12 +141,22 @@ export default async function ContactPage({
                 <h4 className="font-bold text-sm">
                   {locale === "ar" ? "البريد الإلكتروني" : "Email"}
                 </h4>
-                <p className="mt-1 text-xs text-brand-text/75">
-                  info@mosaad-baba.com
-                </p>
+                {emailLink?.value ? (
+                  <a
+                    href={`mailto:${emailLink.value.trim()}`}
+                    className="mt-1 block text-xs text-brand-text/75 hover:text-brand-primary transition-colors"
+                  >
+                    {emailLink.value}
+                  </a>
+                ) : (
+                  <p className="mt-1 text-xs text-brand-text/75">
+                    info@mosaad-baba.com
+                  </p>
+                )}
               </div>
             </div>
 
+            {/* Working Hours */}
             <div className="flex items-start gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sharp bg-brand-secondary/10 text-brand-secondary">
                 <Clock size={20} />
@@ -128,6 +172,29 @@ export default async function ContactPage({
                 </p>
               </div>
             </div>
+
+            {/* Social channels if any */}
+            {socialChannels.length > 0 && (
+              <div className="mt-4 pt-4 border-t border-brand-secondary/15">
+                <h4 className="font-bold text-sm text-brand-text mb-3">
+                  {locale === "ar" ? "تابعنا على منصات التواصل" : "Follow Us"}
+                </h4>
+                <div className="flex flex-wrap gap-2.5">
+                  {socialChannels.map((channel) => (
+                    <a
+                      key={channel.id}
+                      href={socialHref(channel)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-sharp border border-brand-secondary/20 bg-brand-bg px-3 py-1.5 text-xs text-brand-text transition-colors hover:border-brand-primary hover:text-brand-primary"
+                    >
+                      <SocialIcon platform={channel.platform} size={16} />
+                      <span>{PLATFORM_LABELS[channel.platform]}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Form column */}

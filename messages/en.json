@@ -20,7 +20,8 @@
     "contact": "Contact Us",
     "faq": "Frequently questions",
     "search": "Search...",
-    "wishlist": "Wishlist"
+    "wishlist": "Wishlist",
+    "importers": "Importers"
   },
   "search": {
     "placeholder": "What are you looking for?",
@@ -77,6 +78,26 @@
     "manageAccounts": "Accounts",
     "manageSocial": "Social Links",
     "manageDonations": "Donation Box",
+    "manageImporters": "Importers",
+    "myImporterOrders": "My Supply Orders",
+    "newImporter": "Add New Importer",
+    "importersSubtitle": "Manage authorized importers, descriptions, and specialized products — exclusively visible to verified sellers.",
+    "importerFields": {
+      "nameAr": "Company / Importer Name (Arabic)",
+      "nameEn": "Company / Importer Name (English)",
+      "descAr": "Description / Overview (Arabic)",
+      "descEn": "Description / Overview (English)",
+      "specialtiesAr": "Specialized Imported Products (Arabic)",
+      "specialtiesEn": "Specialized Imported Products (English)",
+      "specialtiesHint": "e.g. Home appliances, cookware, cookware sets, kitchen tools",
+      "images": "Importer / Company Photos (1 or 2 images max)",
+      "phone": "Phone Number",
+      "whatsapp": "WhatsApp Number",
+      "email": "Email Address",
+      "website": "Website / Company URL",
+      "active": "Active (visible to merchants and sellers)",
+      "sortOrder": "Sort Order"
+    },
     "activeNow": "Active now",
     "donationsAdmin": {
       "views": "page visits",
@@ -153,10 +174,11 @@
       "empty": "No accounts yet."
     },
     "social": {
-      "subtitle": "Add your channels, edit them, or toggle their visibility — the footer and the floating WhatsApp button update automatically.",
+      "subtitle": "Add your channels, edit them, or toggle their visibility — the footer, floating WhatsApp button, and contact page update automatically.",
       "visible": "Visible on the site",
       "hidden": "Hidden",
-      "phonePlaceholder": "",
+      "phonePlaceholder": "+201092141964",
+      "emailPlaceholder": "info@mosaad-baba.com",
       "urlPlaceholder": "https://..."
     },
     "reviewsModeration": {
@@ -505,9 +527,23 @@
     "contactUs": "Contact Us",
     "trackOrder": "Track your order",
     "joinSeller": "Join as a seller",
+    "importers": "Importers Directory",
     "ourLocation": "Our Showroom Location",
     "followUs": "Follow Us",
     "rights": "All rights reserved. Mosaad Baba"
+  },
+  "importers": {
+    "title": "Authorized Importers Directory",
+    "subtitle": "Exclusive gateway for merchants and verified sellers to explore trusted importers and their product lines.",
+    "verified": "Verified Importer",
+    "search": "Search by importer name or product specialty...",
+    "specialties": "Specialized in:",
+    "fullDetails": "View full details",
+    "directContact": "Direct Contact Channels",
+    "all": "All",
+    "noResults": "No matching importers",
+    "unauthorizedTitle": "Exclusively for Merchants & Sellers",
+    "unauthorizedDesc": "This directory is strictly reserved for verified merchants and partners on Mosaad Baba."
   },
   "contact": {
     "title": "Contact Us",

@@ -4,9 +4,10 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Menu, X, ShoppingBag, Search, Heart, HeartHandshake } from "lucide-react";
+import { Menu, X, ShoppingBag, Search, Heart, HeartHandshake, Building2 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { useWishlist } from "@/components/wishlist/wishlist-provider";
+import { useUserRole } from "@/components/auth/user-role-provider";
 import { SearchOverlay } from "@/components/search-overlay";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -23,6 +24,11 @@ export function SiteNav({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const { canViewImporters } = useUserRole();
+
+  const importersLabel =
+    (dict as any).nav?.importers ??
+    (locale === "ar" ? "المستوردين" : "Importers");
 
   return (
     <nav className="w-full border-b border-brand-secondary/15 bg-brand-bg/90 backdrop-blur-sm sticky top-0 z-50">
@@ -82,6 +88,15 @@ export function SiteNav({
             <HeartHandshake size={15} />
             {dict.donation.nav}
           </Link>
+          {canViewImporters && (
+            <Link
+              href={`/${locale}/importers`}
+              className="inline-flex items-center gap-1.5 rounded-sharp bg-brand-secondary/10 px-3 py-1.5 text-sm font-semibold text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
+            >
+              <Building2 size={15} />
+              {importersLabel}
+            </Link>
+          )}
         </div>
 
         {/* Search, Cart, Auth, Lang Toggle */}
@@ -193,6 +208,16 @@ export function SiteNav({
               <HeartHandshake size={15} />
               {dict.donation.nav}
             </Link>
+            {canViewImporters && (
+              <Link
+                href={`/${locale}/importers`}
+                onClick={() => setMenuOpen(false)}
+                className="inline-flex items-center gap-1.5 rounded-sharp bg-brand-secondary/10 px-3 py-1.5 text-sm font-semibold text-brand-secondary"
+              >
+                <Building2 size={15} />
+                {importersLabel}
+              </Link>
+            )}
             <hr className="w-full border-brand-secondary/10" />
             {authSlot}
             <Suspense
