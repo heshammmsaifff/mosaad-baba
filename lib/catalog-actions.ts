@@ -13,6 +13,7 @@ import { toLocale } from "@/i18n/config";
 export type FormState = {
   ok?: boolean;
   error?: string;
+  fieldErrors?: Record<string, string>;
   orderNumber?: string;
   /** Set when the order should continue to Kashier's hosted payment page. */
   paymentUrl?: string;
@@ -21,14 +22,18 @@ export type DeleteResult = { ok: boolean; error?: "has_products" | "generic" };
 
 async function requireStaff() {
   const user = await getSessionUser();
-  if (!user || !isStaff(user.role)) throw new Error("Unauthorized");
+  if (!user || !isStaff(user.role)) throw new Error("UNAUTHORIZED");
 }
 
 /** Products can be managed by admin, employee (store products only), or approved seller (own rows). */
 async function requireProductWriter(): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user || (!isStaff(user.role) && !isEmployee(user.role) && !isApprovedSeller(user))) {
-    throw new Error("Unauthorized");
+  if (!user) throw new Error("AUTH_REQUIRED");
+  if (user.role === "seller" && user.sellerStatus !== "approved") {
+    throw new Error("SELLER_PENDING");
+  }
+  if (!isStaff(user.role) && !isEmployee(user.role) && !isApprovedSeller(user)) {
+    throw new Error("UNAUTHORIZED");
   }
   return user;
 }
@@ -47,38 +52,74 @@ export async function saveProduct(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const locale = toLocale(str(formData, "locale"));
+  const isAr = locale === "ar";
+
   try {
     const user = await requireProductWriter();
     const isSeller = user.role === "seller";
     const isEmp = isEmployee(user.role);
     const supabase = await createClient();
-    const locale = toLocale(str(formData, "locale"));
     const id = str(formData, "id");
     const name_ar = str(formData, "name_ar");
     const name_en = str(formData, "name_en");
+    const slug = str(formData, "slug").toLowerCase();
+    const priceStr = str(formData, "price");
+    const priceNum = Number(priceStr);
+    const compareStr = str(formData, "compare_at_price");
+    const compareNum = compareStr ? Number(compareStr) : null;
+    const stockStr = str(formData, "stock");
+    const stockNum = stockStr ? Number(stockStr) : 0;
+    const category_id = str(formData, "category_id") || null;
+    const sub_category_id = str(formData, "sub_category_id") || null;
+    const sku = str(formData, "sku") || null;
 
-    const payload: Record<string, unknown> = {
-      slug: str(formData, "slug"),
-      name_ar,
-      name_en,
-      description_ar: str(formData, "description_ar") || null,
-      description_en: str(formData, "description_en") || null,
-      price: Number(str(formData, "price") || 0),
-      compare_at_price: str(formData, "compare_at_price")
-        ? Number(str(formData, "compare_at_price"))
-        : null,
-      sku: str(formData, "sku") || null,
-      stock: Number(str(formData, "stock") || 0),
-      category_id: str(formData, "category_id") || null,
-      sub_category_id: str(formData, "sub_category_id") || null,
-      is_active: bool(formData, "is_active"),
-      is_featured: (isSeller || isEmp) ? false : bool(formData, "is_featured"),
-    };
-    if (isSeller && !id) payload.seller_id = user.id;
-    if (isSeller && id) delete payload.is_featured;
-    if (isEmp && id) delete payload.is_featured;
+    // ── Server-side field validation ──────────────────────────────────────────
+    const fieldErrors: Record<string, string> = {};
 
-    // Images: keep the ones the user didn't remove + upload new files, max 5.
+    if (!name_ar) {
+      fieldErrors.name_ar = isAr ? "يرجى إدخال اسم المنتج باللغة العربية." : "Please enter the product name in Arabic.";
+    } else if (name_ar.length < 2) {
+      fieldErrors.name_ar = isAr ? "اسم المنتج بالعربية يجب أن يكون حرفين على الأقل." : "Arabic product name must be at least 2 characters.";
+    }
+
+    if (!name_en) {
+      fieldErrors.name_en = isAr ? "يرجى إدخال اسم المنتج باللغة الإنجليزية." : "Please enter the product name in English.";
+    } else if (name_en.length < 2) {
+      fieldErrors.name_en = isAr ? "اسم المنتج بالإنجليزية يجب أن يكون حرفين على الأقل." : "English product name must be at least 2 characters.";
+    }
+
+    if (!slug) {
+      fieldErrors.slug = isAr ? "يرجى إدخال معرّف الرابط (Slug)." : "Please enter the URL slug.";
+    } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) {
+      fieldErrors.slug = isAr
+        ? "معرّف الرابط يجب أن يحتوي على أحرف إنجليزية وأرقام وشرطات (-) فقط دون مسافات."
+        : "Slug must contain only English letters, numbers, and hyphens (-) without spaces.";
+    }
+
+    if (!priceStr || isNaN(priceNum) || priceNum <= 0) {
+      fieldErrors.price = isAr ? "سعر المنتج مطلوب ويجب أن يكون رقماً أكبر من 0." : "Product price is required and must be greater than 0.";
+    }
+
+    if (compareStr && compareNum !== null) {
+      if (isNaN(compareNum) || compareNum < 0) {
+        fieldErrors.compare_at_price = isAr ? "السعر قبل الخصم غير صالح." : "Invalid compare-at price.";
+      } else if (compareNum > 0 && compareNum <= priceNum) {
+        fieldErrors.compare_at_price = isAr
+          ? "السعر قبل الخصم يجب أن يكون أكبر من السعر الحالي ليعتبر خصماً."
+          : "Compare-at price must be greater than current price.";
+      }
+    }
+
+    if (isNaN(stockNum) || stockNum < 0) {
+      fieldErrors.stock = isAr ? "كمية المخزون لا يمكن أن تكون رقماً سالباً." : "Stock quantity cannot be negative.";
+    }
+
+    if (!category_id) {
+      fieldErrors.category_id = isAr ? "يرجى اختيار القسم التابع له المنتج." : "Please select a category for the product.";
+    }
+
+    // Images parsing and verification
     const keptStr = str(formData, "kept_images");
     let images: { url: string; alt_ar?: string; alt_en?: string }[] = [];
     try {
@@ -89,12 +130,50 @@ export async function saveProduct(
     const newFiles = formData
       .getAll("newImages")
       .filter((f): f is File => f instanceof File && f.size > 0);
+
+    if (images.length === 0 && newFiles.length === 0) {
+      fieldErrors.images = isAr ? "يرجى إضافة صورة واحدة على الأقل للمنتج." : "Please add at least one product image.";
+    }
+
+    if (newFiles.some((f) => f.size > 10 * 1024 * 1024)) {
+      fieldErrors.images = isAr ? "حجم إحدى الصور كبير جداً (الحد الأقصى 10 ميجابايت)." : "One of the images is too large (max 10MB).";
+    }
+
+    // Variants verification
+    const variantsStr = str(formData, "variants");
+    let variants: any = null;
+    try {
+      const parsed = variantsStr ? JSON.parse(variantsStr) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        for (const grp of parsed) {
+          if (!grp.name_ar?.trim() || !Array.isArray(grp.values) || grp.values.length === 0) {
+            fieldErrors.variants = isAr
+              ? "يرجى إضافة قيم للمتغيرات (مثل المقاسات) أو حذف المتغير الفارغ."
+              : "Please add values for variants or remove the empty variant group.";
+            break;
+          }
+        }
+        variants = parsed;
+      }
+    } catch {
+      variants = null;
+    }
+
+    // If any validation errors, return immediately
+    if (Object.keys(fieldErrors).length > 0) {
+      return {
+        ok: false,
+        error: isAr ? "يرجى مراجعة وتصحيح الحقول الموضحة أدناه." : "Please review and fix the errors highlighted below.",
+        fieldErrors,
+      };
+    }
+
+    // Upload new images to Cloudinary (max 5 total)
     const room = Math.max(0, 5 - images.length);
     for (const f of newFiles.slice(0, room)) {
       const url = await uploadImage(f, "mosaad-baba/products");
       images.push({ url, alt_ar: name_ar, alt_en: name_en });
     }
-    payload.images = images.slice(0, 5);
 
     // Video: 1 optional product video
     const keptVideo = str(formData, "kept_video_url");
@@ -103,28 +182,45 @@ export async function saveProduct(
     if (newVideoFile instanceof File && newVideoFile.size > 0) {
       videoUrl = await uploadVideo(newVideoFile, "mosaad-baba/products/videos");
     }
-    payload.video_url = videoUrl;
 
-    // Variants (sizes, colors, options)
-    const variantsStr = str(formData, "variants");
-    let variants = null;
-    try {
-      const parsed = variantsStr ? JSON.parse(variantsStr) : [];
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        variants = parsed;
-      }
-    } catch {
-      variants = null;
-    }
-    payload.variants = variants;
+    const payload: Record<string, unknown> = {
+      slug,
+      name_ar,
+      name_en,
+      description_ar: str(formData, "description_ar") || null,
+      description_en: str(formData, "description_en") || null,
+      price: priceNum,
+      compare_at_price: compareNum,
+      sku,
+      stock: stockNum,
+      category_id,
+      sub_category_id,
+      is_active: bool(formData, "is_active"),
+      is_featured: isSeller || isEmp ? false : bool(formData, "is_featured"),
+      images: images.slice(0, 5),
+      video_url: videoUrl,
+      variants,
+    };
 
+    if (isSeller && !id) payload.seller_id = user.id;
+    if (isSeller && id) delete payload.is_featured;
+    if (isEmp && id) delete payload.is_featured;
 
     if (id) {
       let update = supabase.from("mb_products").update(payload).eq("id", id);
       if (isSeller) update = update.eq("seller_id", user.id);
       if (isEmp) update = update.is("seller_id", null);
       const { error, count } = await update;
-      if (error) return { error: error.message };
+      if (error) {
+        if (error.code === "23505" || error.message.includes("mb_products_slug_key") || error.message.includes("duplicate key")) {
+          return {
+            ok: false,
+            error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لمنتج آخر. يرجى اختيار معرّف مختلف." : "This URL slug is already in use by another product. Please choose a different slug.",
+            fieldErrors: { slug: isAr ? "هذا المعرّف مستخدم بالفعل لمنتج آخر" : "This slug is already taken" },
+          };
+        }
+        return { ok: false, error: isAr ? `حدث خطأ أثناء التعديل: ${error.message}` : `Update failed: ${error.message}` };
+      }
       if (isSeller && count === 0) {
         const { data: owned } = await supabase
           .from("mb_products")
@@ -132,7 +228,9 @@ export async function saveProduct(
           .eq("id", id)
           .eq("seller_id", user.id)
           .maybeSingle();
-        if (!owned) return { error: "Unauthorized" };
+        if (!owned) {
+          return { ok: false, error: isAr ? "ليس لديك صلاحية لتعديل هذا المنتج لأنه يتبع بائعاً آخر." : "You are not authorized to edit this product." };
+        }
       }
       if (isEmp && count === 0) {
         const { data: storeProduct } = await supabase
@@ -141,11 +239,22 @@ export async function saveProduct(
           .eq("id", id)
           .is("seller_id", null)
           .maybeSingle();
-        if (!storeProduct) return { error: "Unauthorized" };
+        if (!storeProduct) {
+          return { ok: false, error: isAr ? "الموظفون مصرح لهم بتعديل منتجات المتجر فقط وليس منتجات البائعين." : "Employees can only edit store products." };
+        }
       }
     } else {
       const { error } = await supabase.from("mb_products").insert(payload);
-      if (error) return { error: error.message };
+      if (error) {
+        if (error.code === "23505" || error.message.includes("mb_products_slug_key") || error.message.includes("duplicate key")) {
+          return {
+            ok: false,
+            error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لمنتج آخر. يرجى اختيار معرّف مختلف." : "This URL slug is already in use by another product. Please choose a different slug.",
+            fieldErrors: { slug: isAr ? "هذا المعرّف مستخدم بالفعل لمنتج آخر" : "This slug is already taken" },
+          };
+        }
+        return { ok: false, error: isAr ? `حدث خطأ أثناء الإضافة: ${error.message}` : `Save failed: ${error.message}` };
+      }
     }
 
     revalidateCatalogCache();
@@ -153,7 +262,17 @@ export async function saveProduct(
     revalidatePath(`/${locale}/dashboard/products`);
     return { ok: true };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "error" };
+    const msg = e instanceof Error ? e.message : "error";
+    if (msg === "AUTH_REQUIRED") {
+      return { ok: false, error: isAr ? "يجب تسجيل الدخول أولاً للمتابعة." : "Please log in to continue." };
+    }
+    if (msg === "SELLER_PENDING") {
+      return { ok: false, error: isAr ? "حساب البائع قيد المراجعة، لا يمكنك إضافة منتجات حتى تتم الموافقة." : "Your seller account is awaiting approval." };
+    }
+    if (msg === "UNAUTHORIZED") {
+      return { ok: false, error: isAr ? "ليس لديك صلاحية لتنفيذ هذا الإجراء." : "You do not have permission to perform this action." };
+    }
+    return { ok: false, error: isAr ? "حدث خطأ غير متوقع أثناء الحفظ. يرجى المحاولة مرة أخرى." : (e instanceof Error ? e.message : "An unexpected error occurred.") };
   }
 }
 
@@ -177,16 +296,27 @@ export async function saveCategory(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const locale = toLocale(str(formData, "locale"));
+  const isAr = locale === "ar";
   try {
     await requireStaff();
     const supabase = await createClient();
-    const locale = toLocale(str(formData, "locale"));
     const id = str(formData, "id");
+    const slug = str(formData, "slug").toLowerCase().trim();
+    const name_ar = str(formData, "name_ar").trim();
+    const name_en = str(formData, "name_en").trim();
+
+    if (!name_ar || !name_en || !slug) {
+      return {
+        ok: false,
+        error: isAr ? "يرجى ملء جميع الحقول المطلوبة للقسم." : "Please fill all required category fields.",
+      };
+    }
 
     const payload: Record<string, unknown> = {
-      slug: str(formData, "slug"),
-      name_ar: str(formData, "name_ar"),
-      name_en: str(formData, "name_en"),
+      slug,
+      name_ar,
+      name_en,
       sort_order: Number(str(formData, "sort_order") || 0),
       is_active: bool(formData, "is_active"),
       show_on_home: bool(formData, "show_on_home"),
@@ -199,10 +329,20 @@ export async function saveCategory(
 
     if (id) {
       const { error } = await supabase.from("mb_categories").update(payload).eq("id", id);
-      if (error) return { error: error.message };
+      if (error) {
+        if (error.code === "23505" || error.message.includes("slug")) {
+          return { ok: false, error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لقسم آخر." : "This category slug is already taken." };
+        }
+        return { ok: false, error: error.message };
+      }
     } else {
       const { error } = await supabase.from("mb_categories").insert(payload);
-      if (error) return { error: error.message };
+      if (error) {
+        if (error.code === "23505" || error.message.includes("slug")) {
+          return { ok: false, error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لقسم آخر." : "This category slug is already taken." };
+        }
+        return { ok: false, error: error.message };
+      }
     }
 
     revalidateCatalogCache();
@@ -240,25 +380,47 @@ export async function saveSubCategory(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const locale = toLocale(str(formData, "locale"));
+  const isAr = locale === "ar";
   try {
     await requireStaff();
     const supabase = await createClient();
-    const locale = toLocale(str(formData, "locale"));
     const id = str(formData, "id");
+    const slug = str(formData, "slug").toLowerCase().trim();
+    const name_ar = str(formData, "name_ar").trim();
+    const name_en = str(formData, "name_en").trim();
+    const category_id = str(formData, "category_id") || null;
+
+    if (!name_ar || !name_en || !slug || !category_id) {
+      return {
+        ok: false,
+        error: isAr ? "يرجى ملء جميع الحقول واختيار القسم الرئيسي." : "Please fill all fields and select a main category.",
+      };
+    }
 
     const payload: Record<string, unknown> = {
-      slug: str(formData, "slug"),
-      name_ar: str(formData, "name_ar"),
-      name_en: str(formData, "name_en"),
-      category_id: str(formData, "category_id") || null,
+      slug,
+      name_ar,
+      name_en,
+      category_id,
     };
 
     if (id) {
       const { error } = await supabase.from("mb_sub_categories").update(payload).eq("id", id);
-      if (error) return { error: error.message };
+      if (error) {
+        if (error.code === "23505" || error.message.includes("slug")) {
+          return { ok: false, error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لقسم فرعي آخر." : "This subcategory slug is already taken." };
+        }
+        return { ok: false, error: error.message };
+      }
     } else {
       const { error } = await supabase.from("mb_sub_categories").insert(payload);
-      if (error) return { error: error.message };
+      if (error) {
+        if (error.code === "23505" || error.message.includes("slug")) {
+          return { ok: false, error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لقسم فرعي آخر." : "This subcategory slug is already taken." };
+        }
+        return { ok: false, error: error.message };
+      }
     }
 
     revalidateCatalogCache();

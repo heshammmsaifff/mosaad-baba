@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
-import { Plus, Trash2, ChevronUp, ChevronDown, GripVertical } from "lucide-react";
+import { useRef, useState, useEffect } from "react";
+import { Plus, Trash2, ChevronUp, ChevronDown, GripVertical, AlertCircle } from "lucide-react";
 
 export type ImageEntry = {
   /** For existing (already uploaded) images: the remote URL */
@@ -21,6 +21,8 @@ interface ImageUploaderProps {
   /** Max number of images allowed (default 5) */
   max?: number;
   locale?: string;
+  error?: string;
+  onCountChange?: (count: number) => void;
 }
 
 /**
@@ -34,12 +36,18 @@ export function ImageUploader({
   existing = [],
   max = 5,
   locale = "ar",
+  error,
+  onCountChange,
 }: ImageUploaderProps) {
   const isAr = locale === "ar";
 
   const [items, setItems] = useState<ImageEntry[]>(() =>
     existing.map((e) => ({ url: e.url, alt_ar: e.alt_ar, alt_en: e.alt_en }))
   );
+
+  useEffect(() => {
+    onCountChange?.(items.length);
+  }, [items.length, onCountChange]);
 
   // Keep refs for the actual <input type="file"> elements so FormData picks them up
   const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -189,26 +197,38 @@ export function ImageUploader({
 
       {/* Add button */}
       {items.length < max && (
-        <label
-          className="flex cursor-pointer items-center gap-2 self-start rounded-md border-2 border-dashed border-brand-secondary/30 px-4 py-2.5 text-sm font-medium text-brand-secondary transition-colors hover:border-brand-primary hover:text-brand-primary"
-          aria-label={isAr ? "إضافة صورة" : "Add image"}
-        >
-          <Plus size={16} />
-          {isAr
-            ? `إضافة صورة (${items.length}/${max})`
-            : `Add image (${items.length}/${max})`}
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            onChange={(e) => {
-              addImages(e.target.files);
-              // reset so same file can be re-added after removal
-              e.target.value = "";
-            }}
-          />
-        </label>
+        <div>
+          <label
+            className={`flex cursor-pointer items-center gap-2 self-start rounded-md border-2 border-dashed px-4 py-2.5 text-sm font-medium transition-colors ${
+              error
+                ? "border-red-400 bg-red-50/30 text-red-600 hover:border-red-500"
+                : "border-brand-secondary/30 text-brand-secondary hover:border-brand-primary hover:text-brand-primary"
+            }`}
+            aria-label={isAr ? "إضافة صورة" : "Add image"}
+          >
+            <Plus size={16} />
+            {isAr
+              ? `إضافة صورة (${items.length}/${max})`
+              : `Add image (${items.length}/${max})`}
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(e) => {
+                addImages(e.target.files);
+                // reset so same file can be re-added after removal
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {error && (
+            <p className="mt-1 flex items-center gap-1 text-xs font-medium text-red-600">
+              <AlertCircle size={13} className="shrink-0" />
+              {error}
+            </p>
+          )}
+        </div>
       )}
 
       {items.length >= max && (

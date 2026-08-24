@@ -238,6 +238,31 @@
       "couponText": "This coupon will be permanently deleted.",
       "headerText": "This banner will be permanently deleted.",
       "error": "Something went wrong while deleting"
+    },
+    "productValidation": {
+      "errorsTitle": "Please fix the following errors before saving:",
+      "nameArRequired": "Please enter the product name in Arabic.",
+      "nameArTooShort": "Arabic product name must be at least 2 characters.",
+      "nameEnRequired": "Please enter the product name in English.",
+      "nameEnTooShort": "English product name must be at least 2 characters.",
+      "slugRequired": "Please enter the product URL slug.",
+      "slugInvalid": "Slug can only contain English letters, numbers, and hyphens (-) without spaces.",
+      "slugDuplicate": "This URL slug is already taken by another product. Please choose a different slug.",
+      "slugHelper": "Used in the product URL (e.g. cotton-t-shirt-black)",
+      "generateSlug": "Auto-generate",
+      "priceRequired": "Please enter the product price.",
+      "priceInvalid": "Product price must be a number greater than 0.",
+      "comparePriceInvalid": "Compare-at price must be greater than current price.",
+      "comparePriceNegative": "Compare-at price cannot be negative.",
+      "stockInvalid": "Stock quantity cannot be negative.",
+      "categoryRequired": "Please select a category for the product.",
+      "imageRequired": "Please add at least one product image.",
+      "imageTooLarge": "One of the images is too large (maximum 10MB).",
+      "variantsIncomplete": "Please add values for variants or remove the empty variant group.",
+      "unauthorizedSeller": "Seller account is pending approval or unauthorized to edit this product.",
+      "unauthorizedEmployee": "Employees can only manage store products.",
+      "unauthorized": "You are not authorized to perform this action.",
+      "genericError": "An unexpected error occurred while saving. Please try again."
     }
   },
   "auth": {
