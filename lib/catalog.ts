@@ -62,12 +62,13 @@ export type ProductRow = {
   is_featured: boolean;
   home_sort: number;
   seller_id: string | null;
+  seller_price: number | null;
   /** Owning seller's name — dashboard only, never rendered on the storefront. */
   seller_name?: string | null;
 };
 
 const PRODUCT_ROW_COLS =
-  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, video_url, variants, is_active, is_featured, home_sort, seller_id";
+  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, video_url, variants, is_active, is_featured, home_sort, seller_id, seller_price";
 
 
 /** All categories (staff view; includes inactive). RLS allows staff only. */

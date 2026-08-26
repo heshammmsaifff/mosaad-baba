@@ -8,6 +8,7 @@ import { shippingFee } from "@/lib/shipping";
 import { notifyAdminNewOrder } from "@/lib/notify";
 import { paymentsActive, buildKashierPaymentUrl } from "@/lib/kashier";
 import { revalidateCatalogCache, revalidateHeadersCache } from "@/lib/cached";
+import { calcCommission } from "@/lib/commission";
 import { toLocale } from "@/i18n/config";
 
 export type FormState = {
@@ -183,14 +184,23 @@ export async function saveProduct(
       videoUrl = await uploadVideo(newVideoFile, "mosaad-baba/products/videos");
     }
 
+    let finalPrice = priceNum;
+    let sellerPrice: number | null = null;
+    if (isSeller) {
+      const c = calcCommission(priceNum);
+      sellerPrice = priceNum;
+      finalPrice = c.finalPrice;
+    }
+
     const payload: Record<string, unknown> = {
       slug,
       name_ar,
       name_en,
       description_ar: str(formData, "description_ar") || null,
       description_en: str(formData, "description_en") || null,
-      price: priceNum,
+      price: finalPrice,
       compare_at_price: compareNum,
+      seller_price: sellerPrice,
       sku,
       stock: stockNum,
       category_id,

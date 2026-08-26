@@ -11,6 +11,7 @@ import {
   TrendingUp,
   AlertTriangle,
   MessageSquareText,
+  FileText,
 } from "lucide-react";
 import { statusLabel, statusColor, ORDER_STATUSES } from "@/lib/order-status";
 import { getSessionUser } from "@/lib/auth";
@@ -297,6 +298,16 @@ async function SellerOverview({
     },
   ];
 
+  const isAr = locale === "ar";
+
+  const commissionTiers = [
+    { label: isAr ? "أقل من 500 ج.م" : "Under 500 EGP", rate: "12%" },
+    { label: isAr ? "500 – 1,999 ج.م" : "500 – 1,999 EGP", rate: "10%" },
+    { label: isAr ? "2,000 – 4,999 ج.م" : "2,000 – 4,999 EGP", rate: "8%" },
+    { label: isAr ? "5,000 – 9,999 ج.م" : "5,000 – 9,999 EGP", rate: "6%" },
+    { label: isAr ? "10,000 ج.م فأكثر" : "10,000+ EGP", rate: "4%" },
+  ];
+
   return (
     <div className="text-brand-text">
       <div className="mx-auto max-w-5xl px-5 py-10">
@@ -328,6 +339,48 @@ async function SellerOverview({
               <span className="mt-6 text-sm font-semibold text-brand-text">{label}</span>
             </Link>
           ))}
+        </div>
+
+        {/* ── Commission table ──────────────────────────────────── */}
+        <div className="mt-10 rounded-sharp border border-brand-secondary/20 bg-white p-6">
+          <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-brand-text">
+            <BanknoteArrowUp size={18} className="text-brand-alert" />
+            {isAr ? "جدول نسب العمولة" : "Commission Rates"}
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" dir={isAr ? "rtl" : "ltr"}>
+              <thead>
+                <tr className="border-b border-brand-secondary/15 text-xs text-brand-text/60">
+                  <th className="px-4 py-2 text-start font-semibold">{isAr ? "سعر القطعة" : "Item Price"}</th>
+                  <th className="px-4 py-2 text-start font-semibold">{isAr ? "نسبة العمولة" : "Commission"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {commissionTiers.map((tier) => (
+                  <tr key={tier.rate + tier.label} className="border-b border-brand-secondary/10">
+                    <td className="px-4 py-2 text-brand-text">{tier.label}</td>
+                    <td className="px-4 py-2 font-mono font-bold text-brand-alert">{tier.rate}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-brand-text/50">
+            {isAr
+              ? "العمولة تُضاف تلقائيًا على سعرك عند إضافة المنتج — العميل يدفع السعر النهائي."
+              : "Commission is automatically added to your price when you list a product — the customer pays the final price."}
+          </p>
+        </div>
+
+        {/* ── Merchant agreement link ──────────────────────────── */}
+        <div className="mt-6">
+          <Link
+            href={`/${locale}/policies/merchant-agreement`}
+            className="inline-flex items-center gap-2 rounded-sharp border border-brand-secondary/20 bg-white px-5 py-3 text-sm font-medium text-brand-secondary transition-all hover:border-brand-primary hover:text-brand-primary hover:shadow-sm"
+          >
+            <FileText size={18} />
+            {isAr ? "اتفاقية التاجر وسياسة العمولات" : "Merchant Agreement & Commission Policy"}
+          </Link>
         </div>
       </div>
     </div>

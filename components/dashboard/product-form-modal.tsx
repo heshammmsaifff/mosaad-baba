@@ -15,6 +15,7 @@ export function ProductFormModal({
   subcategories,
   product,
   canFeature = true,
+  isSeller = false,
 }: {
   locale: string;
   dict: Dictionary["dashboard"];
@@ -22,6 +23,7 @@ export function ProductFormModal({
   subcategories: SubCategoryRow[];
   product?: ProductRow;
   canFeature?: boolean;
+  isSeller?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -60,6 +62,7 @@ export function ProductFormModal({
           subcategories={subcategories}
           product={product}
           canFeature={canFeature}
+          isSeller={isSeller}
           onCancel={() => setOpen(false)}
           onSaved={() => {
             setOpen(false);

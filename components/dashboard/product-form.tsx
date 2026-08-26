@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { AlertCircle, Sparkles } from "lucide-react";
 import { saveProduct, type FormState } from "@/lib/catalog-actions";
+import { calcCommission } from "@/lib/commission";
 import type { CategoryRow, ProductRow, SubCategoryRow } from "@/lib/catalog";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { ImageUploader } from "@/components/dashboard/image-uploader";
@@ -18,6 +19,7 @@ export function ProductForm({
   subcategories,
   product,
   canFeature = true,
+  isSeller = false,
   onCancel,
   onSaved,
 }: {
@@ -27,6 +29,7 @@ export function ProductForm({
   subcategories: SubCategoryRow[];
   product?: ProductRow & { sub_category_id?: string | null; sku?: string | null };
   canFeature?: boolean;
+  isSeller?: boolean;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -46,7 +49,13 @@ export function ProductForm({
   const [nameEn, setNameEn] = useState(product?.name_en ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [sku, setSku] = useState(product?.sku ?? "");
-  const [price, setPrice] = useState(product?.price !== undefined ? String(product.price) : "");
+  const [price, setPrice] = useState(
+    isSeller && product?.seller_price != null
+      ? String(product.seller_price)
+      : product?.price !== undefined
+        ? String(product.price)
+        : "",
+  );
   const [comparePrice, setComparePrice] = useState(
     product?.compare_at_price ? String(product.compare_at_price) : "",
   );
@@ -354,6 +363,34 @@ export function ProductForm({
           />
         </FormField>
       </div>
+
+      {/* ── Commission Preview (seller only) ──────────────────────────── */}
+      {isSeller && (() => {
+        const p = Number(price);
+        if (!p || p <= 0) return null;
+        const c = calcCommission(p);
+        return (
+          <div className="rounded-sharp border border-brand-alert/30 bg-brand-alert/5 p-4 text-sm">
+            <p className="mb-2 font-semibold text-brand-text">
+              {isAr ? "تفاصيل العمولة" : "Commission Details"}
+            </p>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="flex flex-col items-center gap-1 rounded-sharp bg-white p-2 border border-brand-secondary/10">
+                <span className="text-brand-text/50">{isAr ? "سعرك" : "Your price"}</span>
+                <span className="font-mono font-bold text-brand-text">{p.toLocaleString()} {isAr ? "ج.م" : "EGP"}</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 rounded-sharp bg-white p-2 border border-brand-secondary/10">
+                <span className="text-brand-text/50">{isAr ? "العمولة" : "Commission"} ({Math.round(c.rate * 100)}%)</span>
+                <span className="font-mono font-bold text-brand-alert">{c.commission.toLocaleString()} {isAr ? "ج.م" : "EGP"}</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 rounded-sharp bg-brand-primary/5 p-2 border border-brand-primary/20">
+                <span className="text-brand-text/50">{isAr ? "سعر البيع" : "Sale price"}</span>
+                <span className="font-mono font-bold text-brand-primary">{c.finalPrice.toLocaleString()} {isAr ? "ج.م" : "EGP"}</span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── Description (Arabic & English) ─────────────────────────────────── */}
       <div className="grid gap-4 sm:grid-cols-2">

@@ -57,6 +57,7 @@ export default async function ProductsAdminPage({
           categories={categories}
           subcategories={subcategories}
           canFeature={!isSeller && !isEmp}
+          isSeller={isSeller}
         />
       </div>
 
@@ -87,10 +88,23 @@ export default async function ProductsAdminPage({
                 <p className="font-medium text-brand-text">
                   {locale === "ar" ? p.name_ar : p.name_en}
                 </p>
-                <p className="text-sm text-brand-primary">
-                  {Number(p.price).toLocaleString()} {dict.product.currency}
-                </p>
-                {/* Admin sees who owns each listing */}
+                {p.seller_price != null ? (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+                    <span className="text-brand-text/60">
+                      {locale === "ar" ? "سعر التاجر" : "Seller"}: {Number(p.seller_price).toLocaleString()} {dict.product.currency}
+                    </span>
+                    <span className="text-brand-alert">
+                      {locale === "ar" ? "عمولة" : "Comm."}: {(Number(p.price) - Number(p.seller_price)).toLocaleString()} {dict.product.currency}
+                    </span>
+                    <span className="font-semibold text-brand-primary">
+                      {locale === "ar" ? "السعر النهائي" : "Final"}: {Number(p.price).toLocaleString()} {dict.product.currency}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-sm text-brand-primary">
+                    {Number(p.price).toLocaleString()} {dict.product.currency}
+                  </p>
+                )}
                 {!isSeller && !isEmp && p.seller_id && (
                   <p className="mt-0.5 font-mono text-[11px] text-brand-secondary">
                     {dict.dashboard.sellerLabel}: {p.seller_name ?? "—"}
@@ -114,6 +128,7 @@ export default async function ProductsAdminPage({
                 subcategories={subcategories}
                 product={p}
                 canFeature={!isSeller}
+                isSeller={isSeller}
               />
               <DeleteButton
                 id={p.id}
