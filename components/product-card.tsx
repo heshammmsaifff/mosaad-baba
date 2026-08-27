@@ -136,7 +136,7 @@ export function ProductCard({
           <span className="font-bold text-brand-primary">
             {product.price.toLocaleString()} {dict.currency}
           </span>
-          {product.compareAt && (
+          {product.compareAt && product.compareAt > product.price && (
             <span className="text-sm text-brand-text/40 line-through">
               {product.compareAt.toLocaleString()} {dict.currency}
             </span>

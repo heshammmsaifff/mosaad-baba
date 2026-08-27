@@ -234,7 +234,7 @@ export default async function ProductPage({
               <span className="text-2xl font-bold text-brand-primary">
                 {price.toLocaleString()} {dict.product.currency}
               </span>
-              {compareAt && (
+              {compareAt && compareAt > price && (
                 <span className="text-lg text-brand-text/40 line-through">
                   {compareAt.toLocaleString()} {dict.product.currency}
                 </span>

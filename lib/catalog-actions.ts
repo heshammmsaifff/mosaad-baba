@@ -186,10 +186,16 @@ export async function saveProduct(
 
     let finalPrice = priceNum;
     let sellerPrice: number | null = null;
+    let finalCompareAt = compareNum;
+
     if (isSeller) {
       const c = calcCommission(priceNum);
       sellerPrice = priceNum;
       finalPrice = c.finalPrice;
+
+      if (compareNum !== null && compareNum > 0) {
+        finalCompareAt = Math.round(compareNum * (1 + c.rate) * 100) / 100;
+      }
     }
 
     const payload: Record<string, unknown> = {
@@ -199,7 +205,7 @@ export async function saveProduct(
       description_ar: str(formData, "description_ar") || null,
       description_en: str(formData, "description_en") || null,
       price: finalPrice,
-      compare_at_price: compareNum,
+      compare_at_price: finalCompareAt,
       seller_price: sellerPrice,
       sku,
       stock: stockNum,

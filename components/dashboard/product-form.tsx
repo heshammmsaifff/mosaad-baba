@@ -56,9 +56,19 @@ export function ProductForm({
         ? String(product.price)
         : "",
   );
-  const [comparePrice, setComparePrice] = useState(
-    product?.compare_at_price ? String(product.compare_at_price) : "",
-  );
+  const [comparePrice, setComparePrice] = useState(() => {
+    if (!product?.compare_at_price) return "";
+    if (isSeller && product?.seller_price != null && product?.price) {
+      const p = Number(product.price);
+      const sp = Number(product.seller_price);
+      if (sp > 0 && p > sp) {
+        const rate = (p - sp) / sp;
+        const rawSellerCompare = Math.round((Number(product.compare_at_price) / (1 + rate)) * 100) / 100;
+        return String(rawSellerCompare);
+      }
+    }
+    return String(product.compare_at_price);
+  });
   const [stock, setStock] = useState(product?.stock !== undefined ? String(product.stock) : "0");
   const [selectedCategory, setSelectedCategory] = useState(product?.category_id ?? "");
   const [selectedSubCategory, setSelectedSubCategory] = useState(product?.sub_category_id ?? "");
@@ -369,10 +379,15 @@ export function ProductForm({
         const p = Number(price);
         if (!p || p <= 0) return null;
         const c = calcCommission(p);
+        const comp = Number(comparePrice);
+        const hasValidCompare = comp > 0 && comp > p;
+        const finalCompare = hasValidCompare ? Math.round(comp * (1 + c.rate) * 100) / 100 : null;
+        const discountPct = finalCompare ? Math.round((1 - c.finalPrice / finalCompare) * 100) : null;
+
         return (
           <div className="rounded-sharp border border-brand-alert/30 bg-brand-alert/5 p-4 text-sm">
             <p className="mb-2 font-semibold text-brand-text">
-              {isAr ? "تفاصيل العمولة" : "Commission Details"}
+              {isAr ? "تفاصيل العمولة والأسعار" : "Commission & Pricing Details"}
             </p>
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div className="flex flex-col items-center gap-1 rounded-sharp bg-white p-2 border border-brand-secondary/10">
@@ -384,10 +399,21 @@ export function ProductForm({
                 <span className="font-mono font-bold text-brand-alert">{c.commission.toLocaleString()} {isAr ? "ج.م" : "EGP"}</span>
               </div>
               <div className="flex flex-col items-center gap-1 rounded-sharp bg-brand-primary/5 p-2 border border-brand-primary/20">
-                <span className="text-brand-text/50">{isAr ? "سعر البيع" : "Sale price"}</span>
+                <span className="text-brand-text/50">{isAr ? "سعر البيع للعميل" : "Customer price"}</span>
                 <span className="font-mono font-bold text-brand-primary">{c.finalPrice.toLocaleString()} {isAr ? "ج.م" : "EGP"}</span>
               </div>
             </div>
+            {finalCompare && discountPct !== null && (
+              <div className="mt-2 flex items-center justify-between rounded-sharp bg-brand-primary/5 px-3 py-1.5 text-xs text-brand-text border border-brand-primary/10">
+                <span>
+                  {isAr ? "السعر قبل الخصم للعميل:" : "Customer compare-at price:"}{" "}
+                  <strong className="font-mono line-through text-brand-text/60">{finalCompare.toLocaleString()} {isAr ? "ج.م" : "EGP"}</strong>
+                </span>
+                <span className="font-semibold text-brand-primary">
+                  {isAr ? `خصم ${discountPct}%` : `${discountPct}% OFF`}
+                </span>
+              </div>
+            )}
           </div>
         );
       })()}

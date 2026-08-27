@@ -256,7 +256,7 @@ export function SearchOverlay({
                                   <span className="text-sm font-bold text-brand-primary">
                                     {Number(p.price).toLocaleString()} {currency}
                                   </span>
-                                  {p.compare_at_price != null && (
+                                  {p.compare_at_price != null && Number(p.compare_at_price) > Number(p.price) && (
                                     <span className="text-xs text-brand-text/40 line-through">
                                       {Number(p.compare_at_price).toLocaleString()} {currency}
                                     </span>
