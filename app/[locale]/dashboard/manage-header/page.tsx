@@ -1,7 +1,7 @@
 import { SafeImage } from "@/components/safe-image";
 import { getAllHeaders } from "@/lib/catalog";
 import { deleteHeader } from "@/lib/catalog-actions";
-import { requireAdminPage } from "@/lib/auth";
+import { requireStaffPage } from "@/lib/auth";
 import { DeleteButton } from "@/components/dashboard/delete-button";
 import { HeaderFormModal } from "@/components/dashboard/header-form-modal";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -13,7 +13,7 @@ export default async function ManageHeaderPage({
   params: Promise<{ locale: string }>;
 }) {
   const locale = toLocale((await params).locale);
-  await requireAdminPage(locale);
+  await requireStaffPage(locale);
   const dict = await getDictionary(locale);
   const headers = await getAllHeaders();
   const isAr = locale === "ar";

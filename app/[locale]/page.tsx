@@ -16,6 +16,7 @@ import { hasEnvVars } from "@/lib/utils";
 import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale } from "@/i18n/config";
 import { localeAlternates } from "@/lib/seo";
+import { getActiveHeroSlidesCached } from "@/lib/cached";
 import { HomeSectionSkeleton } from "@/components/skeletons";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -39,6 +40,7 @@ export default async function Home({
   const locale = toLocale((await params).locale);
   const dict = await getDictionary(locale);
   const other = locale === "ar" ? "en" : "ar";
+  const heroSlides = await getActiveHeroSlidesCached();
 
   const authSlot = !hasEnvVars ? (
     <EnvVarWarning />
@@ -58,7 +60,7 @@ export default async function Home({
       />
 
       <div className="flex w-full flex-col">
-        <Hero dict={dict.hero} locale={locale} />
+        <Hero dict={dict.hero} locale={locale} initialSlides={heroSlides} />
 
         <Suspense fallback={null}>
           <PromoBanner locale={locale} ctaLabel={dict.home.promoCta} />

@@ -11,6 +11,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import type { HeroSlideRow } from "@/lib/catalog";
+
 export type HeroDict = {
   kicker: string;
   brandLine1: string;
@@ -22,7 +24,7 @@ export type HeroDict = {
 
 export type HeroSlide = {
   id: string;
-  imageUrl: string;
+  imageUrl: string | null;
   kicker: string;
   title: string;
   subtitle: string;
@@ -33,91 +35,77 @@ export type HeroSlide = {
 
 const SLIDE_DURATION_MS = 5000; // 5 seconds auto-swipe
 
-/** Localized hero slides with rich e-commerce content */
-function getSlides(dict: HeroDict, locale: string): HeroSlide[] {
-  const isAr = locale === "ar";
-  const shopLink = `/${locale}/shop`;
-
-  if (isAr) {
-    return [
-      {
-        id: "slide-1",
-        imageUrl: "/hero11.jpeg",
-        badge: "الأكثر طلباً",
-        kicker: dict.kicker || "أدوات وأجهزة منزلية",
-        title: `${dict.brandLine1 || "مسعد"} ${dict.brandLine2 || "بابا"} — لكل ركن في بيتك`,
-        subtitle:
-          dict.tagline ||
-          "تشكيلة مختارة بعناية من أفضل الأجهزة والأدوات المنزلية بجودة استثنائية وأسعار تنافسية.",
-        ctaText: dict.shop || "تسوّق الآن",
-        ctaLink: shopLink,
-      },
-      {
-        id: "slide-2",
-        imageUrl: "/hero12.jpeg",
-        badge: "عروض حصرية",
-        kicker: "أجهزة المطبخ الذكية",
-        title: "ارتقِ بتجربة الطهي مع أحدث الأجهزة العصرية",
-        subtitle:
-          "قلايات هوائية، خلاطات قوية، وعجانات متطورة تجعل تحضير كل وجبة أسهل وأسرع.",
-        ctaText: "تسوّق الآن",
-        ctaLink: shopLink,
-      },
-      {
-        id: "slide-3",
-        imageUrl: "/hero13.jpeg",
-        badge: "جودة وضمان",
-        kicker: "أطقم الطهي الفاخرة",
-        title: "أواني طهي تدوم لسنوات بأداء فائق وتوزيع حراري مثالي",
-        subtitle:
-          "مجموعات جرانيت وسيراميك وستانلس ستيل خالية من المواد الضارة لطهي صحي وممتع.",
-        ctaText: "تسوّق الآن",
-        ctaLink: shopLink,
-      },
-    ];
-  }
-
-  return [
-    {
-      id: "slide-1",
-      imageUrl: "/hero11.jpeg",
-      badge: "Best Seller",
-      kicker: dict.kicker || "Home appliances & kitchenware",
-      title: `${dict.brandLine1 || "Mosaad"} ${dict.brandLine2 || "Baba"} — For Every Home`,
-      subtitle:
-        dict.tagline ||
-        "A curated selection of premium kitchenware and home appliances at competitive prices.",
-      ctaText: dict.shop || "Shop Now",
-      ctaLink: shopLink,
-    },
-    {
-      id: "slide-2",
-      imageUrl: "/hero12.jpeg",
-      badge: "Exclusive Deals",
-      kicker: "Smart Kitchen Appliances",
-      title: "Elevate Your Cooking with Modern Appliances",
-      subtitle:
-        "High-performance air fryers, blenders, and food processors for effortless meals.",
-      ctaText: "Shop Now",
-      ctaLink: shopLink,
-    },
-    {
-      id: "slide-3",
-      imageUrl: "/hero13.jpeg",
-      badge: "Guaranteed Quality",
-      kicker: "Premium Cookware",
-      title: "Durable Cookware Built for Exceptional Performance",
-      subtitle:
-        "Non-stick granite, ceramic, and stainless steel cookware sets for healthy cooking.",
-      ctaText: "Shop Now",
-      ctaLink: shopLink,
-    },
-  ];
+function resolveHeroLink(link: string | null | undefined, locale: string): string {
+  if (!link) return `/${locale}/shop`;
+  if (/^https?:\/\//i.test(link)) return link;
+  const path = link.startsWith("/") ? link : `/${link}`;
+  return path.startsWith(`/${locale}`) ? path : `/${locale}${path}`;
 }
 
-export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
+function getFallbackSlide(dict: HeroDict, locale: string): HeroSlide {
   const isAr = locale === "ar";
-  const slides = getSlides(dict, locale);
+  return {
+    id: "default-slide",
+    imageUrl: null,
+    badge: undefined,
+    kicker: dict.kicker || (isAr ? "أدوات وأجهزة منزلية" : "Home appliances & kitchenware"),
+    title: `${dict.brandLine1 || (isAr ? "مسعد" : "Mosaad")} ${dict.brandLine2 || (isAr ? "بابا" : "Baba")} — ${isAr ? "لكل ركن في بيتك" : "For Every Home"}`,
+    subtitle:
+      dict.tagline ||
+      (isAr
+        ? "تشكيلة مختارة بعناية من أفضل الأجهزة والأدوات المنزلية بجودة استثنائية وأسعار تنافسية."
+        : "A curated selection of premium kitchenware and home appliances at competitive prices."),
+    ctaText: dict.shop || (isAr ? "تسوّق الآن" : "Shop Now"),
+    ctaLink: `/${locale}/shop`,
+  };
+}
+
+export function Hero({
+  dict,
+  locale,
+  initialSlides,
+}: {
+  dict: HeroDict;
+  locale: string;
+  initialSlides?: HeroSlideRow[];
+}) {
+  const isAr = locale === "ar";
+
+  const rawSlides: HeroSlide[] =
+    initialSlides && initialSlides.length > 0
+      ? initialSlides.map((s) => {
+          const title =
+            (isAr ? s.title_ar : s.title_en) ||
+            `${dict.brandLine1 || (isAr ? "مسعد" : "Mosaad")} ${dict.brandLine2 || (isAr ? "بابا" : "Baba")}`;
+          const subtitle = (isAr ? s.subtitle_ar : s.subtitle_en) || dict.tagline || "";
+          const kicker = (isAr ? s.kicker_ar : s.kicker_en) || dict.kicker || "";
+          const badge = (isAr ? s.badge_ar : s.badge_en) || undefined;
+          const ctaText =
+            (isAr ? s.cta_text_ar : s.cta_text_en) ||
+            dict.shop ||
+            (isAr ? "تسوّق الآن" : "Shop Now");
+          const ctaLink = resolveHeroLink(s.cta_link, locale);
+          const validImageUrl =
+            s.image_url && !s.image_url.startsWith("/hero") && s.image_url.trim() !== ""
+              ? s.image_url
+              : null;
+
+          return {
+            id: s.id,
+            imageUrl: validImageUrl,
+            badge: badge || undefined,
+            kicker,
+            title,
+            subtitle,
+            ctaText,
+            ctaLink,
+          };
+        })
+      : [];
+
+  const slides: HeroSlide[] =
+    rawSlides.length > 0 ? rawSlides : [getFallbackSlide(dict, locale)];
+
   const totalSlides = slides.length;
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -128,11 +116,13 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
   const touchDeltaX = useRef<number>(0);
 
   const goToNext = useCallback(() => {
+    if (totalSlides <= 1) return;
     setCurrentIndex((prev) => (prev + 1) % totalSlides);
     setProgressKey((k) => k + 1);
   }, [totalSlides]);
 
   const goToPrev = useCallback(() => {
+    if (totalSlides <= 1) return;
     setCurrentIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
     setProgressKey((k) => k + 1);
   }, [totalSlides]);
@@ -144,12 +134,13 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
 
   // Continuous auto-swipe timer (5 seconds) - not interrupted by hover
   useEffect(() => {
+    if (totalSlides <= 1) return;
     const timer = setInterval(() => {
       goToNext();
     }, SLIDE_DURATION_MS);
 
     return () => clearInterval(timer);
-  }, [goToNext, currentIndex]);
+  }, [goToNext, currentIndex, totalSlides]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -199,13 +190,13 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
     <section
       aria-roledescription="carousel"
       aria-label={isAr ? "عروض المتجر الرئيسية" : "Main store promotions"}
-      className="group relative w-full overflow-hidden bg-neutral-900 select-none shadow-sm"
+      className="group relative w-full overflow-hidden bg-neutral-950 select-none shadow-sm"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
       {/* Slides Container - Aspect Ratio matching banner images */}
-      <div className="relative w-full aspect-[1600/892] overflow-hidden">
+      <div className="relative w-full aspect-[1600/892] min-h-[300px] sm:min-h-[380px] md:min-h-0 overflow-hidden bg-neutral-950">
         {slides.map((slide, index) => {
           const isActive = index === currentIndex;
           return (
@@ -218,27 +209,39 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
                   : "opacity-0 z-0 pointer-events-none"
               }`}
             >
-              {/* Background Image */}
-              <Image
-                src={slide.imageUrl}
-                alt={slide.title}
-                fill
-                priority={index === 0}
-                sizes="100vw"
-                className={`object-cover object-center transition-transform duration-7000 ease-out ${
-                  isActive ? "scale-105" : "scale-100"
-                }`}
-              />
+              {/* Background: Image or Pure Black Background */}
+              {slide.imageUrl ? (
+                <>
+                  <Image
+                    src={slide.imageUrl}
+                    alt={slide.title}
+                    fill
+                    priority={index === 0}
+                    sizes="100vw"
+                    className={`object-cover object-center transition-transform duration-7000 ease-out ${
+                      isActive ? "scale-105" : "scale-100"
+                    }`}
+                  />
 
-              {/* Gradient Overlays */}
-              <div
-                className={`absolute inset-0 ${
-                  isAr
-                    ? "bg-gradient-to-l from-black/85 via-black/50 to-transparent"
-                    : "bg-gradient-to-r from-black/85 via-black/50 to-transparent"
-                }`}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
+                  {/* Gradient Overlays */}
+                  <div
+                    className={`absolute inset-0 ${
+                      isAr
+                        ? "bg-gradient-to-l from-black/85 via-black/50 to-transparent"
+                        : "bg-gradient-to-r from-black/85 via-black/50 to-transparent"
+                    }`}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
+                </>
+              ) : (
+                /* Elegant, pure black background with subtle luxury gradient accents */
+                <div className="absolute inset-0 bg-black">
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(197,143,62,0.12),transparent_50%),radial-gradient(circle_at_80%_70%,rgba(255,255,255,0.03),transparent_60%)]" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/90 to-neutral-950" />
+                  <div className="absolute -top-24 -start-24 h-80 w-80 rounded-full bg-brand-primary/10 blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-24 -end-24 h-80 w-80 rounded-full bg-brand-secondary/15 blur-3xl pointer-events-none" />
+                </div>
+              )}
 
               {/* Slide Content */}
               <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col justify-center px-4 sm:px-8 md:px-12 lg:px-16">
@@ -299,54 +302,58 @@ export function Hero({ dict, locale }: { dict: HeroDict; locale: string }) {
         })}
       </div>
 
-      {/* Subtle Desktop-Only Navigation Arrows (Appears softly on hover) */}
-      <button
-        type="button"
-        onClick={isAr ? goToNext : goToPrev}
-        aria-label={isAr ? "الشريحة التالية" : "Previous slide"}
-        className="hidden sm:flex absolute start-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-black/30 backdrop-blur-md text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-brand-primary hover:border-brand-primary hover:scale-110 active:scale-95"
-      >
-        {isAr ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
-      </button>
+      {/* Subtle Desktop-Only Navigation Arrows (Appears softly on hover when > 1 slide) */}
+      {totalSlides > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={isAr ? goToNext : goToPrev}
+            aria-label={isAr ? "الشريحة التالية" : "Previous slide"}
+            className="hidden sm:flex absolute start-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-black/30 backdrop-blur-md text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-brand-primary hover:border-brand-primary hover:scale-110 active:scale-95"
+          >
+            {isAr ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+          </button>
 
-      <button
-        type="button"
-        onClick={isAr ? goToPrev : goToNext}
-        aria-label={isAr ? "الشريحة السابقة" : "Next slide"}
-        className="hidden sm:flex absolute end-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-black/30 backdrop-blur-md text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-brand-primary hover:border-brand-primary hover:scale-110 active:scale-95"
-      >
-        {isAr ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
-      </button>
+          <button
+            type="button"
+            onClick={isAr ? goToPrev : goToNext}
+            aria-label={isAr ? "الشريحة السابقة" : "Next slide"}
+            className="hidden sm:flex absolute end-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 items-center justify-center rounded-full bg-black/30 backdrop-blur-md text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-brand-primary hover:border-brand-primary hover:scale-110 active:scale-95"
+          >
+            {isAr ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
+          </button>
 
-      {/* Clean Minimalist Progress Indicators (Centered at bottom) */}
-      <div className="absolute bottom-2.5 sm:bottom-4 md:bottom-5 inset-x-0 z-20 flex items-center justify-center gap-2">
-        {slides.map((slide, idx) => {
-          const isActive = idx === currentIndex;
-          return (
-            <button
-              key={slide.id}
-              type="button"
-              onClick={() => goToSlide(idx)}
-              aria-label={`${isAr ? "شريحة" : "Slide"} ${idx + 1}`}
-              className={`group/dot relative h-1 sm:h-1.5 rounded-full overflow-hidden transition-all duration-300 ${
-                isActive
-                  ? "w-8 sm:w-14 bg-white/30"
-                  : "w-2 sm:w-3 bg-white/40 hover:bg-white/70"
-              }`}
-            >
-              {isActive && (
-                <span
-                  key={progressKey}
-                  style={{
-                    animationDuration: `${SLIDE_DURATION_MS}ms`,
-                  }}
-                  className="absolute inset-0 bg-brand-primary rounded-full origin-left animate-hero-progress"
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
+          {/* Clean Minimalist Progress Indicators (Centered at bottom) */}
+          <div className="absolute bottom-2.5 sm:bottom-4 md:bottom-5 inset-x-0 z-20 flex items-center justify-center gap-2">
+            {slides.map((slide, idx) => {
+              const isActive = idx === currentIndex;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => goToSlide(idx)}
+                  aria-label={`${isAr ? "شريحة" : "Slide"} ${idx + 1}`}
+                  className={`group/dot relative h-1 sm:h-1.5 rounded-full overflow-hidden transition-all duration-300 ${
+                    isActive
+                      ? "w-8 sm:w-14 bg-white/30"
+                      : "w-2 sm:w-3 bg-white/40 hover:bg-white/70"
+                  }`}
+                >
+                  {isActive && (
+                    <span
+                      key={progressKey}
+                      style={{
+                        animationDuration: `${SLIDE_DURATION_MS}ms`,
+                      }}
+                      className="absolute inset-0 bg-brand-primary rounded-full origin-left animate-hero-progress"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
     </section>
   );
 }

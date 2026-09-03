@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { SafeImage } from "@/components/safe-image";
-import { getActiveHeaderCached } from "@/lib/cached";
+import { getActiveHeadersCached } from "@/lib/cached";
+import { PromoBannerCarousel } from "@/components/promo-banner-carousel";
 import type { Locale } from "@/i18n/config";
 
 /**
  * Admin-managed promo banner (mb_headers) at the top of the homepage.
- * Renders nothing when there's no active banner, so it's fully opt-in.
+ * Renders nothing when there's no active banner.
+ * Auto-slides seamlessly like the Hero when multiple banners are active.
  */
 export async function PromoBanner({
   locale,
@@ -15,9 +17,20 @@ export async function PromoBanner({
   locale: Locale;
   ctaLabel: string;
 }) {
-  const header = await getActiveHeaderCached();
-  if (!header) return null;
+  const headers = await getActiveHeadersCached();
+  if (!headers || headers.length === 0) return null;
 
+  if (headers.length > 1) {
+    return (
+      <PromoBannerCarousel
+        headers={headers}
+        locale={locale}
+        ctaLabel={ctaLabel}
+      />
+    );
+  }
+
+  const header = headers[0];
   const isAr = locale === "ar";
   const title = isAr ? header.title_ar : header.title_en;
   const subtitle = isAr ? header.subtitle_ar : header.subtitle_en;

@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache, revalidateTag } from "next/cache";
 import { createAnonClient } from "@/lib/supabase/anon";
-import type { Category, Product, HeaderRow, ProductDetail, SubCategoryRow } from "@/lib/catalog";
+import type { Category, Product, HeaderRow, ProductDetail, SubCategoryRow, HeroSlideRow } from "@/lib/catalog";
 import type { SocialLink } from "@/lib/social-types";
 import type { FeaturedReview, RatingSummary, Review } from "@/lib/reviews";
 import type { DonationMethod } from "@/lib/donation";
@@ -19,6 +19,7 @@ import type { Importer } from "@/lib/importer-types";
 export const CACHE_TAGS = {
   catalog: "mb-catalog", // products + categories + subcategories
   headers: "mb-headers", // promo banners
+  hero: "mb-hero", // hero slides
   reviews: "mb-reviews", // reviews + rating aggregates
   social: "mb-social", // social links
   donations: "mb-donations", // donation channels
@@ -30,6 +31,7 @@ const REVALIDATE = 300; // seconds
 /** Call from mutation actions to refresh cached content immediately. */
 export const revalidateCatalogCache = () => revalidateTag(CACHE_TAGS.catalog, {});
 export const revalidateHeadersCache = () => revalidateTag(CACHE_TAGS.headers, {});
+export const revalidateHeroCache = () => revalidateTag(CACHE_TAGS.hero, {});
 export const revalidateReviewsCache = () => revalidateTag(CACHE_TAGS.reviews, {});
 export const revalidateSocialCache = () => revalidateTag(CACHE_TAGS.social, {});
 export const revalidateDonationCache = () => revalidateTag(CACHE_TAGS.donations, {});
@@ -186,8 +188,8 @@ export const getRelatedProductsCached = unstable_cache(
   { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
 );
 
-export const getActiveHeaderCached = unstable_cache(
-  async (): Promise<HeaderRow | null> => {
+export const getActiveHeadersCached = unstable_cache(
+  async (): Promise<HeaderRow[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_headers")
@@ -195,13 +197,42 @@ export const getActiveHeaderCached = unstable_cache(
         "id, title_ar, title_en, subtitle_ar, subtitle_en, image_url, link, is_active, created_at",
       )
       .eq("is_active", true)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    return (data as HeaderRow) ?? null;
+      .order("created_at", { ascending: false });
+    return (data as HeaderRow[]) ?? [];
   },
-  ["mb-active-header"],
+  ["mb-active-headers"],
   { tags: [CACHE_TAGS.headers], revalidate: REVALIDATE },
+);
+
+export const getActiveHeaderCached = async (): Promise<HeaderRow | null> => {
+  const headers = await getActiveHeadersCached();
+  return headers[0] ?? null;
+};
+
+export const getActiveHeroSlidesCached = unstable_cache(
+  async (): Promise<HeroSlideRow[]> => {
+    try {
+      const supabase = createAnonClient();
+      const { data, error } = await supabase
+        .from("mb_hero_slides")
+        .select(
+          "id, image_url, title_ar, title_en, subtitle_ar, subtitle_en, kicker_ar, kicker_en, badge_ar, badge_en, cta_text_ar, cta_text_en, cta_link, sort_order, is_active, created_at, updated_at",
+        )
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: false });
+      if (error) {
+        console.warn("[cached] getActiveHeroSlidesCached error:", error.message);
+        return [];
+      }
+      return (data as HeroSlideRow[]) ?? [];
+    } catch (err) {
+      console.warn("[cached] getActiveHeroSlidesCached failed:", err);
+      return [];
+    }
+  },
+  ["mb-active-hero-slides"],
+  { tags: [CACHE_TAGS.hero], revalidate: REVALIDATE },
 );
 
 export const getFeaturedReviewsCached = unstable_cache(

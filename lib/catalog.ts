@@ -366,3 +366,44 @@ export async function getActiveHeader(): Promise<HeaderRow | null> {
   const { getActiveHeaderCached } = await import("@/lib/cached");
   return getActiveHeaderCached();
 }
+
+/** All active promo banners for the homepage carousel. */
+export async function getActiveHeaders(): Promise<HeaderRow[]> {
+  const { getActiveHeadersCached } = await import("@/lib/cached");
+  return getActiveHeadersCached();
+}
+
+export type HeroSlideRow = {
+  id: string;
+  image_url: string;
+  title_ar: string | null;
+  title_en: string | null;
+  subtitle_ar: string | null;
+  subtitle_en: string | null;
+  kicker_ar: string | null;
+  kicker_en: string | null;
+  badge_ar: string | null;
+  badge_en: string | null;
+  cta_text_ar: string | null;
+  cta_text_en: string | null;
+  cta_link: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at?: string;
+};
+
+export const HERO_SLIDE_COLS =
+  "id, image_url, title_ar, title_en, subtitle_ar, subtitle_en, kicker_ar, kicker_en, badge_ar, badge_en, cta_text_ar, cta_text_en, cta_link, sort_order, is_active, created_at, updated_at";
+
+/** All hero slides for the dashboard (admin & employee). */
+export async function getAllHeroSlides(): Promise<HeroSlideRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("mb_hero_slides")
+    .select(HERO_SLIDE_COLS)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+  return (data as HeroSlideRow[]) ?? [];
+}
+

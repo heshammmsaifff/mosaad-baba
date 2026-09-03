@@ -23,6 +23,7 @@ import {
   HeartHandshake,
   Users,
   Building2,
+  Sparkles,
 } from "lucide-react";
 import { ActiveUsersBadge } from "@/components/dashboard/active-users-badge";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -49,6 +50,10 @@ export function DashboardSidebar({
     (dict as any).myImporterOrders ??
     (locale === "ar" ? "طلبات التوريد والمستوردين" : "My Supply Orders");
 
+  const heroLabel =
+    (dict as any).manageHero ??
+    (locale === "ar" ? "صور الواجهة (الهيرو)" : "Hero Slides");
+
   const sellerLinks = [
     { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
     { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
@@ -58,12 +63,15 @@ export function DashboardSidebar({
 
   const employeeLinks = [
     { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
+    { href: `${base}/hero`, label: heroLabel, Icon: Sparkles, exact: false },
+    { href: `${base}/manage-header`, label: dict.manageHeader, Icon: Megaphone, exact: false },
     { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
     { href: `${base}/importers`, label: importersLabel, Icon: Building2, exact: false },
   ];
 
   const adminLinks = [
     { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
+    { href: `${base}/hero`, label: heroLabel, Icon: Sparkles, exact: false },
     { href: `${base}/orders`, label: dict.manageOrders, Icon: ShoppingBag, exact: false },
     { href: `${base}/contact-messages`, label: dict.contactMessages, Icon: Mail, exact: false },
     { href: `${base}/categories`, label: dict.manageCategories, Icon: Layers, exact: false },

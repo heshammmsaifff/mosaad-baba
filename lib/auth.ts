@@ -52,9 +52,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   };
 }
 
-/** Staff = admin only (the moderator role was removed). */
+/** Staff = admin or employee. */
 export function isStaff(role: UserRole | null | undefined): boolean {
-  return role === "admin";
+  return role === "admin" || role === "employee";
 }
 
 export function isAdmin(role: UserRole | null | undefined): boolean {

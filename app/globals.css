@@ -14,8 +14,8 @@ html {
     --color-primary: #c76123; /* Burnt Orange */
     --color-secondary: #11727b; /* Deep Teal */
     --color-alert: #af6d31; /* Warm Copper */
-    /* الزوايا الحادة اللي اتفقنا عليها */
-    --border-radius-sharp: 4px;
+    /* حواف الأزرار والكروت دائرية قليلاً */
+    --border-radius-sharp: 10px;
 
     /* RGB channels of the same palette — let Tailwind apply /opacity modifiers */
     --color-bg-rgb: 254 255 255;
@@ -49,7 +49,7 @@ html {
     --chart-3: 29 56% 44%;
     --chart-4: 180 100% 100%;
     --chart-5: 189 73% 22%;
-    --radius: 4px; /* sharp */
+    --radius: 10px;
   }
 }
 
