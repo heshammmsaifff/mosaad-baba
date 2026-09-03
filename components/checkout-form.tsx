@@ -7,6 +7,7 @@ import Swal from "sweetalert2";
 import { useCart } from "@/components/cart/cart-provider";
 import { placeOrder, verifyCouponCode, type FormState, type VerifyResult } from "@/lib/catalog-actions";
 import { GOVERNORATES, shippingFee } from "@/lib/shipping";
+import * as fbq from "@/lib/fpixel";
 
 const field =
   "w-full rounded-sharp border border-brand-secondary/25 bg-white px-4 py-3 text-brand-text outline-none focus:border-brand-primary transition-colors";
@@ -75,8 +76,30 @@ export function CheckoutForm({
   const [gov, setGov] = useState("");
   const [payMethod, setPayMethod] = useState<"cod" | "card">("cod");
 
+  // Track InitiateCheckout on initial load
+  useEffect(() => {
+    if (items.length > 0) {
+      fbq.event("InitiateCheckout", {
+        content_type: "product",
+        contents: items.map((i) => ({ id: i.id, quantity: i.qty })),
+        value: total,
+        currency: "EGP",
+        num_items: items.reduce((n, i) => n + i.qty, 0),
+      });
+    }
+  }, []);
+
   useEffect(() => {
     if (state.ok) {
+      fbq.event("Purchase", {
+        content_type: "product",
+        contents: items.map((i) => ({ id: i.id, quantity: i.qty })),
+        value: total,
+        currency: "EGP",
+        num_items: items.reduce((n, i) => n + i.qty, 0),
+        order_number: state.orderNumber,
+      });
+
       clear();
       // Card orders continue to Kashier's hosted payment page.
       window.location.href =
@@ -94,7 +117,7 @@ export function CheckoutForm({
         customClass: { popup: "rounded-sharp" },
       });
     }
-  }, [state, dict, clear, locale]);
+  }, [state, dict, clear, locale, items, total]);
 
   const handleVerifyCoupon = async () => {
     if (!couponCodeInput.trim()) return;

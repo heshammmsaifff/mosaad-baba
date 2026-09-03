@@ -33,6 +33,7 @@ type CartContextValue = {
 };
 
 import { syncCartItems } from "@/lib/catalog-actions";
+import * as fbq from "@/lib/fpixel";
 
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "mb_cart_v1";
@@ -109,6 +110,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [isOpen, loaded, syncCart, items]);
 
   const add = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
+    fbq.event("AddToCart", {
+      content_name: item.name,
+      content_ids: [item.id],
+      content_type: "product",
+      value: item.price * qty,
+      currency: "EGP",
+    });
+
     setItems((prev) => {
       const idx = prev.findIndex((p) => p.id === item.id);
       if (idx >= 0) {

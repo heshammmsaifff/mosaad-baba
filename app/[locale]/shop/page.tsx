@@ -54,7 +54,8 @@ export async function generateMetadata({
   };
 }
 
-export const revalidate = 300;
+// Dynamic SSR to eliminate combinatorial ISR writes for search & filter permutations
+export const dynamic = "force-dynamic";
 
 export default async function ShopPage({
   params,
@@ -116,7 +117,7 @@ export default async function ShopPage({
           <div className="min-w-0 flex-1">
             <div className="mb-6">
               <Suspense fallback={null}>
-                <ShopToolbar dict={dict.shop} />
+                <ShopToolbar dict={dict.shop} locale={locale} />
               </Suspense>
             </div>
             <Suspense

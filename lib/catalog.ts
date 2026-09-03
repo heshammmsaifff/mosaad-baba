@@ -164,17 +164,36 @@ export type CatalogFilters = {
   maxPrice?: number;
   sort?: "newest" | "price_asc" | "price_desc";
   search?: string;
+  rating?: number;
+  page?: number;
+  limit?: number;
 };
 
-/** Active products for the shop/catalog page, filtered + sorted. */
-export async function getCatalogProducts(
+export type PaginatedCatalogResult = {
+  products: Product[];
+  totalCount: number;
+  hasMore: boolean;
+  page: number;
+  limit: number;
+};
+
+export const DEFAULT_PAGE_SIZE = 24;
+
+/** Paginated, active products for the shop/catalog page, strictly limited via range(). */
+export async function getCatalogProductsPaginated(
   filters: CatalogFilters,
-): Promise<Product[]> {
+): Promise<PaginatedCatalogResult> {
+  const page = Math.max(1, filters.page ?? 1);
+  const limit = Math.max(1, Math.min(filters.limit ?? DEFAULT_PAGE_SIZE, 60));
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+
   const supabase = createAnonClient();
   let query = supabase
     .from("mb_products")
     .select(
       "id, slug, name_ar, name_en, price, compare_at_price, currency, images",
+      { count: "exact" },
     )
     .eq("is_active", true);
 
@@ -185,7 +204,7 @@ export async function getCatalogProducts(
       .eq("slug", filters.category)
       .maybeSingle();
     if (cat?.id) query = query.eq("category_id", cat.id);
-    else return [];
+    else return { products: [], totalCount: 0, hasMore: false, page, limit };
   }
   if (filters.subcategory) {
     const { data: sub } = await supabase
@@ -194,7 +213,7 @@ export async function getCatalogProducts(
       .eq("slug", filters.subcategory)
       .maybeSingle();
     if (sub?.id) query = query.eq("sub_category_id", sub.id);
-    else return [];
+    else return { products: [], totalCount: 0, hasMore: false, page, limit };
   }
   if (filters.search) {
     const q = `%${filters.search}%`;
@@ -206,6 +225,31 @@ export async function getCatalogProducts(
     query = query.gte("price", filters.minPrice);
   if (typeof filters.maxPrice === "number")
     query = query.lte("price", filters.maxPrice);
+
+  if (filters.rating && filters.rating >= 1 && filters.rating <= 5) {
+    const { data: revs } = await supabase
+      .from("mb_reviews")
+      .select("product_id, rating")
+      .eq("is_approved", true);
+    if (revs && revs.length > 0) {
+      const sums: Record<string, { total: number; count: number }> = {};
+      for (const r of revs) {
+        if (!sums[r.product_id]) sums[r.product_id] = { total: 0, count: 0 };
+        sums[r.product_id].total += Number(r.rating);
+        sums[r.product_id].count += 1;
+      }
+      const matchingIds = Object.entries(sums)
+        .filter(([_, s]) => s.total / s.count >= filters.rating!)
+        .map(([pid]) => pid);
+      if (matchingIds.length > 0) {
+        query = query.in("id", matchingIds);
+      } else {
+        return { products: [], totalCount: 0, hasMore: false, page, limit };
+      }
+    } else {
+      return { products: [], totalCount: 0, hasMore: false, page, limit };
+    }
+  }
 
   if (filters.sort === "price_asc") {
     query = query
@@ -223,8 +267,28 @@ export async function getCatalogProducts(
       .order("id", { ascending: false });
   }
 
-  const { data } = await query;
-  return (data as Product[]) ?? [];
+  query = query.range(from, to);
+
+  const { data, count } = await query;
+  const products = (data as Product[]) ?? [];
+  const totalCount = count ?? products.length;
+  const hasMore = to + 1 < totalCount;
+
+  return {
+    products,
+    totalCount,
+    hasMore,
+    page,
+    limit,
+  };
+}
+
+/** Active products for the shop/catalog page, filtered + sorted (safe 24-item default). */
+export async function getCatalogProducts(
+  filters: CatalogFilters,
+): Promise<Product[]> {
+  const result = await getCatalogProductsPaginated(filters);
+  return result.products;
 }
 
 export type ProductDetail = Product & {

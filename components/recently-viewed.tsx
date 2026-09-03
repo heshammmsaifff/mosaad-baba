@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SafeImage } from "@/components/safe-image";
 import { SectionHeading } from "@/components/section-heading";
+import * as fbq from "@/lib/fpixel";
 
 export type RecentProduct = {
   id: string;
@@ -28,6 +29,14 @@ function readRecent(): RecentProduct[] {
 /** Drop on the product page: records the visit, renders nothing. */
 export function RecentlyViewedTracker({ product }: { product: RecentProduct }) {
   useEffect(() => {
+    fbq.event("ViewContent", {
+      content_name: product.name,
+      content_ids: [product.id],
+      content_type: "product",
+      value: product.price,
+      currency: "EGP",
+    });
+
     const list = readRecent().filter((p) => p.id !== product.id);
     list.unshift(product);
     try {

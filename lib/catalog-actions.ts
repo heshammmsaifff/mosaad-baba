@@ -9,7 +9,10 @@ import { notifyAdminNewOrder } from "@/lib/notify";
 import { paymentsActive, buildKashierPaymentUrl } from "@/lib/kashier";
 import { revalidateCatalogCache, revalidateHeadersCache } from "@/lib/cached";
 import { calcCommission } from "@/lib/commission";
-import { toLocale } from "@/i18n/config";
+import { toLocale, type Locale } from "@/i18n/config";
+import { getCatalogProductsPaginated, type CatalogFilters } from "@/lib/catalog";
+import { getProductRatings } from "@/lib/reviews";
+import type { ProductCardData } from "@/components/product-card";
 
 export type FormState = {
   ok?: boolean;
@@ -898,4 +901,43 @@ export async function syncCartItems(ids: string[]): Promise<SyncedCartItem[]> {
   } catch {
     return [];
   }
+}
+
+export type FetchMoreProductsResult = {
+  items: ProductCardData[];
+  hasMore: boolean;
+  page: number;
+  totalCount: number;
+};
+
+/** Direct fetch of subsequent product pages without any ISR cache writes. */
+export async function fetchMoreCatalogProducts(
+  filters: CatalogFilters,
+  locale: Locale,
+): Promise<FetchMoreProductsResult> {
+  const res = await getCatalogProductsPaginated(filters);
+  const ratings = await getProductRatings(res.products.map((p) => p.id));
+
+  const items: ProductCardData[] = res.products.map((p) => {
+    const img = p.images?.[0];
+    const name = locale === "ar" ? p.name_ar : p.name_en;
+    return {
+      id: p.id,
+      slug: p.slug,
+      name,
+      price: Number(p.price),
+      compareAt: p.compare_at_price != null ? Number(p.compare_at_price) : null,
+      image: img?.url,
+      alt: (locale === "ar" ? img?.alt_ar : img?.alt_en) ?? name,
+      href: `/${locale}/product/${p.slug}`,
+      rating: ratings[p.id],
+    };
+  });
+
+  return {
+    items,
+    hasMore: res.hasMore,
+    page: res.page,
+    totalCount: res.totalCount,
+  };
 }

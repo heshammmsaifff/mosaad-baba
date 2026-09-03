@@ -1,7 +1,7 @@
 "use server";
 
+import { cache } from "react";
 import { createAnonClient } from "@/lib/supabase/anon";
-import { unstable_cache } from "next/cache";
 import type { ProductImage } from "@/lib/catalog";
 
 export type SearchProductHit = {
@@ -30,53 +30,51 @@ export type SearchResults = {
 
 const EMPTY: SearchResults = { products: [], categories: [] };
 
-const executeSearch = unstable_cache(
-  async (q: string): Promise<SearchResults> => {
-    const like = `%${q}%`;
-    try {
-      const supabase = createAnonClient();
-      const [prodRes, catRes, subRes] = await Promise.all([
-        supabase
-          .from("mb_products")
-          .select("id, slug, name_ar, name_en, price, compare_at_price, currency, images")
-          .eq("is_active", true)
-          .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
-          .limit(5),
-        supabase
-          .from("mb_categories")
-          .select("id, slug, name_ar, name_en")
-          .eq("is_active", true)
-          .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
-          .limit(3),
-        supabase
-          .from("mb_sub_categories")
-          .select("id, slug, name_ar, name_en")
-          .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
-          .limit(3),
-      ]);
+/** Direct database search without persistent edge ISR cache writes. */
+const executeSearch = cache(async (q: string): Promise<SearchResults> => {
+  const like = `%${q}%`;
+  try {
+    const supabase = createAnonClient();
+    const [prodRes, catRes, subRes] = await Promise.all([
+      supabase
+        .from("mb_products")
+        .select("id, slug, name_ar, name_en, price, compare_at_price, currency, images")
+        .eq("is_active", true)
+        .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
+        .limit(5),
+      supabase
+        .from("mb_categories")
+        .select("id, slug, name_ar, name_en")
+        .eq("is_active", true)
+        .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
+        .limit(3),
+      supabase
+        .from("mb_sub_categories")
+        .select("id, slug, name_ar, name_en")
+        .eq("is_active", true)
+        .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
+        .limit(3),
+    ]);
 
-      const categories: SearchCategoryHit[] = [
-        ...((catRes.data ?? []) as Omit<SearchCategoryHit, "kind">[]).map((c) => ({
-          ...c,
-          kind: "category" as const,
-        })),
-        ...((subRes.data ?? []) as Omit<SearchCategoryHit, "kind">[]).map((c) => ({
-          ...c,
-          kind: "subcategory" as const,
-        })),
-      ].slice(0, 5);
+    const categories: SearchCategoryHit[] = [
+      ...((catRes.data ?? []) as Omit<SearchCategoryHit, "kind">[]).map((c) => ({
+        ...c,
+        kind: "category" as const,
+      })),
+      ...((subRes.data ?? []) as Omit<SearchCategoryHit, "kind">[]).map((c) => ({
+        ...c,
+        kind: "subcategory" as const,
+      })),
+    ].slice(0, 5);
 
-      return {
-        products: (prodRes.data as SearchProductHit[]) ?? [],
-        categories,
-      };
-    } catch {
-      return EMPTY;
-    }
-  },
-  ["mb-live-search"],
-  { revalidate: 60 },
-);
+    return {
+      products: (prodRes.data as SearchProductHit[]) ?? [],
+      categories,
+    };
+  } catch {
+    return EMPTY;
+  }
+});
 
 /** Live search across products + categories/sub-categories (top hits each). */
 export async function searchCatalog(query: string): Promise<SearchResults> {

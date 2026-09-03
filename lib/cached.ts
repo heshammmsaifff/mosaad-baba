@@ -26,7 +26,7 @@ export const CACHE_TAGS = {
   importers: "mb-importers", // importers directory
 } as const;
 
-const REVALIDATE = 300; // seconds
+const REVALIDATE = 86400; // 24 hours (caches are revalidated on-demand via tags upon admin mutation)
 
 /** Call from mutation actions to refresh cached content immediately. */
 export const revalidateCatalogCache = () => revalidateTag(CACHE_TAGS.catalog, {});
@@ -279,33 +279,26 @@ export const getApprovedReviewsCached = unstable_cache(
   { tags: [CACHE_TAGS.reviews], revalidate: REVALIDATE },
 );
 
-/** Average rating + count for a set of products (approved reviews only). */
-export function getProductRatingsCached(
-  ids: string[],
-): Promise<Record<string, RatingSummary>> {
-  if (!ids.length) return Promise.resolve({});
-  const key = ids.slice().sort().join(",");
-  return unstable_cache(
-    async (): Promise<Record<string, RatingSummary>> => {
-      const supabase = createAnonClient();
-      const { data } = await supabase.rpc("mb_product_ratings", { p_ids: ids });
-      const map: Record<string, RatingSummary> = {};
-      for (const row of (data ?? []) as {
-        product_id: string;
-        avg_rating: number;
-        review_count: number;
-      }[]) {
-        map[row.product_id] = {
-          avg: Number(row.avg_rating),
-          count: Number(row.review_count),
-        };
-      }
-      return map;
-    },
-    ["mb-product-ratings", key],
-    { tags: [CACHE_TAGS.reviews], revalidate: REVALIDATE },
-  )();
-}
+/** Average rating + count for a set of products (approved reviews only). Deduplicated in-request via React.cache to avoid explosive dynamic ISR cache writes. */
+export const getProductRatingsCached = cache(
+  async (ids: string[]): Promise<Record<string, RatingSummary>> => {
+    if (!ids.length) return {};
+    const supabase = createAnonClient();
+    const { data } = await supabase.rpc("mb_product_ratings", { p_ids: ids });
+    const map: Record<string, RatingSummary> = {};
+    for (const row of (data ?? []) as {
+      product_id: string;
+      avg_rating: number;
+      review_count: number;
+    }[]) {
+      map[row.product_id] = {
+        avg: Number(row.avg_rating),
+        count: Number(row.review_count),
+      };
+    }
+    return map;
+  },
+);
 
 export type CategoryProductCounts = {
   /** product count per category_id */

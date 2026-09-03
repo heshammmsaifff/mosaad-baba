@@ -14,7 +14,7 @@ import { toLocale } from "@/i18n/config";
 import { localeAlternates } from "@/lib/seo";
 import type { Metadata } from "next";
 
-export const revalidate = 300;
+export const revalidate = 86400;
 
 export async function generateMetadata({
   params,

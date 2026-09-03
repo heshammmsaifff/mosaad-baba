@@ -24,7 +24,15 @@ import { toLocale, locales } from "@/i18n/config";
 import { createAnonClient } from "@/lib/supabase/anon";
 
 export const dynamicParams = true;
-export const revalidate = 300;
+// Extended revalidation window (24h) with on-demand tag revalidation via revalidateCatalogCache()
+export const revalidate = 86400;
+
+const SLUG_REGEX = /^[a-z0-9\u0600-\u06FF\-_.]+$/i;
+function isValidSlug(slug: string): boolean {
+  if (!slug || slug.length > 150 || !SLUG_REGEX.test(slug)) return false;
+  if (slug.includes("..") || /\.(php|env|git|json|xml|txt|aspx?|html?)$/i.test(slug)) return false;
+  return true;
+}
 
 export async function generateStaticParams() {
   try {
@@ -33,11 +41,11 @@ export async function generateStaticParams() {
       .from("mb_products")
       .select("slug")
       .eq("is_active", true)
-      .limit(50);
+      .limit(500);
 
     const slugs = (data ?? [])
       .map((p) => p.slug)
-      .filter((slug) => slug && !/[:*?"<>|\\]/.test(slug));
+      .filter((slug) => slug && isValidSlug(slug));
     const params: { locale: string; slug: string }[] = [];
     for (const locale of locales) {
       for (const slug of slugs) {
@@ -56,6 +64,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
   const { locale: rawLocale, slug } = await params;
+  if (!isValidSlug(slug)) return {};
   const locale = toLocale(rawLocale);
   const product = await getProductBySlug(slug);
   if (!product) return {};
@@ -94,6 +103,7 @@ export default async function ProductPage({
   params: Promise<{ locale: string; slug: string }>;
 }) {
   const { locale: rawLocale, slug } = await params;
+  if (!isValidSlug(slug)) notFound();
   const locale = toLocale(rawLocale);
   const dict = await getDictionary(locale);
   const product = await getProductBySlug(slug);

@@ -15,6 +15,7 @@ export default function robots(): MetadataRoute.Robots {
           "/*/auth/",
           "/*/order-confirmation",
           "/api/",
+          "/*?*", // Block query string crawling (filters, search parameters, sorts) to prevent ISR cache explosion
         ],
       },
     ],

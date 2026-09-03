@@ -10,6 +10,7 @@ import { UserRoleProvider } from "@/components/auth/user-role-provider";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { SplashScreen } from "@/components/splash-screen";
+import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getVisibleSocialLinksCached } from "@/lib/cached";
 import "../globals.css";
@@ -102,6 +103,7 @@ export default async function LocaleLayout({
       className={`${arabic.variable} ${mono.variable}`}
     >
       <body className="font-arabic antialiased">
+        <MetaPixel />
         <SplashScreen />
         <UserRoleProvider>
           <CartProvider>
