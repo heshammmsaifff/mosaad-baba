@@ -21,7 +21,7 @@ import { HomeSectionSkeleton } from "@/components/skeletons";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
-export const revalidate = 86400; // 24h fallback; on-demand revalidated via hero/catalog cache tags
+export const revalidate = 2592000; // 30d fallback; on-demand revalidated via hero/catalog cache tags
 
 export async function generateMetadata({
   params,

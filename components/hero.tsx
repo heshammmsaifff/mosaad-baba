@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import Image from "next/image";
+import { SafeImage } from "@/components/safe-image";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import type { HeroSlideRow } from "@/lib/catalog";
+import type { HeroSlideRow, HeroTextSize } from "@/lib/catalog";
 
 export type HeroDict = {
   kicker: string;
@@ -31,7 +31,38 @@ export type HeroSlide = {
   ctaText: string;
   ctaLink: string;
   badge?: string;
+  titleColor: string | null;
+  titleSize: HeroTextSize;
+  subtitleColor: string | null;
+  subtitleSize: HeroTextSize;
 };
+
+/**
+ * Staff pick a size token per slide in the dashboard; each maps to a full
+ * responsive chain so the hero keeps scaling properly on small screens.
+ * These strings must stay literal for Tailwind to pick the classes up.
+ */
+const TITLE_SIZE_CLASS: Record<HeroTextSize, string> = {
+  xs: "text-xs sm:text-lg md:text-xl lg:text-2xl xl:text-3xl",
+  sm: "text-[13px] sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl",
+  md: "text-sm sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl",
+  lg: "text-base sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl",
+  xl: "text-lg sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl",
+};
+
+const SUBTITLE_SIZE_CLASS: Record<HeroTextSize, string> = {
+  xs: "text-[9px] sm:text-[10px] md:text-[11px] lg:text-xs",
+  sm: "text-[9px] sm:text-[11px] md:text-xs lg:text-sm",
+  md: "text-[10px] sm:text-xs md:text-sm lg:text-base",
+  lg: "text-xs sm:text-sm md:text-base lg:text-lg",
+  xl: "text-sm sm:text-base md:text-lg lg:text-xl",
+};
+
+function toTextSize(value: string | null | undefined): HeroTextSize {
+  return value === "xs" || value === "sm" || value === "lg" || value === "xl"
+    ? value
+    : "md";
+}
 
 const SLIDE_DURATION_MS = 5000; // 5 seconds auto-swipe
 
@@ -57,6 +88,10 @@ function getFallbackSlide(dict: HeroDict, locale: string): HeroSlide {
         : "A curated selection of premium kitchenware and home appliances at competitive prices."),
     ctaText: dict.shop || (isAr ? "تسوّق الآن" : "Shop Now"),
     ctaLink: `/${locale}/shop`,
+    titleColor: null,
+    titleSize: "md",
+    subtitleColor: null,
+    subtitleSize: "md",
   };
 }
 
@@ -99,6 +134,10 @@ export function Hero({
             subtitle,
             ctaText,
             ctaLink,
+            titleColor: s.title_color || null,
+            titleSize: toTextSize(s.title_size),
+            subtitleColor: s.subtitle_color || null,
+            subtitleSize: toTextSize(s.subtitle_size),
           };
         })
       : [];
@@ -212,7 +251,9 @@ export function Hero({
               {/* Background: Image or Pure Black Background */}
               {slide.imageUrl ? (
                 <>
-                  <Image
+                  {/* SafeImage serves Cloudinary URLs straight from the CDN
+                      instead of re-optimising the full-bleed hero on Vercel. */}
+                  <SafeImage
                     src={slide.imageUrl}
                     alt={slide.title}
                     fill
@@ -266,12 +307,22 @@ export function Hero({
                   </div>
 
                   {/* Title */}
-                  <h1 className="mt-1 sm:mt-2 md:mt-3 font-arabic text-sm sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold leading-tight text-white drop-shadow-md">
+                  <h1
+                    style={slide.titleColor ? { color: slide.titleColor } : undefined}
+                    className={`mt-1 sm:mt-2 md:mt-3 font-arabic ${TITLE_SIZE_CLASS[slide.titleSize]} font-bold leading-tight drop-shadow-md ${
+                      slide.titleColor ? "" : "text-white"
+                    }`}
+                  >
                     {slide.title}
                   </h1>
 
                   {/* Subtitle */}
-                  <p className="mt-1 sm:mt-2 md:mt-3 line-clamp-1 sm:line-clamp-2 max-w-lg text-[10px] sm:text-xs md:text-sm lg:text-base font-medium text-white/85 drop-shadow">
+                  <p
+                    style={slide.subtitleColor ? { color: slide.subtitleColor } : undefined}
+                    className={`mt-1 sm:mt-2 md:mt-3 line-clamp-1 sm:line-clamp-2 max-w-lg ${SUBTITLE_SIZE_CLASS[slide.subtitleSize]} font-medium drop-shadow ${
+                      slide.subtitleColor ? "" : "text-white/85"
+                    }`}
+                  >
                     {slide.subtitle}
                   </p>
 

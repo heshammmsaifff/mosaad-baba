@@ -149,7 +149,21 @@
       "sortOrder": "ترتيب الظهور",
       "active": "مفعّل (يظهر في الواجهة)",
       "activeBadge": "مفعّل",
-      "hiddenBadge": "مخفي"
+      "hiddenBadge": "مخفي",
+      "styleSection": "تنسيق النصوص",
+      "styleHint": "تحكّم في لون وحجم خط العنوان والوصف لهذه الشريحة. الحجم يتغيّر تلقائياً حسب حجم الشاشة.",
+      "titleColor": "لون خط العنوان",
+      "titleSize": "حجم خط العنوان",
+      "subtitleColor": "لون خط الوصف",
+      "subtitleSize": "حجم خط الوصف",
+      "defaultColor": "اللون الافتراضي",
+      "useDefaultColor": "استخدام الافتراضي",
+      "sizeXs": "صغير جداً",
+      "sizeSm": "صغير",
+      "sizeMd": "متوسط (افتراضي)",
+      "sizeLg": "كبير",
+      "sizeXl": "كبير جداً",
+      "stylePreview": "معاينة"
     },
     "myProducts": "منتجاتي",
     "mySales": "مبيعاتي",
@@ -303,6 +317,15 @@
       "unauthorizedEmployee": "الموظفون مصرح لهم بإدارة منتجات المتجر فقط.",
       "unauthorized": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
       "genericError": "حدث خطأ غير متوقع أثناء الحفظ. يرجى المحاولة مرة أخرى."
+    },
+    "ordersFilters": {
+      "dateFrom": "من تاريخ",
+      "dateTo": "إلى تاريخ",
+      "clearFilters": "مسح الفلاتر",
+      "exportExcel": "تصدير Excel",
+      "exportHint": "يصدّر الملف الطلبات حسب الفلاتر المختارة فقط.",
+      "noMatchingOrders": "لا توجد طلبات مطابقة للفلاتر المختارة.",
+      "showingCount": "المعروض"
     }
   },
   "auth": {

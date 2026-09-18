@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { SafeImage } from "@/components/safe-image";
 import {
   Search,
   Building2,
@@ -329,7 +329,7 @@ function ImporterImageGallery({ images, alt }: { images: string[]; alt: string }
   if (images.length === 1) {
     return (
       <div className="relative aspect-video w-full overflow-hidden">
-        <Image
+        <SafeImage
           src={images[0]}
           alt={alt}
           fill
@@ -342,7 +342,7 @@ function ImporterImageGallery({ images, alt }: { images: string[]; alt: string }
 
   return (
     <div className="relative aspect-video w-full overflow-hidden">
-      <Image
+      <SafeImage
         src={images[index]}
         alt={alt}
         fill
@@ -433,7 +433,7 @@ function ImporterDetailsModal({
                   key={idx}
                   className="relative aspect-video w-full overflow-hidden rounded-sharp border border-brand-secondary/20 bg-brand-bg"
                 >
-                  <Image
+                  <SafeImage
                     src={img}
                     alt={importer.name_ar}
                     fill

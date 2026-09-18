@@ -18,6 +18,11 @@ CREATE TABLE IF NOT EXISTS public.mb_hero_slides (
   cta_text_ar TEXT,
   cta_text_en TEXT,
   cta_link TEXT DEFAULT '/shop',
+  -- تنسيق النصوص: لون وحجم خط العنوان والوصف (يتحكم فيه الأدمن والموظف)
+  title_color TEXT CHECK (title_color IS NULL OR title_color ~* '^#[0-9a-f]{3}([0-9a-f]{3})?$'),
+  title_size TEXT NOT NULL DEFAULT 'md' CHECK (title_size IN ('xs','sm','md','lg','xl')),
+  subtitle_color TEXT CHECK (subtitle_color IS NULL OR subtitle_color ~* '^#[0-9a-f]{3}([0-9a-f]{3})?$'),
+  subtitle_size TEXT NOT NULL DEFAULT 'md' CHECK (subtitle_size IN ('xs','sm','md','lg','xl')),
   sort_order INTEGER NOT NULL DEFAULT 0,
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),

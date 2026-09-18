@@ -26,7 +26,13 @@ export const CACHE_TAGS = {
   importers: "mb-importers", // importers directory
 } as const;
 
-const REVALIDATE = 86400; // 24 hours (caches are revalidated on-demand via tags upon admin mutation)
+/**
+ * Fallback window only. Every entry here carries a tag that the matching
+ * `revalidate*Cache()` helper fires on admin mutation, so content is refreshed
+ * the instant it changes. A short window on top of that just rewrites unchanged
+ * data on a timer, which is what drove the Vercel ISR-write overage — keep it long.
+ */
+const REVALIDATE = 2592000; // 30 days
 
 /** Call from mutation actions to refresh cached content immediately. */
 export const revalidateCatalogCache = () => revalidateTag(CACHE_TAGS.catalog, {});
@@ -103,6 +109,28 @@ export const getAllSubCategoriesCached = unstable_cache(
   { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
 );
 
+/**
+ * PostgREST caps a single response at 1000 rows, so any "fetch them all" query
+ * silently truncates once the catalog passes that size. Page through instead.
+ */
+const PAGE_SIZE = 1000;
+
+async function selectAllActiveProducts<T>(columns: string): Promise<T[]> {
+  const supabase = createAnonClient();
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("mb_products")
+      .select(columns)
+      .eq("is_active", true)
+      .range(from, from + PAGE_SIZE - 1);
+    if (error || !data || data.length === 0) break;
+    rows.push(...(data as T[]));
+    if (data.length < PAGE_SIZE) break;
+  }
+  return rows;
+}
+
 const PRODUCT_CARD_COLS =
   "id, slug, name_ar, name_en, price, compare_at_price, currency, images";
 
@@ -167,6 +195,33 @@ const fetchProductBySlugUncached = unstable_cache(
 /** Deduplicated within single request pass via React.cache + cached across requests via unstable_cache */
 export const getProductBySlugCached = cache((slug: string) => fetchProductBySlugUncached(slug));
 
+/**
+ * Every active product slug, under ONE cache key.
+ *
+ * `fetchProductBySlugUncached` is keyed by slug, so before this existed each
+ * bogus slug a crawler probed created its own cache entry (and a cached 404
+ * route entry). Callers check membership here first: unknown slugs are rejected
+ * without ever touching a per-slug key.
+ */
+const fetchActiveProductSlugs = unstable_cache(
+  async (): Promise<string[]> => {
+    const rows = await selectAllActiveProducts<{ slug: string }>("slug");
+    return rows.map((r) => r.slug).filter(Boolean);
+  },
+  ["mb-active-product-slugs"],
+  { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
+);
+
+/** Set form of the slug list, deduplicated per request. */
+export const getActiveProductSlugSet = cache(async (): Promise<Set<string>> => {
+  return new Set(await fetchActiveProductSlugs());
+});
+
+/** True when `slug` belongs to an active product. */
+export async function isKnownProductSlug(slug: string): Promise<boolean> {
+  return (await getActiveProductSlugSet()).has(slug);
+}
+
 export const getRelatedProductsCached = unstable_cache(
   async (
     categoryId: string | null,
@@ -216,7 +271,7 @@ export const getActiveHeroSlidesCached = unstable_cache(
       const { data, error } = await supabase
         .from("mb_hero_slides")
         .select(
-          "id, image_url, title_ar, title_en, subtitle_ar, subtitle_en, kicker_ar, kicker_en, badge_ar, badge_en, cta_text_ar, cta_text_en, cta_link, sort_order, is_active, created_at, updated_at",
+          "id, image_url, title_ar, title_en, subtitle_ar, subtitle_en, kicker_ar, kicker_en, badge_ar, badge_en, cta_text_ar, cta_text_en, cta_link, title_color, title_size, subtitle_color, subtitle_size, sort_order, is_active, created_at, updated_at",
         )
         .eq("is_active", true)
         .order("sort_order", { ascending: true })
@@ -310,16 +365,15 @@ export type CategoryProductCounts = {
 /** Count active products grouped by category and subcategory (for "Coming Soon" badges). */
 export const getCategoryProductCountsCached = unstable_cache(
   async (): Promise<CategoryProductCounts> => {
-    const supabase = createAnonClient();
-    // Fetch category_id and sub_category_id of all active products
-    const { data } = await supabase
-      .from("mb_products")
-      .select("category_id, sub_category_id")
-      .eq("is_active", true);
+    // Paginated: a plain select stops at 1000 rows and undercounts the catalog.
+    const data = await selectAllActiveProducts<{
+      category_id: string | null;
+      sub_category_id: string | null;
+    }>("category_id, sub_category_id");
 
     const byCategory: Record<string, number> = {};
     const bySubCategory: Record<string, number> = {};
-    for (const row of (data ?? []) as { category_id: string | null; sub_category_id: string | null }[]) {
+    for (const row of data) {
       if (row.category_id) {
         byCategory[row.category_id] = (byCategory[row.category_id] ?? 0) + 1;
       }

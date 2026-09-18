@@ -8,7 +8,7 @@ import { toLocale } from "@/i18n/config";
 import { hasEnvVars } from "@/lib/utils";
 import { Suspense } from "react";
 
-export const revalidate = 86400;
+export const revalidate = 2592000; // 30d fallback; content refreshes on-demand via cache tags
 
 export default async function CartPage({
   params,

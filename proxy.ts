@@ -34,9 +34,13 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except static assets, image files and the
-     * Next.js internals. Locale prefixing is handled above.
+     * Match all request paths except static assets, image files, crawler
+     * files and the Next.js internals. Locale prefixing is handled above.
+     *
+     * sitemap.xml / robots.txt / the icon files are hit constantly by crawlers
+     * and never need a locale prefix or a session, so keeping them out of the
+     * matcher avoids waking a function for them at all.
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|json|webmanifest|woff|woff2|ttf|mp4)$).*)",
   ],
 };

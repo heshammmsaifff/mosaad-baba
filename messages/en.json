@@ -155,7 +155,21 @@
       "sortOrder": "Sort order",
       "active": "Active (shown in hero)",
       "activeBadge": "Active",
-      "hiddenBadge": "Hidden"
+      "hiddenBadge": "Hidden",
+      "styleSection": "Text styling",
+      "styleHint": "Control the font colour and size of this slide's title and description. Sizes scale automatically per screen size.",
+      "titleColor": "Title font colour",
+      "titleSize": "Title font size",
+      "subtitleColor": "Description font colour",
+      "subtitleSize": "Description font size",
+      "defaultColor": "Default colour",
+      "useDefaultColor": "Use default",
+      "sizeXs": "Extra small",
+      "sizeSm": "Small",
+      "sizeMd": "Medium (default)",
+      "sizeLg": "Large",
+      "sizeXl": "Extra large",
+      "stylePreview": "Preview"
     },
     "myProducts": "My Products",
     "mySales": "My Sales",
@@ -309,6 +323,15 @@
       "unauthorizedEmployee": "Employees can only manage store products.",
       "unauthorized": "You are not authorized to perform this action.",
       "genericError": "An unexpected error occurred while saving. Please try again."
+    },
+    "ordersFilters": {
+      "dateFrom": "From date",
+      "dateTo": "To date",
+      "clearFilters": "Clear filters",
+      "exportExcel": "Export to Excel",
+      "exportHint": "The file contains only the orders matching the selected filters.",
+      "noMatchingOrders": "No orders match the selected filters.",
+      "showingCount": "Showing"
     }
   },
   "auth": {

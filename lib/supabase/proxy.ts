@@ -2,6 +2,16 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasEnvVars } from "../utils";
 
+/**
+ * Supabase writes its session into cookies named `sb-<project-ref>-auth-token`
+ * (chunked as `...auth-token.0`, `.1` when large).
+ */
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -10,6 +20,15 @@ export async function updateSession(request: NextRequest) {
   // If the env vars are not set, skip proxy check. You can remove this
   // once you setup the project.
   if (!hasEnvVars) {
+    return supabaseResponse;
+  }
+
+  // Anonymous visitor: there is no session to refresh, so skip the whole
+  // Supabase client + getUser() network round-trip. This runs on every single
+  // request, and storefront traffic is overwhelmingly logged-out, so doing it
+  // unconditionally was the main Fluid Active CPU cost. Signed-in users are
+  // unaffected — they always carry the cookie below.
+  if (!hasSupabaseAuthCookie(request)) {
     return supabaseResponse;
   }
 

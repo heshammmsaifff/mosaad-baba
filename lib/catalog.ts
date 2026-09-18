@@ -437,6 +437,11 @@ export async function getActiveHeaders(): Promise<HeaderRow[]> {
   return getActiveHeadersCached();
 }
 
+/** Preset font-size tokens for hero text; the front-end maps each to a responsive class chain. */
+export type HeroTextSize = "xs" | "sm" | "md" | "lg" | "xl";
+
+export const HERO_TEXT_SIZES: HeroTextSize[] = ["xs", "sm", "md", "lg", "xl"];
+
 export type HeroSlideRow = {
   id: string;
   image_url: string;
@@ -451,6 +456,10 @@ export type HeroSlideRow = {
   cta_text_ar: string | null;
   cta_text_en: string | null;
   cta_link: string | null;
+  title_color: string | null;
+  title_size: HeroTextSize;
+  subtitle_color: string | null;
+  subtitle_size: HeroTextSize;
   sort_order: number;
   is_active: boolean;
   created_at: string;
@@ -458,7 +467,7 @@ export type HeroSlideRow = {
 };
 
 export const HERO_SLIDE_COLS =
-  "id, image_url, title_ar, title_en, subtitle_ar, subtitle_en, kicker_ar, kicker_en, badge_ar, badge_en, cta_text_ar, cta_text_en, cta_link, sort_order, is_active, created_at, updated_at";
+  "id, image_url, title_ar, title_en, subtitle_ar, subtitle_en, kicker_ar, kicker_en, badge_ar, badge_en, cta_text_ar, cta_text_en, cta_link, title_color, title_size, subtitle_color, subtitle_size, sort_order, is_active, created_at, updated_at";
 
 /** All hero slides for the dashboard (admin & employee). */
 export async function getAllHeroSlides(): Promise<HeroSlideRow[]> {

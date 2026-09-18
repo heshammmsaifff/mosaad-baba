@@ -9,7 +9,7 @@ import { notifyAdminNewOrder } from "@/lib/notify";
 import { paymentsActive, buildKashierPaymentUrl } from "@/lib/kashier";
 import { revalidateCatalogCache, revalidateHeadersCache } from "@/lib/cached";
 import { calcCommission } from "@/lib/commission";
-import { toLocale, type Locale } from "@/i18n/config";
+import { toLocale, locales, type Locale } from "@/i18n/config";
 import { getCatalogProductsPaginated, type CatalogFilters } from "@/lib/catalog";
 import { getProductRatings } from "@/lib/reviews";
 import type { ProductCardData } from "@/components/product-card";
@@ -225,6 +225,17 @@ export async function saveProduct(
     if (isSeller && id) delete payload.is_featured;
     if (isEmp && id) delete payload.is_featured;
 
+    // Renaming a slug leaves the old URL cached, so remember it and flush both.
+    let previousSlug: string | null = null;
+    if (id) {
+      const { data: existing } = await supabase
+        .from("mb_products")
+        .select("slug")
+        .eq("id", id)
+        .maybeSingle();
+      previousSlug = (existing as { slug: string } | null)?.slug ?? null;
+    }
+
     if (id) {
       let update = supabase.from("mb_products").update(payload).eq("id", id);
       if (isSeller) update = update.eq("seller_id", user.id);
@@ -277,6 +288,7 @@ export async function saveProduct(
     }
 
     revalidateCatalogCache();
+    revalidateProductPaths(slug, previousSlug);
     revalidatePath(`/${locale}`);
     revalidatePath(`/${locale}/dashboard/products`);
     return { ok: true };
@@ -295,16 +307,43 @@ export async function saveProduct(
   }
 }
 
+/**
+ * Invalidate the cached product page(s) for these slugs in both locales.
+ *
+ * The product route has a long fallback revalidate window (it is pointless to
+ * regenerate ~2,000 unchanged pages on a daily timer), so an edit has to
+ * invalidate its own path explicitly or it would not surface until the window
+ * expired. Blank/duplicate slugs are skipped.
+ */
+function revalidateProductPaths(...slugs: (string | null | undefined)[]) {
+  const unique = new Set(slugs.filter((s): s is string => Boolean(s)));
+  for (const slug of unique) {
+    for (const locale of locales) {
+      revalidatePath(`/${locale}/product/${slug}`);
+    }
+  }
+}
+
 export async function deleteProduct(formData: FormData): Promise<DeleteResult> {
   const user = await requireProductWriter();
   const supabase = await createClient();
   const locale = toLocale(str(formData, "locale"));
-  let del = supabase.from("mb_products").delete().eq("id", str(formData, "id"));
+  const id = str(formData, "id");
+
+  // Read the slug first — after the delete there is no row left to look it up.
+  const { data: doomed } = await supabase
+    .from("mb_products")
+    .select("slug")
+    .eq("id", id)
+    .maybeSingle();
+
+  let del = supabase.from("mb_products").delete().eq("id", id);
   if (user.role === "seller") del = del.eq("seller_id", user.id);
   if (isEmployee(user.role)) del = del.is("seller_id", null);
   const { error } = await del;
   if (error) return { ok: false, error: "generic" };
   revalidateCatalogCache();
+  revalidateProductPaths((doomed as { slug: string } | null)?.slug);
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/dashboard/products`);
   return { ok: true };

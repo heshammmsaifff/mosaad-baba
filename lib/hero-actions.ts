@@ -6,6 +6,7 @@ import { getSessionUser, isStaff } from "@/lib/auth";
 import { uploadImage, HERO_FOLDER } from "@/lib/cloudinary";
 import { revalidateHeroCache } from "@/lib/cached";
 import { toLocale } from "@/i18n/config";
+import { HERO_TEXT_SIZES, type HeroTextSize } from "@/lib/catalog";
 
 export type HeroFormState = {
   ok?: boolean;
@@ -30,6 +31,17 @@ function str(fd: FormData, key: string): string {
 
 function bool(fd: FormData, key: string): boolean {
   return fd.get(key) === "on";
+}
+
+/** Hex colour picked in the dashboard; empty/invalid falls back to the theme default. */
+function color(fd: FormData, key: string): string | null {
+  const v = str(fd, key);
+  return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v) ? v.toLowerCase() : null;
+}
+
+function textSize(fd: FormData, key: string): HeroTextSize {
+  const v = str(fd, key) as HeroTextSize;
+  return HERO_TEXT_SIZES.includes(v) ? v : "md";
 }
 
 function num(fd: FormData, key: string, fallback = 0): number {
@@ -60,6 +72,10 @@ export async function saveHeroSlide(
       cta_text_ar: str(formData, "cta_text_ar") || null,
       cta_text_en: str(formData, "cta_text_en") || null,
       cta_link: str(formData, "cta_link") || "/shop",
+      title_color: color(formData, "title_color"),
+      title_size: textSize(formData, "title_size"),
+      subtitle_color: color(formData, "subtitle_color"),
+      subtitle_size: textSize(formData, "subtitle_size"),
       sort_order: num(formData, "sort_order", 0),
       is_active: bool(formData, "is_active"),
     };

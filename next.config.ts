@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
     "127.0.0.1:3000",
   ],
   images: {
+    // Nearly every catalog image is served straight from Cloudinary via
+    // SafeImage (unoptimized), so the optimizer only handles the few local
+    // assets. Cache those aggressively rather than re-encoding them.
+    minimumCacheTTL: 2678400, // 31 days
     remotePatterns: [
       {
         protocol: "https",

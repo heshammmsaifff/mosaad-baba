@@ -22,10 +22,17 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { hasEnvVars } from "@/lib/utils";
 import { toLocale, locales } from "@/i18n/config";
 import { createAnonClient } from "@/lib/supabase/anon";
+import { isKnownProductSlug } from "@/lib/cached";
 
 export const dynamicParams = true;
-// Extended revalidation window (24h) with on-demand tag revalidation via revalidateCatalogCache()
-export const revalidate = 86400;
+/**
+ * Fallback window only (30 days). Saving or deleting a product revalidates both
+ * locale paths for its slug directly (see saveProduct/deleteProduct), and the
+ * catalog cache tag refreshes the underlying data, so nothing here waits on the
+ * timer. A 24h window meant ~2,000 product pages regenerating every single day
+ * for no reason, which is what blew through the Vercel ISR write quota.
+ */
+export const revalidate = 2592000;
 
 const SLUG_REGEX = /^[a-z0-9\u0600-\u06FF\-_.]+$/i;
 function isValidSlug(slug: string): boolean {
@@ -65,6 +72,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale: rawLocale, slug } = await params;
   if (!isValidSlug(slug)) return {};
+  if (!(await isKnownProductSlug(slug))) return {};
   const locale = toLocale(rawLocale);
   const product = await getProductBySlug(slug);
   if (!product) return {};
@@ -104,6 +112,10 @@ export default async function ProductPage({
 }) {
   const { locale: rawLocale, slug } = await params;
   if (!isValidSlug(slug)) notFound();
+  // Check the slug against the single cached slug set before the per-slug
+  // lookup: a crawler probing made-up product URLs would otherwise create a
+  // fresh cache entry for each one.
+  if (!(await isKnownProductSlug(slug))) notFound();
   const locale = toLocale(rawLocale);
   const dict = await getDictionary(locale);
   const product = await getProductBySlug(slug);
