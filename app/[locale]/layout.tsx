@@ -33,6 +33,35 @@ export async function generateMetadata({
     },
     description: dict.metadata.description,
     keywords: dict.metadata.keywords,
+
+    // ── Google Search Console + other webmaster tools verification ──
+    verification: {
+      google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+      yandex: process.env.NEXT_PUBLIC_YANDEX_VERIFICATION || undefined,
+      other: {
+        ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+          ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
+          : {}),
+      },
+    },
+
+    // ── Crawling directives ──
+    robots: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large" as const,
+      "max-snippet": -1,
+      "max-video-preview": -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large" as const,
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
+
+    // ── Open Graph ──
     openGraph: {
       title: dict.metadata.title,
       description: dict.metadata.description,
@@ -43,17 +72,29 @@ export async function generateMetadata({
           url: `${SITE_URL}/og-image.jpg`,
           width: 1200,
           height: 630,
-          alt: locale === "ar" ? "مسعد بابا — أدوات وأجهزة منزلية" : "Mosaad Baba — Home Appliances & Kitchenware",
+          alt: locale === "ar" ? "مسعد بابا — متجر إلكتروني شامل" : "Mosaad Baba — Your All-in-One Online Store",
         },
       ],
       locale: locale === "ar" ? "ar_EG" : "en_US",
       type: "website",
     },
+
+    // ── Twitter / X ──
     twitter: {
       card: "summary_large_image",
       title: dict.metadata.title,
       description: dict.metadata.description,
       images: [`${SITE_URL}/og-image.jpg`],
+    },
+
+    // ── Alternates (canonical + hreflang for the root layout) ──
+    alternates: {
+      canonical: `${SITE_URL}/${locale}`,
+      languages: {
+        ar: `${SITE_URL}/ar`,
+        en: `${SITE_URL}/en`,
+        "x-default": `${SITE_URL}/ar`,
+      },
     },
   };
 }
@@ -103,6 +144,51 @@ export default async function LocaleLayout({
       className={`${arabic.variable} ${mono.variable}`}
     >
       <body className="font-arabic antialiased">
+        {/* ── Structured data for Google Search Console / rich results ── */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "WebSite",
+                  "@id": `${SITE_URL}/#website`,
+                  url: SITE_URL,
+                  name: locale === "ar" ? "مسعد بابا" : "Mosaad Baba",
+                  description: dict.metadata.description,
+                  inLanguage: [locale === "ar" ? "ar-EG" : "en-US"],
+                  potentialAction: {
+                    "@type": "SearchAction",
+                    target: {
+                      "@type": "EntryPoint",
+                      urlTemplate: `${SITE_URL}/${locale}/shop?q={search_term_string}`,
+                    },
+                    "query-input": "required name=search_term_string",
+                  },
+                },
+                {
+                  "@type": "Organization",
+                  "@id": `${SITE_URL}/#organization`,
+                  name: "Mosaad Baba",
+                  alternateName: "مسعد بابا",
+                  url: SITE_URL,
+                  logo: {
+                    "@type": "ImageObject",
+                    url: `${SITE_URL}/logo-with-text.png`,
+                    width: 220,
+                    height: 180,
+                  },
+                  contactPoint: {
+                    "@type": "ContactPoint",
+                    contactType: "customer service",
+                    availableLanguage: ["Arabic", "English"],
+                  },
+                },
+              ],
+            }),
+          }}
+        />
         <MetaPixel />
         <SplashScreen />
         <UserRoleProvider>

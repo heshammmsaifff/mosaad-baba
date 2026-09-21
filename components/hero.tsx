@@ -79,13 +79,13 @@ function getFallbackSlide(dict: HeroDict, locale: string): HeroSlide {
     id: "default-slide",
     imageUrl: null,
     badge: undefined,
-    kicker: dict.kicker || (isAr ? "أدوات وأجهزة منزلية" : "Home appliances & kitchenware"),
+    kicker: dict.kicker || (isAr ? "متجرك الإلكتروني الشامل" : "Your all-in-one online store"),
     title: `${dict.brandLine1 || (isAr ? "مسعد" : "Mosaad")} ${dict.brandLine2 || (isAr ? "بابا" : "Baba")} — ${isAr ? "لكل ركن في بيتك" : "For Every Home"}`,
     subtitle:
       dict.tagline ||
       (isAr
-        ? "تشكيلة مختارة بعناية من أفضل الأجهزة والأدوات المنزلية بجودة استثنائية وأسعار تنافسية."
-        : "A curated selection of premium kitchenware and home appliances at competitive prices."),
+        ? "تشكيلة متنوعة مختارة بعناية من إلكترونيات وأزياء ومستلزمات منزلية بأسعار تنافسية."
+        : "A diverse selection of hand-picked electronics, fashion & home essentials at competitive prices."),
     ctaText: dict.shop || (isAr ? "تسوّق الآن" : "Shop Now"),
     ctaLink: `/${locale}/shop`,
     titleColor: null,

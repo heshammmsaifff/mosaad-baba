@@ -37,7 +37,7 @@ export function ImporterForm({
     descEn: "الوصف والنبذة التعريفية (بالإنجليزية)",
     specialtiesAr: "المنتجات المتخصص في استيرادها (بالعربية)",
     specialtiesEn: "المنتجات المتخصص في استيرادها (بالإنجليزية)",
-    specialtiesHint: "مثال: أدوات منزلية، أجهزة كهربائية، أطقم حلل جرانيت، مستلزمات مطبخ",
+    specialtiesHint: "مثال: إلكترونيات، ملابس، مستلزمات منزلية، إكسسوارات",
     images: "صور المستورد / الشركة (صورة أو صورتين كحد أقصى)",
     phone: "رقم الهاتف",
     whatsapp: "رقم الواتساب",
@@ -108,7 +108,7 @@ export function ImporterForm({
             defaultValue={importer?.specialties_ar ?? ""}
             required
             className={field}
-            placeholder={isAr ? "أدوات منزلية، أجهزة كهربائية، أواني طهي" : "Home appliances, Cookware"}
+            placeholder={isAr ? "إلكترونيات، ملابس، مستلزمات منزلية" : "Electronics, Clothing, Home essentials"}
           />
         </Field>
         <Field label={fields.specialtiesEn}>
@@ -117,7 +117,7 @@ export function ImporterForm({
             defaultValue={importer?.specialties_en ?? ""}
             className={field}
             dir="ltr"
-            placeholder="Home appliances, Kitchenware, Cookware"
+            placeholder="Electronics, Fashion, Home essentials"
           />
         </Field>
       </div>

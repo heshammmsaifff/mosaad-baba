@@ -211,7 +211,7 @@ export function HeroSlideForm({
           <input
             name="kicker_ar"
             defaultValue={slide?.kicker_ar ?? ""}
-            placeholder="مثال: أدوات وأجهزة منزلية"
+            placeholder="مثال: تشكيلة جديدة وعروض حصرية"
             className={field}
           />
         </Field>
@@ -219,7 +219,7 @@ export function HeroSlideForm({
           <input
             name="kicker_en"
             defaultValue={slide?.kicker_en ?? ""}
-            placeholder="e.g. Smart Kitchen Appliances"
+            placeholder="e.g. New Collection & Exclusive Deals"
             className={field}
             dir="ltr"
           />

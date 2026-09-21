@@ -15,10 +15,29 @@ export default function robots(): MetadataRoute.Robots {
           "/*/auth/",
           "/*/order-confirmation",
           "/api/",
-          "/*?*", // Block query string crawling (filters, search parameters, sorts) to prevent ISR cache explosion
+        ],
+      },
+      {
+        // Prevent aggressive crawlers from overloading ISR with
+        // arbitrary query-string permutations (sort, price filters, etc.),
+        // but keep specific bots separate so they still follow the allow list.
+        userAgent: "Googlebot",
+        allow: [
+          "/*/shop",
+          "/*/product/",
+        ],
+        disallow: [
+          "/*/dashboard",
+          "/*/protected",
+          "/*/checkout",
+          "/*/cart",
+          "/*/auth/",
+          "/*/order-confirmation",
+          "/api/",
         ],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

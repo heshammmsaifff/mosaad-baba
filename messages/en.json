@@ -1,17 +1,18 @@
 {
   "metadata": {
-    "title": "Mosaad Baba | Home appliances & kitchenware",
-    "description": "Mosaad Baba — your store for home appliances & kitchenware. curated choices, everything for your home.",
+    "title": "Mosaad Baba | Your one-stop online store",
+    "description": "Mosaad Baba — your all-in-one online store. Electronics, fashion, home essentials & more — hand-picked products with fast delivery across Egypt.",
     "keywords": [
       "Mosaad Baba",
-      "home appliances",
-      "kitchenware",
-      "kitchen accessories",
-      "home goods",
-      "appliances Egypt",
+      "online store",
       "online shopping Egypt",
-      "kitchen",
-      "home"
+      "electronics",
+      "fashion",
+      "home essentials",
+      "best deals Egypt",
+      "e-commerce Egypt",
+      "shop online",
+      "offers and discounts"
     ]
   },
   "nav": {
@@ -32,18 +33,18 @@
     "noResults": "No results found — try a different word.",
     "close": "Close search",
     "popularTerms": [
-      "Air fryer",
-      "Blender",
-      "Cookware set",
-      "Kettle",
-      "Dinner set"
+      "Smartphones",
+      "Laptops",
+      "Clothing",
+      "Shoes",
+      "Watches"
     ]
   },
   "hero": {
-    "kicker": "Home appliances & kitchenware",
+    "kicker": "Your all-in-one online store",
     "brandLine1": "Mosaad",
     "brandLine2": "Baba",
-    "tagline": "Everything for your home — appliances & kitchenware, curated with a distinct feel.",
+    "tagline": "Everything you need in one place — electronics, fashion, home essentials & more at competitive prices.",
     "shop": "Shop products",
     "more": "Learn more"
   },
@@ -89,7 +90,7 @@
       "descEn": "Description / Overview (English)",
       "specialtiesAr": "Specialized Imported Products (Arabic)",
       "specialtiesEn": "Specialized Imported Products (English)",
-      "specialtiesHint": "e.g. Home appliances, cookware, cookware sets, kitchen tools",
+      "specialtiesHint": "e.g. Electronics, clothing, home essentials, accessories",
       "images": "Importer / Company Photos (1 or 2 images max)",
       "phone": "Phone Number",
       "whatsapp": "WhatsApp Number",
@@ -447,26 +448,26 @@
       "supportSub": "7 days a week"
     },
     "categoriesTitle": "Shop by category",
-    "categoriesSub": "Curated collections for your home",
+    "categoriesSub": "Diverse collections for every need",
     "featuredTitle": "Featured products",
-    "featuredSub": "Hand-picked for you",
+    "featuredSub": "Hand-picked from top brands",
     "newArrivalsTitle": "New arrivals",
-    "newArrivalsSub": "Just landed",
+    "newArrivalsSub": "Latest products & deals",
     "testimonialsTitle": "What our customers say",
-    "testimonialsSub": "Real reviews from real homes",
+    "testimonialsSub": "Real reviews from real customers",
     "viewAll": "View all",
     "viewAllProducts": "View all products",
     "shopAllCategories": "Shop all categories",
     "promoCta": "Shop now",
     "brandTitle": "Quality you can trust",
-    "brandBody": "At Mosaad Baba we pick every piece with care — genuine materials and a real warranty, because your home deserves the best.",
+    "brandBody": "At Mosaad Baba we hand-pick every product from trusted suppliers — guaranteed quality at competitive prices, so you find everything you need in one place.",
     "brandPoint1": "Returns & exchange warranty",
-    "brandPoint2": "Genuine materials",
-    "brandPoint3": "Fair pricing",
+    "brandPoint2": "Genuine & guaranteed products",
+    "brandPoint3": "Competitive pricing",
     "brandCta": "Shop the collection",
     "finalCtaKicker": "Ready when you are",
-    "finalCtaTitle": "Everything your home needs, in one place",
-    "finalCtaBody": "Browse our full collection of appliances and kitchenware — with fast delivery across Egypt and cash on delivery.",
+    "finalCtaTitle": "Everything you need, in one place",
+    "finalCtaBody": "Browse thousands of products from electronics and fashion to home essentials and more — with fast delivery across Egypt and cash on delivery.",
     "finalCtaButton": "Start shopping",
     "finalCtaSecondary": "Track an order"
   },
@@ -563,7 +564,7 @@
     "continue": "Continue shopping"
   },
   "footer": {
-    "desc": "Mosaad Baba — your store for home appliances & kitchenware. curated choices, everything for your home.",
+    "desc": "Mosaad Baba — your all-in-one online store. Hand-picked products with fast delivery across Egypt.",
     "collections": "Collections",
     "allCollections": "All Products",
     "categories": "Categories",
@@ -656,7 +657,7 @@
     "home": {
       "kicker": "Lend a hand",
       "title": "Donation Box for brides-to-be",
-      "body": "Many soon-to-be brides can't afford the basic home appliances they need to start their new life. A small contribution from you can make a real difference.",
+      "body": "Many soon-to-be brides can't afford the essentials they need to set up their new home and start their new life. A small contribution from you can make a real difference.",
       "button": "Learn more & donate"
     },
     "page": {
@@ -664,7 +665,7 @@
       "subtitle": "Help a bride-to-be furnish her new home",
       "storyTitle": "A small gift, a big difference",
       "storyBody1": "Every home needs its essentials — a stove, a fridge, a kettle, the small things that turn a house into a home. For many brides-to-be from families in need, even these basics are out of reach.",
-      "storyBody2": "Through the Mosaad Baba Donation Box, your contribution goes toward home appliances and kitchenware for brides who can't afford them. Every pound helps a family start their new life with dignity.",
+      "storyBody2": "Through the Mosaad Baba Donation Box, your contribution goes toward essential home products for brides who can't afford them. Every pound helps a family start their new life with dignity.",
       "howTitle": "How to donate",
       "howBody": "Send your contribution to any of the channels below, then reach out to us so we can direct it where it's needed most.",
       "walletsTitle": "E-wallets",
@@ -673,16 +674,16 @@
       "copied": "Copied ✓",
       "empty": "Donation channels will be available soon — please check back shortly.",
       "thanks": "Thank you for your generosity 💛",
-      "imageAlt": "Home appliances for brides in need"
+      "imageAlt": "Essential home products for brides in need"
     }
   },
   "about": {
     "kicker": "Our story",
     "title": "About Mosaad Baba",
-    "intro": "An Egyptian store for home appliances and kitchenware — every piece picked with care, so your home gets the best.",
-    "storyTitle": "From a small showroom to every home",
-    "storyBody1": "Mosaad Baba started as a small family showroom in Cairo with one simple idea: people deserve genuine home goods at a fair price, without complications. Over the years we grew from a neighborhood shop into a store trusted by homes all over Egypt.",
-    "storyBody2": "Today we bring that same care online. Every appliance and kitchen piece in our catalog is inspected and chosen by our own team — if we wouldn't put it in our home, we won't put it in yours.",
+    "intro": "A comprehensive Egyptian online store — thousands of hand-picked products from electronics and fashion to home essentials and more, so you find everything you need.",
+    "storyTitle": "From a small shop to a complete online store",
+    "storyBody1": "Mosaad Baba started as a small family showroom in Cairo with one simple idea: people deserve genuine products at a fair price, without complications. Over the years we grew and expanded from a neighborhood shop into a full-scale online store trusted by homes all over Egypt.",
+    "storyBody2": "Today we offer a complete online shopping experience. Every product in our store is inspected and chosen by our own team — from electronics to fashion to home essentials, we guarantee quality you won't find elsewhere.",
     "valuesTitle": "What we stand for",
     "values": [
       {
@@ -702,8 +703,8 @@
         "body": "We ship to every governorate in Egypt, with free shipping over 1500 EGP."
       }
     ],
-    "ctaTitle": "Ready to upgrade your home?",
-    "ctaBody": "Browse our curated collections or talk to our team — we're happy to help.",
+    "ctaTitle": "Ready to shop?",
+    "ctaBody": "Browse our diverse collections or talk to our team — we're happy to help.",
     "ctaShop": "Browse the shop",
     "ctaContact": "Talk to us"
   },
@@ -740,7 +741,7 @@
       },
       {
         "q": "Do products come with a warranty?",
-        "a": "Yes — appliances come with the manufacturer or importer warranty stated on the product page or the warranty card in the box."
+        "a": "Yes — products that include a warranty come with the manufacturer or importer warranty stated on the product page or the warranty card in the box."
       },
       {
         "q": "Do I need an account to order?",
