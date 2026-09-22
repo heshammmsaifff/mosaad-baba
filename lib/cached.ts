@@ -165,32 +165,38 @@ export const getNewArrivalsCached = unstable_cache(
   { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
 );
 
-const fetchProductBySlugUncached = unstable_cache(
-  async (slug: string): Promise<ProductDetail | null> => {
-    const supabase = createAnonClient();
-    const { data } = await supabase
-      .from("mb_products")
-      .select(
-        "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, category_id, mb_categories(slug, name_ar, name_en)",
-      )
-      .eq("slug", slug)
-      .eq("is_active", true)
-      .maybeSingle();
+const PRODUCT_DETAIL_COLS =
+  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, category_id, mb_categories(slug, name_ar, name_en)";
 
-    if (!data) return null;
-    const d = data as unknown as ProductDetail & {
-      mb_categories: { slug: string; name_ar: string; name_en: string } | null;
-    };
-    return {
-      ...d,
-      category_name_ar: d.mb_categories?.name_ar ?? null,
-      category_name_en: d.mb_categories?.name_en ?? null,
-      category_slug: d.mb_categories?.slug ?? null,
-    };
-  },
+async function queryProductBySlug(slug: string): Promise<ProductDetail | null> {
+  const supabase = createAnonClient();
+  const { data } = await supabase
+    .from("mb_products")
+    .select(PRODUCT_DETAIL_COLS)
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (!data) return null;
+  const d = data as unknown as ProductDetail & {
+    mb_categories: { slug: string; name_ar: string; name_en: string } | null;
+  };
+  return {
+    ...d,
+    category_name_ar: d.mb_categories?.name_ar ?? null,
+    category_name_en: d.mb_categories?.name_en ?? null,
+    category_slug: d.mb_categories?.slug ?? null,
+  };
+}
+
+const fetchProductBySlugUncached = unstable_cache(
+  queryProductBySlug,
   ["mb-product-by-slug"],
   { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
 );
+
+/** Direct hit, no cache entry written. Used for slugs outside the cached set. */
+const fetchProductBySlugFresh = cache(queryProductBySlug);
 
 /** Deduplicated within single request pass via React.cache + cached across requests via unstable_cache */
 export const getProductBySlugCached = cache((slug: string) => fetchProductBySlugUncached(slug));
@@ -220,6 +226,24 @@ export const getActiveProductSlugSet = cache(async (): Promise<Set<string>> => {
 /** True when `slug` belongs to an active product. */
 export async function isKnownProductSlug(slug: string): Promise<boolean> {
   return (await getActiveProductSlugSet()).has(slug);
+}
+
+/**
+ * Product lookup that keeps crawler traffic out of the cache without ever
+ * hiding a real product.
+ *
+ * - Slug in the cached set → normal cached lookup.
+ * - Slug not in the set → ONE uncached query. Nothing is written to the cache,
+ *   so a bot walking made-up URLs cannot grow it, but a product inserted
+ *   straight into the database (a bulk import that never called
+ *   `revalidateCatalogCache()`) is still served correctly instead of 404ing
+ *   until the slug set next refreshes.
+ */
+export async function getProductBySlugSafe(
+  slug: string,
+): Promise<ProductDetail | null> {
+  if (await isKnownProductSlug(slug)) return getProductBySlugCached(slug);
+  return fetchProductBySlugFresh(slug);
 }
 
 export const getRelatedProductsCached = unstable_cache(

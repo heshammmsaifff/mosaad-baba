@@ -48,10 +48,12 @@ const executeSearch = cache(async (q: string): Promise<SearchResults> => {
         .eq("is_active", true)
         .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
         .limit(3),
+      // mb_sub_categories has no is_active column — filtering on one made
+      // PostgREST reject this query, so sub-categories silently never appeared
+      // in search results.
       supabase
         .from("mb_sub_categories")
         .select("id, slug, name_ar, name_en")
-        .eq("is_active", true)
         .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
         .limit(3),
     ]);

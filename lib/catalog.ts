@@ -106,9 +106,21 @@ export async function getAllProducts(filter?: string | {
     query = query.is("seller_id", null);
   }
 
-  const { data } = await query;
-  if (!data) return [];
-  return (data as any[]).map((row) => ({
+  // PostgREST returns at most 1000 rows per request, so the dashboard list was
+  // silently dropping every product past the first 1000. Page through instead.
+  const PAGE = 1000;
+  type JoinedRow = ProductRow & {
+    mb_profiles?: { full_name: string | null } | null;
+  };
+  const rows: JoinedRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await query.range(from, from + PAGE - 1);
+    if (error || !data || data.length === 0) break;
+    rows.push(...(data as unknown as JoinedRow[]));
+    if (data.length < PAGE) break;
+  }
+
+  return rows.map((row) => ({
     ...row,
     seller_name: row.mb_profiles?.full_name ?? null,
     mb_profiles: undefined,
@@ -140,7 +152,7 @@ import {
   getHomeCategoriesCached,
   getActiveCategoriesCached,
   getAllSubCategoriesCached,
-  getProductBySlugCached,
+  getProductBySlugSafe,
   getRelatedProductsCached,
   getNewArrivalsCached,
   getFeaturedProductsCached,
@@ -306,7 +318,7 @@ export type ProductDetail = Product & {
 export async function getProductBySlug(
   slug: string,
 ): Promise<ProductDetail | null> {
-  return getProductBySlugCached(slug);
+  return getProductBySlugSafe(slug);
 }
 
 /** Other active products in the same category (cross-sell). */

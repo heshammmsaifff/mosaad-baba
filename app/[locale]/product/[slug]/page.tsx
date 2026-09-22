@@ -22,7 +22,6 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { hasEnvVars } from "@/lib/utils";
 import { toLocale, locales } from "@/i18n/config";
 import { createAnonClient } from "@/lib/supabase/anon";
-import { isKnownProductSlug } from "@/lib/cached";
 
 export const dynamicParams = true;
 /**
@@ -72,7 +71,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale: rawLocale, slug } = await params;
   if (!isValidSlug(slug)) return {};
-  if (!(await isKnownProductSlug(slug))) return {};
   const locale = toLocale(rawLocale);
   const product = await getProductBySlug(slug);
   if (!product) return {};
@@ -112,10 +110,6 @@ export default async function ProductPage({
 }) {
   const { locale: rawLocale, slug } = await params;
   if (!isValidSlug(slug)) notFound();
-  // Check the slug against the single cached slug set before the per-slug
-  // lookup: a crawler probing made-up product URLs would otherwise create a
-  // fresh cache entry for each one.
-  if (!(await isKnownProductSlug(slug))) notFound();
   const locale = toLocale(rawLocale);
   const dict = await getDictionary(locale);
   const product = await getProductBySlug(slug);
