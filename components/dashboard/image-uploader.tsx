@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef, useState, useEffect } from "react";
 import { Plus, Trash2, ChevronUp, ChevronDown, GripVertical, AlertCircle } from "lucide-react";
+import { compressImage } from "@/lib/compress-image";
 
 export type ImageEntry = {
   /** For existing (already uploaded) images: the remote URL */
@@ -52,17 +53,31 @@ export function ImageUploader({
   // Keep refs for the actual <input type="file"> elements so FormData picks them up
   const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
+  /** True while selected photos are being downscaled. */
+  const [compressing, setCompressing] = useState(false);
+
   // ─── helpers ───────────────────────────────────────────────────────────────
 
-  const addImages = (files: FileList | null) => {
+  const addImages = async (files: FileList | null) => {
     if (!files) return;
     const room = max - items.length;
     const toAdd = Array.from(files).slice(0, room);
-    const newEntries: ImageEntry[] = toAdd.map((f) => ({
-      file: f,
-      preview: URL.createObjectURL(f),
-    }));
-    setItems((prev) => [...prev, ...newEntries]);
+    if (toAdd.length === 0) return;
+
+    setCompressing(true);
+    try {
+      // Downscale before the files ever reach the form body — five untouched
+      // phone photos exceed the Server Action request limit and the upload is
+      // rejected before it starts.
+      const prepared = await Promise.all(toAdd.map((f) => compressImage(f)));
+      const newEntries: ImageEntry[] = prepared.map((f) => ({
+        file: f,
+        preview: URL.createObjectURL(f),
+      }));
+      setItems((prev) => [...prev, ...newEntries]);
+    } finally {
+      setCompressing(false);
+    }
   };
 
   const remove = (idx: number) => {
@@ -207,18 +222,23 @@ export function ImageUploader({
             aria-label={isAr ? "إضافة صورة" : "Add image"}
           >
             <Plus size={16} />
-            {isAr
-              ? `إضافة صورة (${items.length}/${max})`
-              : `Add image (${items.length}/${max})`}
+            {compressing
+              ? isAr
+                ? "جاري تجهيز الصور…"
+                : "Preparing images…"
+              : isAr
+                ? `إضافة صورة (${items.length}/${max})`
+                : `Add image (${items.length}/${max})`}
             <input
               type="file"
               accept="image/*"
               multiple
               className="sr-only"
               onChange={(e) => {
-                addImages(e.target.files);
+                const picked = e.target.files;
                 // reset so same file can be re-added after removal
                 e.target.value = "";
+                void addImages(picked);
               }}
             />
           </label>

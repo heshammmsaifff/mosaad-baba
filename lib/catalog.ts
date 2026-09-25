@@ -91,10 +91,17 @@ export async function getAllProducts(filter?: string | {
   storeOnly?: boolean;
 }): Promise<ProductRow[]> {
   const supabase = await createClient();
+  // home_sort is 0 for almost every product, and an ORDER BY with nothing to
+  // break the tie lets Postgres return equal rows in a DIFFERENT order each
+  // time. Combined with the old 1000-row cap that made an arbitrary, shifting
+  // set of products vanish from the dashboard — staff reported it as products
+  // "deleting themselves" overnight. created_at + id make the order total.
   let query = supabase
     .from("mb_products")
     .select(`${PRODUCT_ROW_COLS}, mb_profiles(full_name)`)
-    .order("home_sort", { ascending: true });
+    .order("home_sort", { ascending: true })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
 
   // Backward compat: plain string = seller id
   const sellerId = typeof filter === "string" ? filter : filter?.sellerId;

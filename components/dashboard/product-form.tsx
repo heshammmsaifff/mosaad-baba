@@ -11,6 +11,7 @@ import { ImageUploader } from "@/components/dashboard/image-uploader";
 import { VideoUploader } from "@/components/dashboard/video-uploader";
 import { VariantEditor } from "@/components/dashboard/variant-editor";
 import { SaveButton } from "@/components/dashboard/save-button";
+import { slugify, stripInvisible } from "@/lib/slug";
 
 export function ProductForm({
   locale,
@@ -47,7 +48,7 @@ export function ProductForm({
   // Controlled form state for immediate client-side validation and live feedback
   const [nameAr, setNameAr] = useState(product?.name_ar ?? "");
   const [nameEn, setNameEn] = useState(product?.name_en ?? "");
-  const [slug, setSlug] = useState(product?.slug ?? "");
+  const [slug, setSlug] = useState(slugify(product?.slug ?? ""));
   const [sku, setSku] = useState(product?.sku ?? "");
   const [price, setPrice] = useState(
     isSeller && product?.seller_price != null
@@ -136,10 +137,14 @@ export function ProductForm({
       errors.name_en = v.nameEnTooShort || (isAr ? "اسم المنتج بالإنجليزية يجب أن يكون حرفين على الأقل." : "English name must be at least 2 characters.");
     }
 
-    if (!slug.trim()) {
-      errors.slug = v.slugRequired || (isAr ? "يرجى إدخال معرّف الرابط (Slug)." : "Please enter the URL slug.");
-    } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug.trim())) {
-      errors.slug = v.slugInvalid || (isAr ? "معرّف الرابط يجب أن يحتوي على أحرف إنجليزية وأرقام وشرطات (-) فقط دون مسافات." : "Slug can only contain English letters, numbers, and hyphens (-) without spaces.");
+    // The server normalises the slug too; only genuinely unusable input (no
+    // Latin letter or digit at all) is an error here.
+    if (!slugify(slug)) {
+      errors.slug =
+        v.slugRequired ||
+        (isAr
+          ? "معرّف الرابط يجب أن يحتوي على حرف إنجليزي أو رقم واحد على الأقل."
+          : "The URL slug must contain at least one English letter or number.");
     }
 
     const priceNum = Number(price);
@@ -189,13 +194,7 @@ export function ProductForm({
 
   const handleSlugAutoGenerate = () => {
     if (!nameEn.trim()) return;
-    const generated = nameEn
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-");
-    setSlug(generated);
+    setSlug(slugify(nameEn));
     clearFieldError("slug");
   };
 
@@ -290,8 +289,14 @@ export function ProductForm({
               name="slug"
               value={slug}
               onChange={(e) => {
-                setSlug(e.target.value);
+                // Invisible characters come in with pasted text and used to make
+                // a perfectly normal-looking slug fail validation.
+                setSlug(stripInvisible(e.target.value));
                 clearFieldError("slug");
+              }}
+              onBlur={(e) => {
+                const cleaned = slugify(e.target.value);
+                if (cleaned && cleaned !== e.target.value) setSlug(cleaned);
               }}
               placeholder="e.g. granite-cookware-set-10pcs"
               className={getInputClass(!!fieldErrors.slug)}

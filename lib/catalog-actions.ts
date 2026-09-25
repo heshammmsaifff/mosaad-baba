@@ -10,6 +10,7 @@ import { paymentsActive, buildKashierPaymentUrl } from "@/lib/kashier";
 import { revalidateCatalogCache, revalidateHeadersCache } from "@/lib/cached";
 import { calcCommission } from "@/lib/commission";
 import { toLocale, locales, type Locale } from "@/i18n/config";
+import { slugify } from "@/lib/slug";
 import { getCatalogProductsPaginated, type CatalogFilters } from "@/lib/catalog";
 import { getProductRatings } from "@/lib/reviews";
 import type { ProductCardData } from "@/components/product-card";
@@ -67,7 +68,10 @@ export async function saveProduct(
     const id = str(formData, "id");
     const name_ar = str(formData, "name_ar");
     const name_en = str(formData, "name_en");
-    const slug = str(formData, "slug").toLowerCase();
+    // Normalise instead of rejecting: pasted titles carry invisible characters
+    // (zero-width spaces, bidi marks) that made a valid-looking slug unsaveable.
+    // Falls back to the English name when nothing usable is left.
+    const slug = slugify(str(formData, "slug")) || slugify(str(formData, "name_en"));
     const priceStr = str(formData, "price");
     const priceNum = Number(priceStr);
     const compareStr = str(formData, "compare_at_price");
@@ -94,11 +98,9 @@ export async function saveProduct(
     }
 
     if (!slug) {
-      fieldErrors.slug = isAr ? "يرجى إدخال معرّف الرابط (Slug)." : "Please enter the URL slug.";
-    } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) {
       fieldErrors.slug = isAr
-        ? "معرّف الرابط يجب أن يحتوي على أحرف إنجليزية وأرقام وشرطات (-) فقط دون مسافات."
-        : "Slug must contain only English letters, numbers, and hyphens (-) without spaces.";
+        ? "معرّف الرابط يجب أن يحتوي على حرف إنجليزي أو رقم واحد على الأقل."
+        : "The URL slug must contain at least one English letter or number.";
     }
 
     if (!priceStr || isNaN(priceNum) || priceNum <= 0) {
