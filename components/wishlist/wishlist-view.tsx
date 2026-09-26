@@ -53,6 +53,7 @@ export function WishlistView({
             aria-label={item.name}
           >
             <SafeImage
+              cldWidth={400}
               src={item.image}
               alt={item.name}
               fill

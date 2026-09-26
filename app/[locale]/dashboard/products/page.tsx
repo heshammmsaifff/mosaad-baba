@@ -1,11 +1,18 @@
 import { SafeImage } from "@/components/safe-image";
-import { getAllCategories, getAllProducts, getAllSubCategories } from "@/lib/catalog";
+import {
+  getAllCategories,
+  getAdminProductsPage,
+  getAllSubCategories,
+} from "@/lib/catalog";
 import { deleteProduct } from "@/lib/catalog-actions";
 import { getSessionUser } from "@/lib/auth";
 import { getApprovedSellersForFilter } from "@/lib/sellers";
 import { DeleteButton } from "@/components/dashboard/delete-button";
 import { ProductFormModal } from "@/components/dashboard/product-form-modal";
+import { ProductTaxonomyProvider } from "@/components/dashboard/product-taxonomy-context";
 import { ProductFilterBar } from "@/components/dashboard/product-filter-bar";
+import { ProductSearchBar } from "@/components/dashboard/product-search-bar";
+import { ProductsPagination } from "@/components/dashboard/products-pagination";
 import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale } from "@/i18n/config";
 
@@ -26,7 +33,8 @@ export default async function ProductsAdminPage({
 
   // Determine the product filter
   const ownerFilter = typeof sp.owner === "string" ? sp.owner : "all";
-  let productFilter: string | { sellerId?: string; storeOnly?: boolean } | undefined;
+  let productFilter:
+    string | { sellerId?: string; storeOnly?: boolean } | undefined;
 
   if (isSeller) {
     productFilter = user!.id;
@@ -38,109 +46,153 @@ export default async function ProductsAdminPage({
     productFilter = { sellerId: ownerFilter };
   }
 
-  const [products, categories, subcategories, sellers] = await Promise.all([
-    getAllProducts(productFilter),
+  const search = typeof sp.q === "string" ? sp.q : "";
+  const pageParam = Number(typeof sp.page === "string" ? sp.page : "1");
+  const page =
+    Number.isFinite(pageParam) && pageParam > 0 ? Math.floor(pageParam) : 1;
+
+  const [productPage, categories, subcategories, sellers] = await Promise.all([
+    getAdminProductsPage({ filter: productFilter, search, page }),
     getAllCategories(),
     getAllSubCategories(),
     isAdmin ? getApprovedSellersForFilter() : Promise.resolve([]),
   ]);
+  const { products, totalCount, totalPages } = productPage;
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-10">
-      <div className="mb-8 flex items-center justify-between gap-4">
-        <h1 className="font-arabic text-3xl font-bold text-brand-text">
-          {isSeller ? dict.dashboard.myProducts : dict.dashboard.manageProducts}
-        </h1>
-        <ProductFormModal
+    <ProductTaxonomyProvider
+      categories={categories}
+      subcategories={subcategories}
+    >
+      <div className="mx-auto max-w-5xl px-5 py-10">
+        <div className="mb-8 flex items-center justify-between gap-4">
+          <h1 className="font-arabic text-3xl font-bold text-brand-text">
+            {isSeller
+              ? dict.dashboard.myProducts
+              : dict.dashboard.manageProducts}
+          </h1>
+          <ProductFormModal
+            locale={locale}
+            dict={dict.dashboard}
+            canFeature={!isSeller && !isEmp}
+            isSeller={isSeller}
+          />
+        </div>
+
+        {/* ── Search ────────────────────────────────────────────── */}
+        <ProductSearchBar
           locale={locale}
-          dict={dict.dashboard}
-          categories={categories}
-          subcategories={subcategories}
-          canFeature={!isSeller && !isEmp}
-          isSeller={isSeller}
+          initialQuery={search}
+          resultCount={totalCount}
+        />
+
+        {/* ── Admin filter bar ──────────────────────────────────── */}
+        {isAdmin && (
+          <div className="mb-2 flex items-center justify-between">
+            <ProductFilterBar
+              locale={locale}
+              sellers={sellers}
+              currentOwner={ownerFilter}
+            />
+            <span className="text-sm text-brand-text/50">
+              {totalCount} {locale === "ar" ? "منتج" : "products"}
+            </span>
+          </div>
+        )}
+
+        {products.length === 0 ? (
+          <p className="py-8 text-brand-text/60">
+            {search
+              ? locale === "ar"
+                ? `لا توجد منتجات مطابقة لـ «${search}».`
+                : `No products match “${search}”.`
+              : dict.dashboard.noProducts}
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-brand-secondary/10 border-y border-brand-secondary/10">
+            {products.map((p) => (
+              <li key={p.id} className="flex items-center gap-4 py-3">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
+                  <SafeImage
+              cldWidth={160}
+                    src={p.images?.[0]?.url}
+                    alt=""
+                    fill
+                    sizes="56px"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium text-brand-text">
+                    {locale === "ar" ? p.name_ar : p.name_en}
+                  </p>
+                  {p.seller_id != null && p.seller_price != null ? (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+                      <span className="text-brand-text/60">
+                        {locale === "ar" ? "سعر التاجر" : "Seller"}:{" "}
+                        {Number(p.seller_price).toLocaleString()}{" "}
+                        {dict.product.currency}
+                      </span>
+                      <span className="text-brand-alert">
+                        {locale === "ar" ? "عمولة" : "Comm."}:{" "}
+                        {(
+                          Number(p.price) - Number(p.seller_price)
+                        ).toLocaleString()}{" "}
+                        {dict.product.currency}
+                      </span>
+                      <span className="font-semibold text-brand-primary">
+                        {locale === "ar" ? "السعر النهائي" : "Final"}:{" "}
+                        {Number(p.price).toLocaleString()}{" "}
+                        {dict.product.currency}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-brand-primary">
+                      {Number(p.price).toLocaleString()} {dict.product.currency}
+                    </p>
+                  )}
+                  {!isSeller && !isEmp && p.seller_id && (
+                    <p className="mt-0.5 font-mono text-[11px] text-brand-secondary">
+                      {dict.dashboard.sellerLabel}: {p.seller_name ?? "—"}
+                    </p>
+                  )}
+                </div>
+                {!p.is_active && (
+                  <span className="rounded-sharp bg-brand-text/10 px-2 py-0.5 text-xs text-brand-text/60">
+                    {dict.dashboard.fields.active}: {dict.dashboard.no}
+                  </span>
+                )}
+                {p.is_featured && (
+                  <span className="rounded-sharp bg-brand-alert/25 px-2 py-0.5 text-xs text-brand-secondary">
+                    ★
+                  </span>
+                )}
+                <ProductFormModal
+                  locale={locale}
+                  dict={dict.dashboard}
+                  product={p}
+                  canFeature={!isSeller}
+                  isSeller={isSeller}
+                />
+                <DeleteButton
+                  id={p.id}
+                  locale={locale}
+                  kind="product"
+                  action={deleteProduct}
+                  dict={dict.dashboard.deleteDialog}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <ProductsPagination
+          locale={locale}
+          page={page}
+          totalPages={totalPages}
+          totalCount={totalCount}
         />
       </div>
-
-      {/* ── Admin filter bar ──────────────────────────────────── */}
-      {isAdmin && (
-        <div className="mb-2 flex items-center justify-between">
-          <ProductFilterBar
-            locale={locale}
-            sellers={sellers}
-            currentOwner={ownerFilter}
-          />
-          <span className="text-sm text-brand-text/50">
-            {products.length} {locale === "ar" ? "منتج" : "products"}
-          </span>
-        </div>
-      )}
-
-      {products.length === 0 ? (
-        <p className="text-brand-text/60">{dict.dashboard.noProducts}</p>
-      ) : (
-        <ul className="flex flex-col divide-y divide-brand-secondary/10 border-y border-brand-secondary/10">
-          {products.map((p) => (
-            <li key={p.id} className="flex items-center gap-4 py-3">
-              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
-                <SafeImage src={p.images?.[0]?.url} alt="" fill sizes="56px" className="object-cover" />
-              </div>
-              <div className="flex-1">
-                <p className="font-medium text-brand-text">
-                  {locale === "ar" ? p.name_ar : p.name_en}
-                </p>
-                {p.seller_price != null ? (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
-                    <span className="text-brand-text/60">
-                      {locale === "ar" ? "سعر التاجر" : "Seller"}: {Number(p.seller_price).toLocaleString()} {dict.product.currency}
-                    </span>
-                    <span className="text-brand-alert">
-                      {locale === "ar" ? "عمولة" : "Comm."}: {(Number(p.price) - Number(p.seller_price)).toLocaleString()} {dict.product.currency}
-                    </span>
-                    <span className="font-semibold text-brand-primary">
-                      {locale === "ar" ? "السعر النهائي" : "Final"}: {Number(p.price).toLocaleString()} {dict.product.currency}
-                    </span>
-                  </div>
-                ) : (
-                  <p className="text-sm text-brand-primary">
-                    {Number(p.price).toLocaleString()} {dict.product.currency}
-                  </p>
-                )}
-                {!isSeller && !isEmp && p.seller_id && (
-                  <p className="mt-0.5 font-mono text-[11px] text-brand-secondary">
-                    {dict.dashboard.sellerLabel}: {p.seller_name ?? "—"}
-                  </p>
-                )}
-              </div>
-              {!p.is_active && (
-                <span className="rounded-sharp bg-brand-text/10 px-2 py-0.5 text-xs text-brand-text/60">
-                  {dict.dashboard.fields.active}: {dict.dashboard.no}
-                </span>
-              )}
-              {p.is_featured && (
-                <span className="rounded-sharp bg-brand-alert/25 px-2 py-0.5 text-xs text-brand-secondary">
-                  ★
-                </span>
-              )}
-              <ProductFormModal
-                locale={locale}
-                dict={dict.dashboard}
-                categories={categories}
-                subcategories={subcategories}
-                product={p}
-                canFeature={!isSeller}
-                isSeller={isSeller}
-              />
-              <DeleteButton
-                id={p.id}
-                locale={locale}
-                kind="product"
-                action={deleteProduct}
-                dict={dict.dashboard.deleteDialog}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    </ProductTaxonomyProvider>
   );
 }

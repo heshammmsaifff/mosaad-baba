@@ -108,6 +108,7 @@ export function PromoBannerCarousel({
                 }`}
               >
                 <SafeImage
+              cldWidth={1400}
                   src={header.image_url}
                   alt={title ?? "Mosaad Baba Promo"}
                   fill

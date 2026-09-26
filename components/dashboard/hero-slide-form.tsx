@@ -8,6 +8,7 @@ import type { HeroSlideRow } from "@/lib/catalog";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { Type } from "lucide-react";
 import { SaveButton } from "@/components/dashboard/save-button";
+import { compressFileInput } from "@/lib/compress-image";
 
 const field =
   "w-full rounded-sharp border border-brand-secondary/25 bg-white px-3 py-2 text-brand-text outline-none focus:border-brand-primary";
@@ -88,12 +89,11 @@ export function HeroSlideForm({
     }
   }, [state, dict.saved, onSaved]);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
-    }
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Downscale before submit — hero art was reaching Cloudinary at full camera
+    // resolution and then being served to every visitor untouched.
+    const file = await compressFileInput(e.target, 1920);
+    if (file) setPreviewUrl(URL.createObjectURL(file));
   };
 
   const previewTitle =
@@ -135,7 +135,7 @@ export function HeroSlideForm({
           name="image"
           type="file"
           accept="image/*"
-          onChange={handleImageChange}
+          onChange={(e) => void handleImageChange(e)}
           className="text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-sharp file:border-0 file:text-xs file:font-semibold file:bg-brand-primary file:text-white hover:file:bg-brand-secondary cursor-pointer"
         />
         <span className="text-xs text-brand-text/60">

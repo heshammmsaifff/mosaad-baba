@@ -33,7 +33,8 @@ export default async function CategoriesAdminPage({
           {categories.map((c) => (
             <li key={c.id} className="flex items-center gap-4 py-3">
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
-                <SafeImage src={c.image_url} alt="" fill sizes="56px" className="object-cover" />
+                <SafeImage
+              cldWidth={200} src={c.image_url} alt="" fill sizes="56px" className="object-cover" />
               </div>
               <div className="flex-1">
                 <p className="font-medium text-brand-text">

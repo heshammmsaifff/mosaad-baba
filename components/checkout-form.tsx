@@ -376,7 +376,8 @@ export function CheckoutForm({
           {items.map((item) => (
             <div key={item.id} className="flex gap-4 py-3 items-center">
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/10">
-                <SafeImage src={item.image} alt={item.name} fill sizes="56px" className="object-cover" />
+                <SafeImage
+              cldWidth={200} src={item.image} alt={item.name} fill sizes="56px" className="object-cover" />
               </div>
               <div className="flex-grow min-w-0">
                 <h4 className="font-semibold text-xs text-brand-text truncate">{item.name}</h4>

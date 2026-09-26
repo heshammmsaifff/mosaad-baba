@@ -7,6 +7,7 @@ import { saveCategory, type FormState } from "@/lib/catalog-actions";
 import type { CategoryRow } from "@/lib/catalog";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { SaveButton } from "@/components/dashboard/save-button";
+import { compressFileInput } from "@/lib/compress-image";
 
 const field =
   "w-full rounded-sharp border border-brand-secondary/25 bg-white px-3 py-2 text-brand-text outline-none focus:border-brand-primary";
@@ -84,7 +85,14 @@ export function CategoryForm({
             <Image src={category.image_url} alt="" fill sizes="96px" className="object-cover" />
           </div>
         )}
-        <input name="image" type="file" accept="image/*" className="text-sm" />
+        <input
+          name="image"
+          type="file"
+          accept="image/*"
+          // Category art only ever renders as a small circular icon.
+          onChange={(e) => void compressFileInput(e.target, 800)}
+          className="text-sm"
+        />
       </div>
 
       <div className="flex flex-wrap gap-6 text-sm">

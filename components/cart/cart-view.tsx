@@ -102,6 +102,7 @@ export function CartView({
           <li key={it.id} className="flex items-center gap-4 py-4">
             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
               <SafeImage
+              cldWidth={200}
                 src={it.image}
                 alt={it.name}
                 fill

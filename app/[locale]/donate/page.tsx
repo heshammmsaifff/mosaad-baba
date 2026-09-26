@@ -56,6 +56,7 @@ export default async function DonatePage({
         <section className="mt-12 grid gap-10 lg:grid-cols-2 lg:items-center">
           <div className="relative aspect-[4/3] overflow-hidden rounded-sharp border border-brand-secondary/15 bg-white">
             <SafeImage
+              cldWidth={800}
               src="/donation.jpg"
               alt={t.imageAlt}
               fill

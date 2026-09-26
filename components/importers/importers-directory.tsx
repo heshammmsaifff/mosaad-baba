@@ -330,6 +330,7 @@ function ImporterImageGallery({ images, alt }: { images: string[]; alt: string }
     return (
       <div className="relative aspect-video w-full overflow-hidden">
         <SafeImage
+              cldWidth={800}
           src={images[0]}
           alt={alt}
           fill
@@ -343,6 +344,7 @@ function ImporterImageGallery({ images, alt }: { images: string[]; alt: string }
   return (
     <div className="relative aspect-video w-full overflow-hidden">
       <SafeImage
+              cldWidth={800}
         src={images[index]}
         alt={alt}
         fill
@@ -434,6 +436,7 @@ function ImporterDetailsModal({
                   className="relative aspect-video w-full overflow-hidden rounded-sharp border border-brand-secondary/20 bg-brand-bg"
                 >
                   <SafeImage
+              cldWidth={800}
                     src={img}
                     alt={importer.name_ar}
                     fill

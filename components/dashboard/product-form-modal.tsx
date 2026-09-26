@@ -5,28 +5,28 @@ import { useRouter } from "next/navigation";
 import { Plus, Pencil } from "lucide-react";
 import { Modal } from "@/components/dashboard/modal";
 import { ProductForm } from "@/components/dashboard/product-form";
-import type { CategoryRow, ProductRow, SubCategoryRow } from "@/lib/catalog";
+import { useProductTaxonomy } from "@/components/dashboard/product-taxonomy-context";
+import type { ProductRow } from "@/lib/catalog";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 export function ProductFormModal({
   locale,
   dict,
-  categories,
-  subcategories,
   product,
   canFeature = true,
   isSeller = false,
 }: {
   locale: string;
   dict: Dictionary["dashboard"];
-  categories: CategoryRow[];
-  subcategories: SubCategoryRow[];
   product?: ProductRow;
   canFeature?: boolean;
   isSeller?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  // Read from context rather than props: these lists are identical for every
+  // row, and as props they were serialised once per row into the payload.
+  const { categories, subcategories } = useProductTaxonomy();
 
   return (
     <>

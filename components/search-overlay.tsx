@@ -241,6 +241,7 @@ export function SearchOverlay({
                             >
                               <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15 bg-white">
                                 <SafeImage
+              cldWidth={200}
                                   src={img?.url}
                                   alt={(isAr ? img?.alt_ar : img?.alt_en) ?? name}
                                   fill

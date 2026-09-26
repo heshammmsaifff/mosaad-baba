@@ -7,6 +7,7 @@ import { saveHeader, type FormState } from "@/lib/catalog-actions";
 import type { HeaderRow } from "@/lib/catalog";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { SaveButton } from "@/components/dashboard/save-button";
+import { compressFileInput } from "@/lib/compress-image";
 
 const field =
   "w-full rounded-sharp border border-brand-secondary/25 bg-white px-3 py-2 text-brand-text outline-none focus:border-brand-primary";
@@ -97,7 +98,13 @@ export function HeaderForm({
             <Image src={header.image_url} alt="" fill sizes="160px" className="object-cover" />
           </div>
         )}
-        <input name="image" type="file" accept="image/*" className="text-sm" />
+        <input
+          name="image"
+          type="file"
+          accept="image/*"
+          onChange={(e) => void compressFileInput(e.target, 1920)}
+          className="text-sm"
+        />
         <span className="text-xs text-brand-text/50">{h.imageHint}</span>
       </div>
 

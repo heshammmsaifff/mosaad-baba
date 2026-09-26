@@ -67,6 +67,7 @@ export default async function ManageHeroPage({
                 <div className="relative aspect-[1600/892] w-full sm:w-44 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15 bg-neutral-950 flex items-center justify-center">
                   {hasValidImage ? (
                     <SafeImage
+              cldWidth={400}
                       src={s.image_url}
                       alt={title}
                       fill

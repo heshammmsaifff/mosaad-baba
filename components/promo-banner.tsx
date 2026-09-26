@@ -40,6 +40,7 @@ export async function PromoBanner({
     <div className="relative mx-auto max-w-6xl overflow-hidden rounded-sharp border border-brand-secondary/15">
       <div className="relative aspect-[16/6] w-full sm:aspect-[16/5]">
         <SafeImage
+              cldWidth={1400}
           src={header.image_url}
           alt={title ?? "Mosaad Baba"}
           fill

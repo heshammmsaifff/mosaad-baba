@@ -82,6 +82,7 @@ export function ProductCard({
       }`}
     >
       <SafeImage
+              cldWidth={600}
         src={product.image}
         alt={product.alt}
         fill

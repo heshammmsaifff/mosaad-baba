@@ -80,6 +80,7 @@ export function RecentlyViewed({
           >
             <div className="relative aspect-square overflow-hidden">
               <SafeImage
+              cldWidth={400}
                 src={p.image}
                 alt={p.name}
                 fill

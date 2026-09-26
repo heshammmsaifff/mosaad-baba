@@ -254,6 +254,7 @@ export function Hero({
                   {/* SafeImage serves Cloudinary URLs straight from the CDN
                       instead of re-optimising the full-bleed hero on Vercel. */}
                   <SafeImage
+              cldWidth={1600}
                     src={slide.imageUrl}
                     alt={slide.title}
                     fill

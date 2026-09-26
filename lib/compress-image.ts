@@ -43,7 +43,7 @@ function loadBitmap(file: File): Promise<HTMLImageElement> {
  * is not a raster image, or anything goes wrong — never throws, because a
  * failed optimisation must not block the upload.
  */
-export async function compressImage(file: File): Promise<File> {
+export async function compressImage(file: File, maxEdge = MAX_EDGE): Promise<File> {
   try {
     if (typeof document === "undefined") return file;
     if (!file.type.startsWith("image/")) return file;
@@ -55,7 +55,7 @@ export async function compressImage(file: File): Promise<File> {
     const { naturalWidth: w, naturalHeight: h } = img;
     if (!w || !h) return file;
 
-    const scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+    const scale = Math.min(1, maxEdge / Math.max(w, h));
     const targetW = Math.max(1, Math.round(w * scale));
     const targetH = Math.max(1, Math.round(h * scale));
 
@@ -80,6 +80,38 @@ export async function compressImage(file: File): Promise<File> {
       lastModified: Date.now(),
     });
   } catch {
+    return file;
+  }
+}
+
+/**
+ * Compresses the file chosen in a single-file `<input type="file">` and writes
+ * it back onto the input, so the form submits the smaller version.
+ *
+ * The hero, category and banner forms post their file input directly rather
+ * than going through ImageUploader, which is why their uploads were landing in
+ * Cloudinary at full camera resolution (~2.5MB each).
+ *
+ * Returns the compressed File (handy for building a preview), or null when
+ * nothing is selected.
+ */
+export async function compressFileInput(
+  input: HTMLInputElement,
+  maxEdge?: number,
+): Promise<File | null> {
+  const file = input.files?.[0];
+  if (!file) return null;
+
+  const compressed = await compressImage(file, maxEdge);
+  if (compressed === file) return file;
+
+  try {
+    const dt = new DataTransfer();
+    dt.items.add(compressed);
+    input.files = dt.files;
+    return compressed;
+  } catch {
+    // DataTransfer unavailable — submit the original rather than failing.
     return file;
   }
 }

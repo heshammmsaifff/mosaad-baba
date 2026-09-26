@@ -52,6 +52,7 @@ export function ProductGallery({
           onMouseMove={onMove}
         >
           <SafeImage
+            cldWidth={1200}
             src={images[typeof active === "number" ? active : 0]?.url}
             alt={images[typeof active === "number" ? active : 0]?.alt ?? alt}
             fill
@@ -81,7 +82,14 @@ export function ProductGallery({
                   : "border-brand-secondary/15 hover:border-brand-secondary/40"
               }`}
             >
-              <SafeImage src={im.url} alt="" fill sizes="64px" className="object-cover" />
+              <SafeImage
+                cldWidth={200}
+                src={im.url}
+                alt=""
+                fill
+                sizes="64px"
+                className="object-cover"
+              />
             </button>
           ))}
 

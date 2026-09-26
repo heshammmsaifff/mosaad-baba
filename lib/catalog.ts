@@ -81,59 +81,98 @@ export async function getAllCategories(): Promise<CategoryRow[]> {
   return (data as CategoryRow[]) ?? [];
 }
 
-/**
- * Dashboard products. Admin (no arg): every product with the owning seller's
- * name. Seller (own id): only their rows, including inactive ones.
- * Filter options: sellerId (specific seller), storeOnly (null seller_id).
- */
-export async function getAllProducts(filter?: string | {
+export type AdminProductFilter = {
+  /** Specific seller's products. */
   sellerId?: string;
+  /** Only store-owned products (seller_id IS NULL). */
   storeOnly?: boolean;
-}): Promise<ProductRow[]> {
+};
+
+export type AdminProductPage = {
+  products: ProductRow[];
+  totalCount: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
+export const ADMIN_PRODUCTS_PER_PAGE = 24;
+
+/**
+ * One page of dashboard products, with optional text search.
+ *
+ * The dashboard used to load the entire catalogue — every row, with its
+ * descriptions, variants and images, plus the category lists, serialised into
+ * the payload once per row for the edit modal. At ~1,000 products that is a
+ * multi-megabyte response and several seconds of silent waiting. Paging keeps
+ * it to one screenful.
+ */
+export async function getAdminProductsPage({
+  filter,
+  search,
+  page = 1,
+  limit = ADMIN_PRODUCTS_PER_PAGE,
+}: {
+  filter?: string | AdminProductFilter;
+  search?: string;
+  page?: number;
+  limit?: number;
+} = {}): Promise<AdminProductPage> {
   const supabase = await createClient();
-  // home_sort is 0 for almost every product, and an ORDER BY with nothing to
-  // break the tie lets Postgres return equal rows in a DIFFERENT order each
-  // time. Combined with the old 1000-row cap that made an arbitrary, shifting
-  // set of products vanish from the dashboard — staff reported it as products
-  // "deleting themselves" overnight. created_at + id make the order total.
+  const safePage = Math.max(1, Math.floor(page) || 1);
+  const safeLimit = Math.max(1, Math.min(Math.floor(limit) || ADMIN_PRODUCTS_PER_PAGE, 100));
+  const from = (safePage - 1) * safeLimit;
+
   let query = supabase
     .from("mb_products")
-    .select(`${PRODUCT_ROW_COLS}, mb_profiles(full_name)`)
-    .order("home_sort", { ascending: true })
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false });
+    .select(`${PRODUCT_ROW_COLS}, mb_profiles(full_name)`, { count: "exact" });
 
-  // Backward compat: plain string = seller id
   const sellerId = typeof filter === "string" ? filter : filter?.sellerId;
   const storeOnly = typeof filter === "object" ? filter?.storeOnly : false;
-
   if (sellerId) {
     query = query.eq("seller_id", sellerId);
   } else if (storeOnly) {
     query = query.is("seller_id", null);
   }
 
-  // PostgREST returns at most 1000 rows per request, so the dashboard list was
-  // silently dropping every product past the first 1000. Page through instead.
-  const PAGE = 1000;
-  type JoinedRow = ProductRow & {
-    mb_profiles?: { full_name: string | null } | null;
-  };
-  const rows: JoinedRow[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await query.range(from, from + PAGE - 1);
-    if (error || !data || data.length === 0) break;
-    rows.push(...(data as unknown as JoinedRow[]));
-    if (data.length < PAGE) break;
+  // PostgREST treats commas and parentheses as or() syntax — strip them.
+  const term = (search ?? "").trim().replace(/[,()%*]/g, "");
+  if (term.length >= 2) {
+    const like = `%${term}%`;
+    query = query.or(
+      `name_ar.ilike.${like},name_en.ilike.${like},slug.ilike.${like},sku.ilike.${like}`,
+    );
   }
 
-  return rows.map((row) => ({
+  // home_sort is 0 for nearly every product; created_at + id make the
+  // ordering total so paging cannot show or skip the same row twice.
+  query = query
+    .order("home_sort", { ascending: true })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, from + safeLimit - 1);
+
+  const { data, count, error } = await query;
+  if (error) {
+    return { products: [], totalCount: 0, page: safePage, limit: safeLimit, totalPages: 0 };
+  }
+
+  type JoinedRow = ProductRow & { mb_profiles?: { full_name: string | null } | null };
+  const products = ((data ?? []) as unknown as JoinedRow[]).map((row) => ({
     ...row,
     seller_name: row.mb_profiles?.full_name ?? null,
     mb_profiles: undefined,
   })) as ProductRow[];
-}
 
+  const totalCount = count ?? products.length;
+  return {
+    products,
+    totalCount,
+    page: safePage,
+    limit: safeLimit,
+    totalPages: Math.max(1, Math.ceil(totalCount / safeLimit)),
+  };
+}
 
 export async function getProductById(id: string): Promise<ProductRow | null> {
   const supabase = await createClient();

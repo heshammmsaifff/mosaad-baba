@@ -40,7 +40,8 @@ export default async function ManageHeaderPage({
                 className="flex items-center gap-4 rounded-sharp border border-brand-secondary/15 bg-white p-3"
               >
                 <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
-                  <SafeImage src={h.image_url} alt="" fill sizes="112px" className="object-cover" />
+                  <SafeImage
+              cldWidth={400} src={h.image_url} alt="" fill sizes="112px" className="object-cover" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-brand-text">{title}</p>
