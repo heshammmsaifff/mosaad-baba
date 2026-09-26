@@ -12,6 +12,7 @@ import { VideoUploader } from "@/components/dashboard/video-uploader";
 import { VariantEditor } from "@/components/dashboard/variant-editor";
 import { SaveButton } from "@/components/dashboard/save-button";
 import { slugify, stripInvisible } from "@/lib/slug";
+import { MAX_BEST_SELLERS, MAX_FEATURED_PRODUCTS } from "@/lib/featured";
 
 export function ProductForm({
   locale,
@@ -21,6 +22,8 @@ export function ProductForm({
   product,
   canFeature = true,
   isSeller = false,
+  featuredCount = 0,
+  bestSellerCount = 0,
   onCancel,
   onSaved,
 }: {
@@ -31,6 +34,10 @@ export function ProductForm({
   product?: ProductRow & { sub_category_id?: string | null; sku?: string | null };
   canFeature?: boolean;
   isSeller?: boolean;
+  /** Products already flagged as featured, used to enforce the home-page cap. */
+  featuredCount?: number;
+  /** Products already carrying the "best seller" badge. */
+  bestSellerCount?: number;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -49,6 +56,22 @@ export function ProductForm({
   const [nameAr, setNameAr] = useState(product?.name_ar ?? "");
   const [nameEn, setNameEn] = useState(product?.name_en ?? "");
   const [slug, setSlug] = useState(slugify(product?.slug ?? ""));
+
+  // Featured cap: how many OTHER products hold a slot, so editing an already
+  // featured product never looks like it is over the limit.
+  const [featured, setFeatured] = useState(product?.is_featured ?? false);
+  const otherFeatured = Math.max(
+    0,
+    featuredCount - (product?.is_featured ? 1 : 0),
+  );
+  const featuredFull = !featured && otherFeatured >= MAX_FEATURED_PRODUCTS;
+
+  const [bestSeller, setBestSeller] = useState(product?.is_best_seller ?? false);
+  const otherBestSellers = Math.max(
+    0,
+    bestSellerCount - (product?.is_best_seller ? 1 : 0),
+  );
+  const bestSellerFull = !bestSeller && otherBestSellers >= MAX_BEST_SELLERS;
   const [sku, setSku] = useState(product?.sku ?? "");
   const [price, setPrice] = useState(
     isSeller && product?.seller_price != null
@@ -542,15 +565,69 @@ export function ProductForm({
           {f.active}
         </label>
         {canFeature && (
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              name="is_featured"
-              defaultChecked={product?.is_featured ?? false}
-              className="h-4 w-4 rounded border-brand-secondary/30 text-brand-primary focus:ring-brand-primary"
-            />
-            {f.featured}
-          </label>
+          <div className="flex flex-col gap-1">
+            <label
+              className={`flex items-center gap-2 select-none ${
+                featuredFull ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+              }`}
+            >
+              <input
+                type="checkbox"
+                name="is_featured"
+                checked={featured}
+                disabled={featuredFull}
+                onChange={(e) => setFeatured(e.target.checked)}
+                className="h-4 w-4 rounded border-brand-secondary/30 text-brand-primary focus:ring-brand-primary disabled:cursor-not-allowed"
+              />
+              {f.featured}
+            </label>
+            <span
+              className={`text-xs ${
+                featuredFull ? "font-medium text-brand-primary" : "text-brand-text/55"
+              }`}
+            >
+              {featuredFull
+                ? isAr
+                  ? `وصلت للحد الأقصى (${MAX_FEATURED_PRODUCTS}). أزل التمييز عن منتج آخر أولاً.`
+                  : `Limit reached (${MAX_FEATURED_PRODUCTS}). Un-feature another product first.`
+                : isAr
+                  ? `${otherFeatured} من ${MAX_FEATURED_PRODUCTS} مميزة — متبقي ${MAX_FEATURED_PRODUCTS - otherFeatured}`
+                  : `${otherFeatured} of ${MAX_FEATURED_PRODUCTS} featured — ${MAX_FEATURED_PRODUCTS - otherFeatured} left`}
+            </span>
+          </div>
+        )}
+
+        {canFeature && (
+          <div className="flex flex-col gap-1">
+            <label
+              className={`flex items-center gap-2 select-none ${
+                bestSellerFull ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+              }`}
+            >
+              <input
+                type="checkbox"
+                name="is_best_seller"
+                checked={bestSeller}
+                disabled={bestSellerFull}
+                onChange={(e) => setBestSeller(e.target.checked)}
+                className="h-4 w-4 rounded border-brand-secondary/30 text-brand-primary focus:ring-brand-primary disabled:cursor-not-allowed"
+              />
+              {isAr ? "الأكثر مبيعاً" : "Best seller"}
+            </label>
+            <span
+              className={`text-xs ${
+                bestSellerFull ? "font-medium text-brand-primary" : "text-brand-text/55"
+              }`}
+            >
+              {bestSellerFull
+                ? isAr
+                  ? `وصلت للحد الأقصى (${MAX_BEST_SELLERS}). أزل التحديد عن منتج آخر أولاً.`
+                  : `Limit reached (${MAX_BEST_SELLERS}). Un-select another product first.`
+                : isAr
+                  ? `${otherBestSellers} من ${MAX_BEST_SELLERS} — متبقي ${MAX_BEST_SELLERS - otherBestSellers}`
+                  : `${otherBestSellers} of ${MAX_BEST_SELLERS} — ${MAX_BEST_SELLERS - otherBestSellers} left`}
+            </span>
+          </div>
         )}
       </div>
 

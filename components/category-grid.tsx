@@ -5,7 +5,10 @@ import { SafeImage } from "@/components/safe-image";
 import { SectionHeading } from "@/components/section-heading";
 import type { Locale } from "@/i18n/config";
 
-/** 3 rows × 5 per row. Anything beyond that lives on the shop page. */
+/**
+ * Cap on what the home page shows; the rest live on the shop page.
+ * 3 rows of 5 from the sm breakpoint up (phones lay the same items out 4 across).
+ */
 const COLUMNS = 5;
 const ROWS = 3;
 const MAX_CATEGORIES = COLUMNS * ROWS;
@@ -33,8 +36,11 @@ export async function CategoryGrid({
   const productCountSuffix = isAr ? "منتج" : "products";
 
   // Circular icon; the category's own image is used rather than a generic glyph.
+  // 4 across on phones (5 left the icons too small), 5 from the sm breakpoint up.
+  // On phones the icon is fluid and capped at 72px, so it still fits its cell on
+  // a 320px screen instead of spilling over; aspect-square keeps it circular.
   const icon =
-    "relative h-14 w-14 sm:h-16 sm:w-16 md:h-20 md:w-20 shrink-0 overflow-hidden rounded-full border border-brand-secondary/15 bg-white shadow-sm";
+    "relative aspect-square w-full max-w-[72px] sm:w-24 sm:max-w-none md:w-28 shrink-0 overflow-hidden rounded-full border border-brand-secondary/15 bg-white shadow-sm";
   // Cells are ~61px wide at 375px, so long names need a third line on phones.
   const label =
     "mt-2 line-clamp-3 sm:line-clamp-2 text-center font-arabic text-[11px] sm:text-xs md:text-sm font-semibold leading-tight";
@@ -43,7 +49,7 @@ export async function CategoryGrid({
     <section className="mx-auto w-full max-w-6xl px-5 py-12 md:py-16">
       <SectionHeading title={title} sub={sub} />
 
-      <ul className="mt-6 grid grid-cols-5 gap-x-2 gap-y-5 sm:gap-x-4 sm:gap-y-7">
+      <ul className="mt-6 grid grid-cols-4 gap-x-2 gap-y-5 sm:grid-cols-5 sm:gap-x-4 sm:gap-y-8">
         {categories.map((category) => {
           const name = isAr ? category.name_ar : category.name_en;
           const productCount = counts.byCategory[category.id] ?? 0;

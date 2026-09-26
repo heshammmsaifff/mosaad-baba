@@ -13,21 +13,29 @@ import type { CategoryRow, SubCategoryRow } from "@/lib/catalog";
 type Taxonomy = {
   categories: CategoryRow[];
   subcategories: SubCategoryRow[];
+  /** How many products are currently flagged as featured, across the whole catalogue. */
+  featuredCount: number;
+  /** How many products currently carry the "best seller" badge. */
+  bestSellerCount: number;
 };
 
 const ProductTaxonomyContext = createContext<Taxonomy>({
   categories: [],
   subcategories: [],
+  featuredCount: 0,
+  bestSellerCount: 0,
 });
 
 export function ProductTaxonomyProvider({
   categories,
   subcategories,
+  featuredCount,
+  bestSellerCount,
   children,
 }: Taxonomy & { children: React.ReactNode }) {
   // The object identity only changes when the server sends new lists.
   return (
-    <ProductTaxonomyContext.Provider value={{ categories, subcategories }}>
+    <ProductTaxonomyContext.Provider value={{ categories, subcategories, featuredCount, bestSellerCount }}>
       {children}
     </ProductTaxonomyContext.Provider>
   );

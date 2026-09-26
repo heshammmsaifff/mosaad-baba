@@ -28,6 +28,8 @@ export type Product = {
   images: ProductImage[];
   video_url?: string | null;
   variants?: ProductVariantGroup[] | null;
+  /** Staff-curated badge, not a sales calculation. */
+  is_best_seller?: boolean;
 };
 
 export type CategoryRow = {
@@ -60,6 +62,7 @@ export type ProductRow = {
   variants: ProductVariantGroup[] | null;
   is_active: boolean;
   is_featured: boolean;
+  is_best_seller: boolean;
   home_sort: number;
   seller_id: string | null;
   seller_price: number | null;
@@ -68,7 +71,7 @@ export type ProductRow = {
 };
 
 const PRODUCT_ROW_COLS =
-  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, video_url, variants, is_active, is_featured, home_sort, seller_id, seller_price";
+  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, video_url, variants, is_active, is_featured, is_best_seller, home_sort, seller_id, seller_price";
 
 
 /** All categories (staff view; includes inactive). RLS allows staff only. */
@@ -174,6 +177,25 @@ export async function getAdminProductsPage({
   };
 }
 
+/** How many products hold each of the two home-page shelf slots. */
+export async function countCuratedProducts(): Promise<{
+  featured: number;
+  bestSellers: number;
+}> {
+  const supabase = await createClient();
+  const [featured, best] = await Promise.all([
+    supabase
+      .from("mb_products")
+      .select("id", { count: "exact", head: true })
+      .eq("is_featured", true),
+    supabase
+      .from("mb_products")
+      .select("id", { count: "exact", head: true })
+      .eq("is_best_seller", true),
+  ]);
+  return { featured: featured.count ?? 0, bestSellers: best.count ?? 0 };
+}
+
 export async function getProductById(id: string): Promise<ProductRow | null> {
   const supabase = await createClient();
   const { data } = await supabase
@@ -250,7 +272,7 @@ export async function getCatalogProductsPaginated(
   let query = supabase
     .from("mb_products")
     .select(
-      "id, slug, name_ar, name_en, price, compare_at_price, currency, images",
+      "id, slug, name_ar, name_en, price, compare_at_price, currency, images, is_best_seller",
       { count: "exact" },
     )
     .eq("is_active", true);

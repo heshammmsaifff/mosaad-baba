@@ -469,7 +469,9 @@
     "finalCtaTitle": "Everything you need, in one place",
     "finalCtaBody": "Browse thousands of products from electronics and fashion to home essentials and more — with fast delivery across Egypt and cash on delivery.",
     "finalCtaButton": "Start shopping",
-    "finalCtaSecondary": "Track an order"
+    "finalCtaSecondary": "Track an order",
+    "bestSellersTitle": "Best Sellers",
+    "bestSellersSub": "The products our customers love most"
   },
   "product": {
     "addToCart": "Add to cart",
@@ -487,7 +489,8 @@
     "shippingText": "Fast shipping to all governorates, with flexible returns/exchange within 14 days of delivery.",
     "related": "You may also like",
     "recentlyViewed": "Recently viewed",
-    "viewProduct": "View product"
+    "viewProduct": "View product",
+    "bestSeller": "Best Seller"
   },
   "wishlist": {
     "title": "My wishlist",

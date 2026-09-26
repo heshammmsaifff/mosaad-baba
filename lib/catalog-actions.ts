@@ -11,6 +11,7 @@ import { revalidateCatalogCache, revalidateHeadersCache } from "@/lib/cached";
 import { calcCommission } from "@/lib/commission";
 import { toLocale, locales, type Locale } from "@/i18n/config";
 import { slugify } from "@/lib/slug";
+import { MAX_BEST_SELLERS, MAX_FEATURED_PRODUCTS } from "@/lib/featured";
 import { getCatalogProductsPaginated, type CatalogFilters } from "@/lib/catalog";
 import { getProductRatings } from "@/lib/reviews";
 import type { ProductCardData } from "@/components/product-card";
@@ -217,15 +218,75 @@ export async function saveProduct(
       category_id,
       sub_category_id,
       is_active: bool(formData, "is_active"),
-      is_featured: isSeller || isEmp ? false : bool(formData, "is_featured"),
+      // Staff (admin + employee) curate the home-page shelves; sellers never can.
+      is_featured: isSeller ? false : bool(formData, "is_featured"),
+      is_best_seller: isSeller ? false : bool(formData, "is_best_seller"),
       images: images.slice(0, 5),
       video_url: videoUrl,
       variants,
     };
 
+    // Cap each curated shelf. Only checked when a flag is actually being turned
+    // ON, so re-saving an already-flagged product never trips the limit and
+    // clearing a flag always works even while the shelf is full.
+    const shelves = [
+      {
+        column: "is_featured" as const,
+        max: MAX_FEATURED_PRODUCTS,
+        labelAr: "المنتجات المميزة",
+        labelEn: "featured products",
+      },
+      {
+        column: "is_best_seller" as const,
+        max: MAX_BEST_SELLERS,
+        labelAr: "الأكثر مبيعاً",
+        labelEn: "best sellers",
+      },
+    ];
+
+    for (const shelf of shelves) {
+      if (payload[shelf.column] !== true) continue;
+
+      let alreadyOn = false;
+      if (id) {
+        const { data: current } = await supabase
+          .from("mb_products")
+          .select(shelf.column)
+          .eq("id", id)
+          .maybeSingle();
+        alreadyOn =
+          (current as Record<string, boolean> | null)?.[shelf.column] === true;
+      }
+      if (alreadyOn) continue;
+
+      let countQuery = supabase
+        .from("mb_products")
+        .select("id", { count: "exact", head: true })
+        .eq(shelf.column, true);
+      if (id) countQuery = countQuery.neq("id", id);
+      const { count } = await countQuery;
+
+      if ((count ?? 0) >= shelf.max) {
+        return {
+          ok: false,
+          error: isAr
+            ? `لا يمكن تحديد أكثر من ${shelf.max} في «${shelf.labelAr}». أزل التحديد عن منتج آخر أولاً.`
+            : `You can select at most ${shelf.max} ${shelf.labelEn}. Un-select another product first.`,
+          fieldErrors: {
+            [shelf.column]: isAr
+              ? `وصلت للحد الأقصى (${shelf.max}).`
+              : `Limit reached (${shelf.max}).`,
+          },
+        };
+      }
+    }
+
     if (isSeller && !id) payload.seller_id = user.id;
-    if (isSeller && id) delete payload.is_featured;
-    if (isEmp && id) delete payload.is_featured;
+    // A seller editing their own product must not be able to flip either flag.
+    if (isSeller && id) {
+      delete payload.is_featured;
+      delete payload.is_best_seller;
+    }
 
     // Renaming a slug leaves the old URL cached, so remember it and flush both.
     let previousSlug: string | null = null;

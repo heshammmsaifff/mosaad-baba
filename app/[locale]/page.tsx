@@ -3,6 +3,7 @@ import { AuthButton } from "@/components/auth-button";
 import { Hero } from "@/components/hero";
 import { TrustBar } from "@/components/trust-bar";
 import { CategoryGrid } from "@/components/category-grid";
+import { BestSellers } from "@/components/best-sellers";
 import { FeaturedProducts } from "@/components/featured-products";
 import { NewArrivals } from "@/components/new-arrivals";
 import { Testimonials } from "@/components/testimonials";
@@ -74,6 +75,16 @@ export default async function Home({
             title={dict.home.categoriesTitle}
             sub={dict.home.categoriesSub}
             viewAllLabel={dict.home.shopAllCategories}
+          />
+        </Suspense>
+
+        {/* Best sellers sit between the category shelf and the featured shelf. */}
+        <Suspense fallback={<HomeSectionSkeleton count={5} />}>
+          <BestSellers
+            locale={locale}
+            title={dict.home.bestSellersTitle}
+            sub={dict.home.bestSellersSub}
+            productDict={dict.product}
           />
         </Suspense>
 

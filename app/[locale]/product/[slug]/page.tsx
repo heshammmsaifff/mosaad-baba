@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Flame } from "lucide-react";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
 import { localeAlternates, SITE_URL } from "@/lib/seo";
 import { ProductGallery } from "@/components/product/product-gallery";
@@ -232,6 +233,13 @@ export default async function ProductPage({
                 {categoryName}
               </span>
             )}
+            {product.is_best_seller && (
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-sharp bg-brand-alert px-3 py-1 text-xs font-bold text-brand-text shadow-sm">
+                <Flame size={13} className="shrink-0" />
+                {dict.product.bestSeller}
+              </span>
+            )}
+
             <h1 className="font-arabic text-3xl font-bold text-brand-text sm:text-4xl">
               {name}
             </h1>
@@ -326,6 +334,7 @@ export default async function ProductPage({
                       image: img?.url,
                       alt: (isAr ? img?.alt_ar : img?.alt_en) ?? rname,
                       href: `/${locale}/product/${r.slug}`,
+                      bestSeller: r.is_best_seller ?? false,
                     }}
                   />
                 );

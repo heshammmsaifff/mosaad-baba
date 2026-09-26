@@ -60,6 +60,7 @@ export async function ShopResults({
       alt: (locale === "ar" ? img?.alt_ar : img?.alt_en) ?? name,
       href: `/${locale}/product/${p.slug}`,
       rating: ratings[p.id],
+      bestSeller: p.is_best_seller ?? false,
     };
   });
 

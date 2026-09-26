@@ -26,7 +26,8 @@ export function ProductFormModal({
   const router = useRouter();
   // Read from context rather than props: these lists are identical for every
   // row, and as props they were serialised once per row into the payload.
-  const { categories, subcategories } = useProductTaxonomy();
+  const { categories, subcategories, featuredCount, bestSellerCount } =
+    useProductTaxonomy();
 
   return (
     <>
@@ -60,6 +61,8 @@ export function ProductFormModal({
           dict={dict}
           categories={categories}
           subcategories={subcategories}
+          featuredCount={featuredCount}
+          bestSellerCount={bestSellerCount}
           product={product}
           canFeature={canFeature}
           isSeller={isSeller}

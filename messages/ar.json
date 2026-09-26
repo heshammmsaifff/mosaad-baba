@@ -463,7 +463,9 @@
     "finalCtaTitle": "كل اللي محتاجه في مكان واحد",
     "finalCtaBody": "اتصفّح آلاف المنتجات من إلكترونيات وأزياء ومستلزمات منزلية وأكتر — بتوصيل سريع لكل مصر ودفع عند الاستلام.",
     "finalCtaButton": "ابدأ التسوّق",
-    "finalCtaSecondary": "تتبّع طلب"
+    "finalCtaSecondary": "تتبّع طلب",
+    "bestSellersTitle": "الأكثر مبيعاً",
+    "bestSellersSub": "المنتجات اللي العملاء بيحبوها أكتر حاجة"
   },
   "product": {
     "addToCart": "أضف للسلة",
@@ -481,7 +483,8 @@
     "shippingText": "شحن سريع لكل المحافظات، واسترجاع/استبدال مرن خلال ١٤ يوم من الاستلام.",
     "related": "قد يعجبك أيضًا",
     "recentlyViewed": "شاهدتها مؤخرًا",
-    "viewProduct": "عرض المنتج"
+    "viewProduct": "عرض المنتج",
+    "bestSeller": "الأكثر مبيعاً"
   },
   "wishlist": {
     "title": "المفضلة",

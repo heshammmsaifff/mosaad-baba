@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Swal from "sweetalert2";
+import { Flame } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { SafeImage } from "@/components/safe-image";
 import { StarRating } from "@/components/star-rating";
@@ -13,6 +14,7 @@ export type ProductCardDict = {
   added: string;
   currency: string;
   off: string;
+  bestSeller: string;
 };
 
 export type ProductCardData = {
@@ -25,6 +27,8 @@ export type ProductCardData = {
   alt: string;
   href?: string;
   rating?: { avg: number; count: number };
+  /** Staff-curated "best seller" badge. */
+  bestSeller?: boolean;
 };
 
 export function ProductCard({
@@ -89,10 +93,21 @@ export function ProductCard({
         sizes={isList ? "144px" : "(max-width: 768px) 50vw, 25vw"}
         className="object-cover transition-transform duration-500 group-hover:scale-105"
       />
-      {discount && (
-        <span className="absolute start-0 top-0 bg-brand-primary px-2 py-1 font-mono text-xs text-brand-bg">
-          -{discount}% {dict.off}
-        </span>
+      {/* Badges stack so a discounted best seller shows both. */}
+      {(discount || product.bestSeller) && (
+        <div className="absolute start-0 top-0 z-10 flex flex-col items-start gap-1">
+          {discount && (
+            <span className="bg-brand-primary px-2 py-1 font-mono text-xs text-brand-bg">
+              -{discount}% {dict.off}
+            </span>
+          )}
+          {product.bestSeller && (
+            <span className="inline-flex items-center gap-1 bg-brand-alert px-2 py-1 text-[11px] font-bold text-brand-text shadow-sm">
+              <Flame size={11} className="shrink-0" />
+              {dict.bestSeller}
+            </span>
+          )}
+        </div>
       )}
       <WishlistButton
         product={{

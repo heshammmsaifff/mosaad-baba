@@ -3,6 +3,7 @@ import {
   getAllCategories,
   getAdminProductsPage,
   getAllSubCategories,
+  countCuratedProducts,
 } from "@/lib/catalog";
 import { deleteProduct } from "@/lib/catalog-actions";
 import { getSessionUser } from "@/lib/auth";
@@ -51,18 +52,22 @@ export default async function ProductsAdminPage({
   const page =
     Number.isFinite(pageParam) && pageParam > 0 ? Math.floor(pageParam) : 1;
 
-  const [productPage, categories, subcategories, sellers] = await Promise.all([
-    getAdminProductsPage({ filter: productFilter, search, page }),
-    getAllCategories(),
-    getAllSubCategories(),
-    isAdmin ? getApprovedSellersForFilter() : Promise.resolve([]),
-  ]);
+  const [productPage, categories, subcategories, sellers, curated] =
+    await Promise.all([
+      getAdminProductsPage({ filter: productFilter, search, page }),
+      getAllCategories(),
+      getAllSubCategories(),
+      isAdmin ? getApprovedSellersForFilter() : Promise.resolve([]),
+      countCuratedProducts(),
+    ]);
   const { products, totalCount, totalPages } = productPage;
 
   return (
     <ProductTaxonomyProvider
       categories={categories}
       subcategories={subcategories}
+      featuredCount={curated.featured}
+      bestSellerCount={curated.bestSellers}
     >
       <div className="mx-auto max-w-5xl px-5 py-10">
         <div className="mb-8 flex items-center justify-between gap-4">
@@ -171,7 +176,7 @@ export default async function ProductsAdminPage({
                   locale={locale}
                   dict={dict.dashboard}
                   product={p}
-                  canFeature={!isSeller}
+                  canFeature={!isSeller && !isEmp}
                   isSeller={isSeller}
                 />
                 <DeleteButton

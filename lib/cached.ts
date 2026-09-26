@@ -7,6 +7,7 @@ import type { SocialLink } from "@/lib/social-types";
 import type { FeaturedReview, RatingSummary, Review } from "@/lib/reviews";
 import type { DonationMethod } from "@/lib/donation";
 import type { Importer } from "@/lib/importer-types";
+import { MAX_BEST_SELLERS, MAX_FEATURED_PRODUCTS } from "@/lib/featured";
 
 /**
  * Cached, cookie-free reads for public storefront content.
@@ -132,21 +133,44 @@ async function selectAllActiveProducts<T>(columns: string): Promise<T[]> {
 }
 
 const PRODUCT_CARD_COLS =
-  "id, slug, name_ar, name_en, price, compare_at_price, currency, images";
+  "id, slug, name_ar, name_en, price, compare_at_price, currency, images, is_best_seller";
 
 export const getFeaturedProductsCached = unstable_cache(
-  async (limit = 8): Promise<Product[]> => {
+  async (limit = MAX_FEATURED_PRODUCTS): Promise<Product[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_products")
       .select(PRODUCT_CARD_COLS)
       .eq("is_active", true)
       .eq("is_featured", true)
+      // home_sort is 0 on every product, so without a tie-break Postgres could
+      // return a different set each time the cache refreshed.
       .order("home_sort", { ascending: true })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(limit);
     return (data as Product[]) ?? [];
   },
   ["mb-featured-products"],
+  { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
+);
+
+export const getBestSellersCached = unstable_cache(
+  async (limit = MAX_BEST_SELLERS): Promise<Product[]> => {
+    const supabase = createAnonClient();
+    const { data } = await supabase
+      .from("mb_products")
+      .select(PRODUCT_CARD_COLS)
+      .eq("is_active", true)
+      .eq("is_best_seller", true)
+      // Same tie-break as the featured shelf: home_sort is 0 everywhere.
+      .order("home_sort", { ascending: true })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit);
+    return (data as Product[]) ?? [];
+  },
+  ["mb-best-sellers"],
   { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
 );
 
@@ -166,7 +190,7 @@ export const getNewArrivalsCached = unstable_cache(
 );
 
 const PRODUCT_DETAIL_COLS =
-  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, category_id, mb_categories(slug, name_ar, name_en)";
+  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, is_best_seller, category_id, mb_categories(slug, name_ar, name_en)";
 
 async function queryProductBySlug(slug: string): Promise<ProductDetail | null> {
   const supabase = createAnonClient();
