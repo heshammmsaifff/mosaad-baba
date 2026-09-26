@@ -48,21 +48,10 @@ export function UpdatePasswordForm({
 
   useEffect(() => {
     const supabase = createClient();
-
-    // Check if session exists currently or via URL auth token
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setHasSession(true);
-      }
-      setCheckingSession(false);
-    });
-
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        setHasSession(true);
-      }
+      setHasSession(Boolean(session));
       setCheckingSession(false);
     });
 

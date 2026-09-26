@@ -28,20 +28,6 @@ export function AuthButton({
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) {
-        const metadataName =
-          (user.user_metadata?.full_name as string) ||
-          (user.user_metadata?.name as string) ||
-          user.email ||
-          "";
-        setUser({ id: user.id, name: metadataName });
-      } else {
-        setUser(null);
-      }
-      setLoaded(true);
-    });
-
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
