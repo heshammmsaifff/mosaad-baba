@@ -26,42 +26,48 @@ export function UserRoleProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const supabase = createClient();
+    let active = true;
+    let requestId = 0;
+    let pendingTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const fetchRole = async () => {
+    const fetchRole = async (userId: string, currentRequest: number) => {
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-
-        if (!user) {
-          setRole(null);
-          setLoaded(true);
-          return;
-        }
-
         const { data: profile } = await supabase
           .from("mb_profiles")
           .select("role")
-          .eq("id", user.id)
+          .eq("id", userId)
           .maybeSingle();
 
-        setRole((profile?.role as UserRole) ?? "user");
+        if (active && currentRequest === requestId) {
+          setRole((profile?.role as UserRole) ?? "user");
+        }
       } catch {
-        setRole(null);
+        if (active && currentRequest === requestId) setRole(null);
       } finally {
-        setLoaded(true);
+        if (active && currentRequest === requestId) setLoaded(true);
       }
     };
 
-    fetchRole();
-
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      fetchRole();
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Supabase calls this while holding its auth lock. Defer database work
+      // until the callback returns so later auth calls cannot deadlock.
+      if (pendingTimer) clearTimeout(pendingTimer);
+      const currentRequest = ++requestId;
+      if (!session?.user) {
+        setRole(null);
+        setLoaded(true);
+        return;
+      }
+      pendingTimer = setTimeout(() => {
+        void fetchRole(session.user.id, currentRequest);
+      }, 0);
     });
 
     return () => {
+      active = false;
+      if (pendingTimer) clearTimeout(pendingTimer);
       subscription.unsubscribe();
     };
   }, []);
