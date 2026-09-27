@@ -11,6 +11,8 @@ import { revalidateCatalogCache, revalidateHeadersCache } from "@/lib/cached";
 import { calcCommission } from "@/lib/commission";
 import { toLocale, locales, type Locale } from "@/i18n/config";
 import { slugify } from "@/lib/slug";
+import { VIDEO_UPLOADS_ENABLED } from "@/lib/features";
+import { orderImages, type StoredImage } from "@/lib/image-order";
 import { MAX_BEST_SELLERS, MAX_FEATURED_PRODUCTS } from "@/lib/featured";
 import { getCatalogProductsPaginated, type CatalogFilters } from "@/lib/catalog";
 import { getProductRatings } from "@/lib/reviews";
@@ -65,6 +67,8 @@ export async function saveProduct(
     const user = await requireProductWriter();
     const isSeller = user.role === "seller";
     const isEmp = isEmployee(user.role);
+    // Only staff may curate, and only when the form carried the controls.
+    const canCurate = !isSeller && formData.get("curation_controls") === "1";
     const supabase = await createClient();
     const id = str(formData, "id");
     const name_ar = str(formData, "name_ar");
@@ -134,9 +138,12 @@ export async function saveProduct(
     } catch {
       images = [];
     }
-    const newFiles = formData
-      .getAll("newImages")
-      .filter((f): f is File => f instanceof File && f.size > 0);
+    // Keep the raw list index-aligned with the posted inputs: image_order refers
+    // to new images by their position here.
+    const rawNewImages = formData.getAll("newImages");
+    const newFiles = rawNewImages.filter(
+      (f): f is File => f instanceof File && f.size > 0,
+    );
 
     if (images.length === 0 && newFiles.length === 0) {
       fieldErrors.images = isAr ? "يرجى إضافة صورة واحدة على الأقل للمنتج." : "Please add at least one product image.";
@@ -175,18 +182,27 @@ export async function saveProduct(
       };
     }
 
-    // Upload new images to Cloudinary (max 5 total)
-    const room = Math.max(0, 5 - images.length);
-    for (const f of newFiles.slice(0, room)) {
-      const url = await uploadImage(f, "mosaad-baba/products");
-      images.push({ url, alt_ar: name_ar, alt_en: name_en });
+    // Upload new images to Cloudinary (max 5 total), then lay the whole set out
+    // in the order staff arranged it in the uploader.
+    let room = Math.max(0, 5 - images.length);
+    const uploaded: (StoredImage | null)[] = [];
+    for (const f of rawNewImages) {
+      if (room > 0 && f instanceof File && f.size > 0) {
+        const url = await uploadImage(f, "mosaad-baba/products");
+        uploaded.push({ url, alt_ar: name_ar, alt_en: name_en });
+        room--;
+      } else {
+        uploaded.push(null);
+      }
     }
+    images = orderImages(images, uploaded, str(formData, "image_order"), 5);
 
     // Video: 1 optional product video
     const keptVideo = str(formData, "kept_video_url");
     const newVideoFile = formData.get("newVideo");
     let videoUrl: string | null = keptVideo || null;
-    if (newVideoFile instanceof File && newVideoFile.size > 0) {
+    // Refused server-side too while disabled, not just hidden in the UI.
+    if (VIDEO_UPLOADS_ENABLED && newVideoFile instanceof File && newVideoFile.size > 0) {
       videoUrl = await uploadVideo(newVideoFile, "mosaad-baba/products/videos");
     }
 
@@ -219,8 +235,8 @@ export async function saveProduct(
       sub_category_id,
       is_active: bool(formData, "is_active"),
       // Staff (admin + employee) curate the home-page shelves; sellers never can.
-      is_featured: isSeller ? false : bool(formData, "is_featured"),
-      is_best_seller: isSeller ? false : bool(formData, "is_best_seller"),
+      is_featured: canCurate ? bool(formData, "is_featured") : false,
+      is_best_seller: canCurate ? bool(formData, "is_best_seller") : false,
       images: images.slice(0, 5),
       video_url: videoUrl,
       variants,
@@ -282,11 +298,19 @@ export async function saveProduct(
     }
 
     if (isSeller && !id) payload.seller_id = user.id;
-    // A seller editing their own product must not be able to flip either flag.
-    if (isSeller && id) {
+    // On edit, leave both flags exactly as stored unless this request is from
+    // staff AND the form really showed the checkboxes. Previously an employee's
+    // form omitted them, the missing fields read as "false", and every save
+    // silently un-featured the product — 7 of the 8 featured products were lost
+    // that way.
+    if (id && !canCurate) {
       delete payload.is_featured;
       delete payload.is_best_seller;
     }
+
+    // While video uploads are off, an edit never changes a product's video —
+    // whatever the form did or did not send.
+    if (id && !VIDEO_UPLOADS_ENABLED) delete payload.video_url;
 
     // Renaming a slug leaves the old URL cached, so remember it and flush both.
     let previousSlug: string | null = null;

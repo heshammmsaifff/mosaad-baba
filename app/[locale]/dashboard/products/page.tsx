@@ -79,7 +79,7 @@ export default async function ProductsAdminPage({
           <ProductFormModal
             locale={locale}
             dict={dict.dashboard}
-            canFeature={!isSeller && !isEmp}
+            canFeature={!isSeller}
             isSeller={isSeller}
           />
         </div>
@@ -176,7 +176,7 @@ export default async function ProductsAdminPage({
                   locale={locale}
                   dict={dict.dashboard}
                   product={p}
-                  canFeature={!isSeller && !isEmp}
+                  canFeature={!isSeller}
                   isSeller={isSeller}
                 />
                 <DeleteButton

@@ -71,6 +71,11 @@ export async function compressImage(file: File, maxEdge = MAX_EDGE): Promise<Fil
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, outType, QUALITY),
     );
+    // Free the backing store now. iOS Safari caps total canvas memory; once it
+    // is exhausted toBlob() starts returning null and the full-size original
+    // would be uploaded instead.
+    canvas.width = 0;
+    canvas.height = 0;
     if (!blob || blob.size >= file.size) return file;
 
     const ext = outType === "image/webp" ? "webp" : "jpg";

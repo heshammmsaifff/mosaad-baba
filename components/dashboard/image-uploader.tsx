@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState, useEffect } from "react";
-import { Plus, Trash2, ChevronUp, ChevronDown, GripVertical, AlertCircle } from "lucide-react";
+import { Plus, Trash2, ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
 import { compressImage } from "@/lib/compress-image";
 
 export type ImageEntry = {
@@ -58,10 +58,9 @@ export function ImageUploader({
 
   // ─── helpers ───────────────────────────────────────────────────────────────
 
-  const addImages = async (files: FileList | null) => {
-    if (!files) return;
+  const addImages = async (files: File[]) => {
     const room = max - items.length;
-    const toAdd = Array.from(files).slice(0, room);
+    const toAdd = files.slice(0, room);
     if (toAdd.length === 0) return;
 
     setCompressing(true);
@@ -69,7 +68,12 @@ export function ImageUploader({
       // Downscale before the files ever reach the form body — five untouched
       // phone photos exceed the Server Action request limit and the upload is
       // rejected before it starts.
-      const prepared = await Promise.all(toAdd.map((f) => compressImage(f)));
+      //
+      // One at a time: decoding a 12MP photo takes ~48MB of memory, and doing
+      // five at once was enough to crash the tab on a mid-range phone, losing
+      // everything typed into the form.
+      const prepared: File[] = [];
+      for (const f of toAdd) prepared.push(await compressImage(f));
       const newEntries: ImageEntry[] = prepared.map((f) => ({
         file: f,
         preview: URL.createObjectURL(f),
@@ -107,6 +111,15 @@ export function ImageUploader({
 
   const newItems = items.filter((it) => !!it.file);
 
+  // Tells the server where each image sits in the final list. Without it, new
+  // uploads were always appended after the saved ones, so moving a new photo to
+  // the front (making it the main image) was silently undone on save.
+  let keptCursor = 0;
+  let newCursor = 0;
+  const imageOrder = items.map((it) =>
+    it.file ? `n:${newCursor++}` : `k:${keptCursor++}`,
+  );
+
   // ─── render ────────────────────────────────────────────────────────────────
 
   return (
@@ -117,6 +130,7 @@ export function ImageUploader({
         name="kept_images"
         value={JSON.stringify(keptImages)}
       />
+      <input type="hidden" name="image_order" value={JSON.stringify(imageOrder)} />
 
       {/* One hidden file input per new image — FormData sees them as newImages[] */}
       {newItems.map((it, i) => (
@@ -128,11 +142,16 @@ export function ImageUploader({
           className="hidden"
           ref={(el) => {
             fileInputRefs.current[i] = el;
-            // Assign the actual File object via DataTransfer so the input carries it
+            // Assign the actual File object via DataTransfer so the input carries it.
+            // Guarded: a throw inside a ref callback takes the whole form down.
             if (el && it.file) {
-              const dt = new DataTransfer();
-              dt.items.add(it.file);
-              el.files = dt.files;
+              try {
+                const dt = new DataTransfer();
+                dt.items.add(it.file);
+                el.files = dt.files;
+              } catch {
+                /* unsupported browser — the image is skipped, the form survives */
+              }
             }
           }}
           readOnly
@@ -158,51 +177,65 @@ export function ImageUploader({
                   unoptimized={!!item.preview}
                 />
 
-                {/* Order badge */}
-                <span className="absolute start-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-brand-primary/80 font-mono text-xs font-bold text-white">
-                  {idx + 1}
-                </span>
+                {/* Top row: position (+ "new") on the start side, delete on the end side */}
+                <div className="pointer-events-none absolute inset-x-1 top-1 flex items-start justify-between gap-1">
+                  <div className="flex items-center gap-1">
+                    <span
+                      className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 font-mono text-xs font-bold text-white ${
+                        idx === 0 ? "bg-brand-primary" : "bg-black/60"
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                    {item.file && (
+                      <span className="rounded bg-green-600/90 px-1 py-0.5 text-[10px] font-bold text-white">
+                        {isAr ? "جديد" : "new"}
+                      </span>
+                    )}
+                  </div>
+                </div>
 
-                {/* New badge */}
-                {item.file && (
-                  <span className="absolute bottom-1 start-1 rounded bg-green-500/90 px-1 py-0.5 text-[10px] font-bold text-white">
-                    {isAr ? "جديد" : "new"}
-                  </span>
-                )}
-
-                {/* Overlay controls */}
-                <div className="absolute inset-0 flex flex-col items-end justify-between p-1 opacity-0 transition-opacity group-hover:opacity-100">
-                  {/* Delete */}
+                {/*
+                  Controls. They used to be opacity-0 until :hover, and phones
+                  have no hover — so on mobile there was no way to delete or
+                  reorder a photo, and a product already at 5 photos could not
+                  have any of them replaced. Now they are always visible on
+                  touch screens and only fade in on hover where a pointer exists.
+                */}
+                <div className="absolute inset-0 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100">
                   <button
                     type="button"
                     onClick={() => remove(idx)}
                     aria-label={isAr ? "حذف الصورة" : "Remove image"}
-                    className="flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600"
+                    className="absolute end-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-white shadow-md active:scale-95"
                   >
-                    <Trash2 size={11} />
+                    <Trash2 size={15} />
                   </button>
 
-                  {/* Move up / down */}
-                  <div className="flex flex-col gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => move(idx, -1)}
-                      disabled={idx === 0}
-                      aria-label={isAr ? "تحريك للأعلى" : "Move up"}
-                      className="flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white shadow disabled:opacity-30"
-                    >
-                      <ChevronUp size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => move(idx, 1)}
-                      disabled={idx === items.length - 1}
-                      aria-label={isAr ? "تحريك للأسفل" : "Move down"}
-                      className="flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white shadow disabled:opacity-30"
-                    >
-                      <ChevronDown size={12} />
-                    </button>
-                  </div>
+                  {items.length > 1 && (
+                    <div className="absolute inset-x-1 bottom-1 flex items-center justify-between">
+                      {/* Earlier in the order (start side) */}
+                      <button
+                        type="button"
+                        onClick={() => move(idx, -1)}
+                        disabled={idx === 0}
+                        aria-label={isAr ? "تقديم الصورة" : "Move earlier"}
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white shadow-md active:scale-95 disabled:invisible"
+                      >
+                        {isAr ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+                      </button>
+                      {/* Later in the order (end side) */}
+                      <button
+                        type="button"
+                        onClick={() => move(idx, 1)}
+                        disabled={idx === items.length - 1}
+                        aria-label={isAr ? "تأخير الصورة" : "Move later"}
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white shadow-md active:scale-95 disabled:invisible"
+                      >
+                        {isAr ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -235,7 +268,11 @@ export function ImageUploader({
               multiple
               className="sr-only"
               onChange={(e) => {
-                const picked = e.target.files;
+                // Copy the files OUT first. FileList is live: clearing the input
+                // empties the very list we just read, and doing that before
+                // addImages() looked at it silently dropped every picked photo —
+                // no new image could be added to any product.
+                const picked = e.target.files ? Array.from(e.target.files) : [];
                 // reset so same file can be re-added after removal
                 e.target.value = "";
                 void addImages(picked);
@@ -259,13 +296,11 @@ export function ImageUploader({
         </p>
       )}
 
-      {/* Drag-to-reorder hint */}
       {items.length > 1 && (
-        <p className="flex items-center gap-1 text-xs text-brand-text/40">
-          <GripVertical size={12} />
+        <p className="text-xs text-brand-text/50">
           {isAr
-            ? "اضغط على السهم فوق الصورة لتغيير الترتيب"
-            : "Use arrows on each image to reorder"}
+            ? "الصورة رقم 1 هي الصورة الرئيسية. استخدم الأسهم لتغيير الترتيب."
+            : "Photo 1 is the main image. Use the arrows to reorder."}
         </p>
       )}
     </div>

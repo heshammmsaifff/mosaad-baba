@@ -1,5 +1,6 @@
 import "server-only";
 import { v2 as cloudinary } from "cloudinary";
+import { OWNED_PREFIX, assetKey, type Asset } from "@/lib/cloudinary-assets";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -85,4 +86,87 @@ export async function getHeroImages(limit = 4): Promise<HeroImage[]> {
     console.error("[cloudinary] getHeroImages failed:", error);
     return [];
   }
+}
+
+// ─── Library maintenance ─────────────────────────────────────────────────────
+
+/**
+ * Every asset under OWNED_PREFIX, across image / video / raw.
+ *
+ * Listing is scoped with `prefix`, so assets that belong to anything else in
+ * the same Cloudinary account are never even fetched, let alone deleted.
+ */
+export async function listOwnedAssets(): Promise<Asset[]> {
+  const out: Asset[] = [];
+  for (const type of ["image", "video", "raw"] as const) {
+    let cursor: string | undefined;
+    do {
+      const res = await cloudinary.api.resources({
+        resource_type: type,
+        type: "upload",
+        prefix: OWNED_PREFIX,
+        max_results: 500,
+        next_cursor: cursor,
+      });
+      for (const r of res.resources as {
+        public_id: string;
+        bytes: number;
+        created_at: string;
+        secure_url: string;
+      }[]) {
+        out.push({
+          type,
+          publicId: r.public_id,
+          bytes: r.bytes,
+          createdAt: r.created_at,
+          url: r.secure_url,
+        });
+      }
+      cursor = res.next_cursor;
+    } while (cursor);
+  }
+  return out;
+}
+
+/**
+ * Deletes the given assets (100 per request, Cloudinary's batch limit) and
+ * purges them from the CDN. Anything outside OWNED_PREFIX is refused here as a
+ * last line of defence, whatever the caller passes in.
+ */
+export async function deleteOwnedAssets(
+  assets: Asset[],
+): Promise<{ deleted: number; failed: number; freedBytes: number }> {
+  const safe = assets.filter((a) => a.publicId.startsWith(OWNED_PREFIX));
+  const bytesById = new Map(safe.map((a) => [assetKey(a.type, a.publicId), a.bytes]));
+  let deleted = 0;
+  let failed = 0;
+  let freedBytes = 0;
+
+  for (const type of ["image", "video", "raw"] as const) {
+    const ids = safe.filter((a) => a.type === type).map((a) => a.publicId);
+    for (let i = 0; i < ids.length; i += 100) {
+      const batch = ids.slice(i, i + 100);
+      try {
+        const res = await cloudinary.api.delete_resources(batch, {
+          resource_type: type,
+          type: "upload",
+          invalidate: true,
+        });
+        for (const [id, status] of Object.entries(
+          (res.deleted ?? {}) as Record<string, string>,
+        )) {
+          if (status === "deleted") {
+            deleted++;
+            freedBytes += bytesById.get(assetKey(type, id)) ?? 0;
+          } else if (status !== "not_found") {
+            failed++;
+          }
+        }
+      } catch (error) {
+        console.error("[cloudinary] delete batch failed:", error);
+        failed += batch.length;
+      }
+    }
+  }
+  return { deleted, failed, freedBytes };
 }

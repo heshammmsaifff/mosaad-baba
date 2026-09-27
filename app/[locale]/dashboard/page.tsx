@@ -20,6 +20,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { createClient } from "@/lib/supabase/server";
+import { CloudinaryCleanup } from "@/components/dashboard/cloudinary-cleanup";
 
 export default async function DashboardPage({
   params,
@@ -235,6 +236,9 @@ export default async function DashboardPage({
             )}
           </div>
         </div>
+
+        {/* Admin-only: sellers and employees return their own overview above. */}
+        <CloudinaryCleanup locale={locale} />
 
         <div className="mt-10 flex gap-4">
           <Link

@@ -2,13 +2,14 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
-import { AlertCircle, Sparkles } from "lucide-react";
+import { AlertCircle, Clock, Sparkles } from "lucide-react";
 import { saveProduct, type FormState } from "@/lib/catalog-actions";
 import { calcCommission } from "@/lib/commission";
 import type { CategoryRow, ProductRow, SubCategoryRow } from "@/lib/catalog";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { ImageUploader } from "@/components/dashboard/image-uploader";
 import { VideoUploader } from "@/components/dashboard/video-uploader";
+import { VIDEO_UPLOADS_ENABLED } from "@/lib/features";
 import { VariantEditor } from "@/components/dashboard/variant-editor";
 import { SaveButton } from "@/components/dashboard/save-button";
 import { slugify, stripInvisible } from "@/lib/slug";
@@ -547,10 +548,20 @@ export function ProductForm({
         <span className="text-sm font-medium text-brand-text">
           {isAr ? "فيديو المنتج (اختياري)" : "Product Video (Optional)"}
         </span>
-        <VideoUploader
-          existingUrl={product?.video_url}
-          locale={locale}
-        />
+        {VIDEO_UPLOADS_ENABLED ? (
+          <VideoUploader existingUrl={product?.video_url} locale={locale} />
+        ) : (
+          <>
+            {/* Carry any existing video through untouched while uploads are off. */}
+            <input type="hidden" name="kept_video_url" value={product?.video_url ?? ""} />
+            <p className="flex items-center gap-2 rounded-sharp border border-dashed border-brand-secondary/30 bg-brand-bg px-4 py-3 text-sm text-brand-text/70">
+              <Clock size={16} className="shrink-0 text-brand-primary" />
+              {isAr
+                ? "إرفاق الفيديو غير متاح حالياً — سيكون متاحاً قريباً."
+                : "Video attachments are not available right now — coming soon."}
+            </p>
+          </>
+        )}
       </div>
 
       {/* ── Active / Featured Checkboxes ───────────────────────────────────── */}
@@ -566,6 +577,13 @@ export function ProductForm({
         </label>
         {canFeature && (
           <div className="flex flex-col gap-1">
+            {/*
+              Tells saveProduct the curation checkboxes were actually on screen.
+              An unticked checkbox and an absent one look identical in form data,
+              so without this marker a form that never showed them would read as
+              "untick both" and wipe the product's flags.
+            */}
+            <input type="hidden" name="curation_controls" value="1" />
             <label
               className={`flex items-center gap-2 select-none ${
                 featuredFull ? "cursor-not-allowed opacity-60" : "cursor-pointer"

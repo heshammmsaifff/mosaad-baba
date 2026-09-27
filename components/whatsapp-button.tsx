@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { whatsappLinkTo } from "@/lib/site-config";
 
 /**
@@ -14,7 +15,11 @@ export function WhatsAppButton({
   number: string;
   text: string;
 }) {
+  const pathname = usePathname();
   if (!number) return null;
+  // Customer contact button. In the dashboard it only got in the way: on a
+  // phone it sat over the edit/delete buttons of whichever row was at the bottom.
+  if (/^\/[a-z]{2}\/dashboard(\/|$)/.test(pathname ?? "")) return null;
 
   return (
     <a
