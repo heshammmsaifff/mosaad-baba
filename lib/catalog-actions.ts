@@ -690,25 +690,48 @@ export async function placeOrder(
       price?: number;
     }>;
 
-    // Prevent overselling: verify stock for each item before creating the order.
-    const ids = items.map((i) => i.product_id).filter(Boolean) as string[];
-    if (ids.length) {
-      const { data: prods } = await supabase
-        .from("mb_products")
-        .select("id, stock, name_ar, name_en")
-        .in("id", ids);
-      const byId = new Map((prods ?? []).map((p: any) => [p.id, p]));
-      for (const it of items) {
-        const p = it.product_id ? byId.get(it.product_id) : null;
-        if (p && (p.stock ?? 0) < (it.quantity ?? 1)) {
-          const nm = locale === "ar" ? p.name_ar : p.name_en;
-          return {
-            error:
-              locale === "ar"
-                ? `الكمية غير متوفرة للمنتج: ${nm}`
-                : `Insufficient stock for: ${nm}`,
-          };
-        }
+    // Prices and stock come from the DB, never from the client. Variant lines
+    // use "<productId>__<variant>" ids, so look them up by the base id.
+    const baseId = (id: string) => id.split("__")[0];
+    if (!items.length || items.some((i) => !i.product_id)) {
+      return { error: locale === "ar" ? "السلة غير صالحة." : "Invalid cart." };
+    }
+    const ids = [...new Set(items.map((i) => baseId(i.product_id!)))];
+    const { data: prods } = await supabase
+      .from("mb_products")
+      .select("id, price, stock, is_active, name_ar, name_en")
+      .in("id", ids);
+    const byId = new Map((prods ?? []).map((p: any) => [p.id, p]));
+    const qtyById = new Map<string, number>();
+    for (const it of items) {
+      const qty = Math.floor(Number(it.quantity ?? 1));
+      if (!Number.isFinite(qty) || qty < 1) {
+        return { error: locale === "ar" ? "كمية غير صالحة." : "Invalid quantity." };
+      }
+      it.quantity = qty;
+      const id = baseId(it.product_id!);
+      const p = byId.get(id);
+      if (!p || !p.is_active) {
+        return {
+          error:
+            locale === "ar"
+              ? "بعض المنتجات في السلة لم تعد متاحة، برجاء تحديث السلة."
+              : "Some cart items are no longer available. Please refresh your cart.",
+        };
+      }
+      it.price = Number(p.price);
+      qtyById.set(id, (qtyById.get(id) ?? 0) + qty);
+    }
+    for (const [id, qty] of qtyById) {
+      const p = byId.get(id);
+      if ((p.stock ?? 0) < qty) {
+        const nm = locale === "ar" ? p.name_ar : p.name_en;
+        return {
+          error:
+            locale === "ar"
+              ? `الكمية غير متوفرة للمنتج: ${nm}`
+              : `Insufficient stock for: ${nm}`,
+        };
       }
     }
 

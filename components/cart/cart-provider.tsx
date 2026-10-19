@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -38,16 +39,24 @@ import * as fbq from "@/lib/fpixel";
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "mb_cart_v1";
 
+function baseProductId(id: string) {
+  return id.split("__")[0];
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
+  const itemsRef = useRef<CartItem[]>([]);
+  itemsRef.current = items;
+
   const syncCart = useCallback(async (currentItems: CartItem[]) => {
     if (!currentItems || !currentItems.length) return;
-    const ids = currentItems.map((item) => item.id);
+    // Variant lines use "<productId>__<variant>" ids; the DB only knows the base id.
+    const queried = new Set(currentItems.map((item) => baseProductId(item.id)));
     try {
-      const latest = await syncCartItems(ids);
+      const latest = await syncCartItems([...queried]);
       if (!latest || !latest.length) return;
       const latestMap = new Map(latest.map((item) => [item.id, item]));
 
@@ -55,7 +64,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         let changed = false;
         const next = prev
           .map((item) => {
-            const dbItem = latestMap.get(item.id);
+            const baseId = baseProductId(item.id);
+            // Added while the sync was in flight: leave it alone.
+            if (!queried.has(baseId)) return item;
+            const dbItem = latestMap.get(baseId);
             if (!dbItem || !dbItem.is_active) {
               changed = true;
               return null;
@@ -103,11 +115,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items, loaded]);
 
+  // Re-validate when the drawer opens, not on every cart change.
   useEffect(() => {
     if (isOpen && loaded) {
-      syncCart(items);
+      syncCart(itemsRef.current);
     }
-  }, [isOpen, loaded, syncCart, items]);
+  }, [isOpen, loaded, syncCart]);
 
   const add = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
     fbq.event("AddToCart", {
