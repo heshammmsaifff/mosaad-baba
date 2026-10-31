@@ -19,7 +19,8 @@ export type NewOrderNotification = {
   total: number;
   shippingFee: number;
   discount: number;
-  items: { name: string; quantity: number; price: number }[];
+  b2g1Discount: number;
+  items: { name: string; quantity: number; price: number; freeQty: number }[];
 };
 
 const esc = (s: string) =>
@@ -35,7 +36,7 @@ export async function notifyAdminNewOrder(
   const rows = order.items
     .map(
       (i) =>
-        `<tr><td style="padding:6px 12px;border-bottom:1px solid #eee">${esc(i.name)}</td><td style="padding:6px 12px;border-bottom:1px solid #eee">×${i.quantity}</td><td style="padding:6px 12px;border-bottom:1px solid #eee">${i.price} EGP</td></tr>`,
+        `<tr><td style="padding:6px 12px;border-bottom:1px solid #eee">${esc(i.name)}</td><td style="padding:6px 12px;border-bottom:1px solid #eee">×${i.quantity}${i.freeQty ? ` (${i.freeQty} free)` : ""}</td><td style="padding:6px 12px;border-bottom:1px solid #eee">${i.price} EGP</td></tr>`,
     )
     .join("");
 
@@ -49,6 +50,7 @@ export async function notifyAdminNewOrder(
       <table style="border-collapse:collapse;width:100%">${rows}</table>
       <p style="margin-top:12px">
         Shipping: ${order.shippingFee} EGP<br/>
+        ${order.b2g1Discount > 0 ? `Buy 2 Get 1 offer: -${order.b2g1Discount} EGP<br/>` : ""}
         ${order.discount > 0 ? `Discount: -${order.discount} EGP<br/>` : ""}
         <strong style="color:#1F4E5B;font-size:16px">Total: ${order.total} EGP</strong>
       </p>

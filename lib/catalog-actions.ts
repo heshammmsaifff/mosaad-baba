@@ -1,4 +1,5 @@
 "use server";
+import { calculateB2G1Savings } from "@/lib/promotions";
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -17,9 +18,24 @@ import { MAX_BEST_SELLERS, MAX_FEATURED_PRODUCTS } from "@/lib/featured";
 import { getCatalogProductsPaginated, type CatalogFilters } from "@/lib/catalog";
 import { getProductRatings } from "@/lib/reviews";
 import type { ProductCardData } from "@/components/product-card";
+import { toProductCardData } from "@/lib/product-card";
+
+type OrderProduct = {
+  id: string;
+  price: number;
+  stock: number | null;
+  is_active: boolean;
+  is_b2g1: boolean;
+  name_ar: string;
+  name_en: string;
+  seller_id: string | null;
+  seller_price: number | null;
+};
 
 export type FormState = {
   ok?: boolean;
+  /** The cart no longer matches the catalog; re-sync it. */
+  refreshCart?: boolean;
   error?: string;
   fieldErrors?: Record<string, string>;
   orderNumber?: string;
@@ -237,6 +253,7 @@ export async function saveProduct(
       // Staff (admin + employee) curate the home-page shelves; sellers never can.
       is_featured: canCurate ? bool(formData, "is_featured") : false,
       is_best_seller: canCurate ? bool(formData, "is_best_seller") : false,
+      is_b2g1: canCurate ? bool(formData, "is_b2g1") : false,
       images: images.slice(0, 5),
       video_url: videoUrl,
       variants,
@@ -306,6 +323,7 @@ export async function saveProduct(
     if (id && !canCurate) {
       delete payload.is_featured;
       delete payload.is_best_seller;
+      delete payload.is_b2g1;
     }
 
     // While video uploads are off, an edit never changes a product's video —
@@ -314,13 +332,21 @@ export async function saveProduct(
 
     // Renaming a slug leaves the old URL cached, so remember it and flush both.
     let previousSlug: string | null = null;
+    let wasB2G1 = false;
     if (id) {
       const { data: existing } = await supabase
         .from("mb_products")
-        .select("slug")
+        .select("slug, is_b2g1")
         .eq("id", id)
         .maybeSingle();
       previousSlug = (existing as { slug: string } | null)?.slug ?? null;
+      wasB2G1 = Boolean((existing as { is_b2g1?: boolean } | null)?.is_b2g1);
+    }
+
+    // Keep the original date while the offer stays on; the home page sorts by it.
+    if ("is_b2g1" in payload) {
+      if (!payload.is_b2g1) payload.b2g1_since = null;
+      else if (!wasB2G1) payload.b2g1_since = new Date().toISOString();
     }
 
     if (id) {
@@ -688,6 +714,8 @@ export async function placeOrder(
       product_id?: string;
       quantity?: number;
       price?: number;
+      free_qty?: number;
+      seller_deduction?: number;
     }>;
 
     // Prices and stock come from the DB, never from the client. Variant lines
@@ -699,9 +727,9 @@ export async function placeOrder(
     const ids = [...new Set(items.map((i) => baseId(i.product_id!)))];
     const { data: prods } = await supabase
       .from("mb_products")
-      .select("id, price, stock, is_active, name_ar, name_en")
+      .select("id, price, stock, is_active, name_ar, name_en, is_b2g1, seller_id, seller_price")
       .in("id", ids);
-    const byId = new Map((prods ?? []).map((p: any) => [p.id, p]));
+    const byId = new Map(((prods ?? []) as OrderProduct[]).map((p) => [p.id, p]));
     const qtyById = new Map<string, number>();
     for (const it of items) {
       const qty = Math.floor(Number(it.quantity ?? 1));
@@ -713,6 +741,7 @@ export async function placeOrder(
       const p = byId.get(id);
       if (!p || !p.is_active) {
         return {
+          refreshCart: true,
           error:
             locale === "ar"
               ? "بعض المنتجات في السلة لم تعد متاحة، برجاء تحديث السلة."
@@ -723,10 +752,11 @@ export async function placeOrder(
       qtyById.set(id, (qtyById.get(id) ?? 0) + qty);
     }
     for (const [id, qty] of qtyById) {
-      const p = byId.get(id);
+      const p = byId.get(id)!;
       if ((p.stock ?? 0) < qty) {
         const nm = locale === "ar" ? p.name_ar : p.name_en;
         return {
+          refreshCart: true,
           error:
             locale === "ar"
               ? `الكمية غير متوفرة للمنتج: ${nm}`
@@ -739,6 +769,30 @@ export async function placeOrder(
       (sum, item) => sum + (item.price ?? 0) * (item.quantity ?? 1),
       0,
     );
+
+    const b2g1Map = new Map([...byId].map(([id, p]) => [id, Boolean(p.is_b2g1)]));
+    const { totalDiscount: b2g1Discount, promos } = calculateB2G1Savings(
+      items.map((it) => ({
+        id: it.product_id!,
+        price: it.price ?? 0,
+        qty: it.quantity ?? 1,
+      })),
+      b2g1Map,
+    );
+
+    // Record free units per line. A seller's free piece comes out of their payout.
+    const freeLeft = new Map(promos.map((p) => [p.baseId, p.freeCount]));
+    for (const it of items) {
+      const id = baseId(it.product_id!);
+      const free = Math.min(freeLeft.get(id) ?? 0, it.quantity ?? 1);
+      if (free <= 0) continue;
+      freeLeft.set(id, (freeLeft.get(id) ?? 0) - free);
+      it.free_qty = free;
+      const p = byId.get(id);
+      if (p?.seller_id) it.seller_deduction = free * Number(p.seller_price ?? 0);
+    }
+
+    const afterB2G1 = Math.max(0, subtotal - b2g1Discount);
 
     let discountAmount = 0;
     // Server-side validation of the coupon to prevent client manipulation
@@ -757,24 +811,25 @@ export async function placeOrder(
       }
 
       if (cp.discount_type === "percentage") {
-        discountAmount = (Number(cp.discount_value) / 100) * subtotal;
+        discountAmount = (Number(cp.discount_value) / 100) * afterB2G1;
       } else if (cp.discount_type === "fixed") {
         discountAmount = Number(cp.discount_value);
       }
-      if (discountAmount > subtotal) discountAmount = subtotal;
+      if (discountAmount > afterB2G1) discountAmount = afterB2G1;
     }
 
     // Shipping is computed server-side (authoritative) from the governorate key.
-    const shipFee = shippingFee(str(formData, "governorate_key"), subtotal);
-    const serverTotal = Math.max(0, subtotal - discountAmount) + shipFee;
+    const shipFee = shippingFee(str(formData, "governorate_key"), afterB2G1);
+    const serverTotal = Math.max(0, afterB2G1 - discountAmount) + shipFee;
 
     // Guard against client-side total tampering.
     if (Math.abs(totalVal - serverTotal) > 1.0) {
       return {
+        refreshCart: true,
         error:
           locale === "ar"
-            ? "حدث خطأ في حسابات القيمة الإجمالية للطلب."
-            : "Total price calculation mismatch.",
+            ? "تم تحديث الأسعار أو العروض في سلتك. راجع الإجمالي الجديد ثم أكّد الطلب."
+            : "Prices or offers in your cart changed. Please review the new total and confirm again.",
       };
     }
 
@@ -801,6 +856,7 @@ export async function placeOrder(
         status: "pending",
         coupon_code: couponCode,
         discount_amount: discountAmount,
+        b2g1_discount: b2g1Discount,
         payment_method: payWithCard ? "card" : "cod",
       })
       .select("order_number")
@@ -821,6 +877,7 @@ export async function placeOrder(
         total: serverTotal,
         shippingFee: shipFee,
         discount: discountAmount,
+        b2g1Discount,
         items: items.map((i) => ({
           name:
             (i as { name_ar?: string; name_en?: string; name?: string }).name_ar ??
@@ -830,6 +887,7 @@ export async function placeOrder(
             "?",
           quantity: i.quantity ?? 1,
           price: i.price ?? 0,
+          freeQty: i.free_qty ?? 0,
         })),
       });
     }
@@ -860,7 +918,7 @@ export type TrackedOrder = {
   total_price: number;
   city: string;
   shipping_address: string;
-  items: { name_ar?: string; name_en?: string; name?: string; price: number; quantity: number }[];
+  items: { name_ar?: string; name_en?: string; name?: string; price: number; quantity: number; free_qty?: number }[];
   created_at: string;
   full_name: string;
 };
@@ -1036,6 +1094,7 @@ export type SyncedCartItem = {
   price: number;
   stock: number;
   is_active: boolean;
+  is_b2g1?: boolean;
 };
 
 export async function syncCartItems(ids: string[]): Promise<SyncedCartItem[]> {
@@ -1044,12 +1103,32 @@ export async function syncCartItems(ids: string[]): Promise<SyncedCartItem[]> {
     const supabase = await createClient();
     const { data } = await supabase
       .from("mb_products")
-      .select("id, price, stock, is_active")
+      .select("id, price, stock, is_active, is_b2g1")
       .in("id", ids);
     return (data as SyncedCartItem[]) ?? [];
   } catch {
     return [];
   }
+}
+
+/** Live card data for ids kept in the browser (wishlist, recently viewed). */
+export async function getProductCardsByIds(
+  ids: string[],
+  locale: Locale,
+): Promise<ProductCardData[]> {
+  if (!ids.length) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("mb_products")
+    .select(
+      "id, slug, name_ar, name_en, price, compare_at_price, images, is_best_seller, is_b2g1, variants, stock",
+    )
+    .in("id", ids)
+    .eq("is_active", true);
+  const products = data ?? [];
+  const ratings = await getProductRatings(products.map((p) => p.id));
+  const byId = new Map(products.map((p) => [p.id, toProductCardData(p, locale, ratings[p.id])]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 export type FetchMoreProductsResult = {
@@ -1067,21 +1146,9 @@ export async function fetchMoreCatalogProducts(
   const res = await getCatalogProductsPaginated(filters);
   const ratings = await getProductRatings(res.products.map((p) => p.id));
 
-  const items: ProductCardData[] = res.products.map((p) => {
-    const img = p.images?.[0];
-    const name = locale === "ar" ? p.name_ar : p.name_en;
-    return {
-      id: p.id,
-      slug: p.slug,
-      name,
-      price: Number(p.price),
-      compareAt: p.compare_at_price != null ? Number(p.compare_at_price) : null,
-      image: img?.url,
-      alt: (locale === "ar" ? img?.alt_ar : img?.alt_en) ?? name,
-      href: `/${locale}/product/${p.slug}`,
-      rating: ratings[p.id],
-    };
-  });
+  const items: ProductCardData[] = res.products.map((p) =>
+    toProductCardData(p, locale, ratings[p.id])
+  );
 
   return {
     items,

@@ -17,6 +17,7 @@ export type CartItem = {
   price: number;
   image?: string;
   qty: number;
+  is_b2g1?: boolean;
 };
 
 type CartContextValue = {
@@ -25,15 +26,22 @@ type CartContextValue = {
   remove: (id: string) => void;
   setQty: (id: string, qty: number) => void;
   clear: () => void;
+  /** Re-validate prices, offers and stock against the catalog. */
+  refresh: () => void;
   count: number;
+  subtotal: number;
+  b2g1Discount: number;
   total: number;
+  promos: B2G1ProductPromo[];
   isOpen: boolean;
   open: () => void;
   close: () => void;
   toggle: () => void;
 };
 
+import Swal from "sweetalert2";
 import { syncCartItems } from "@/lib/catalog-actions";
+import { calculateB2G1Savings, type B2G1ProductPromo } from "@/lib/promotions";
 import * as fbq from "@/lib/fpixel";
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -60,6 +68,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (!latest || !latest.length) return;
       const latestMap = new Map(latest.map((item) => [item.id, item]));
 
+      // Tell the customer instead of letting lines vanish silently.
+      const dropped = itemsRef.current.filter((item) => {
+        const baseId = baseProductId(item.id);
+        if (!queried.has(baseId)) return false;
+        const dbItem = latestMap.get(baseId);
+        return !dbItem || !dbItem.is_active || dbItem.stock <= 0;
+      });
+      if (dropped.length) {
+        const isAr = document.documentElement.lang === "ar";
+        Swal.fire({
+          toast: true,
+          position: "top-end",
+          icon: "warning",
+          title: isAr ? "تمت إزالة منتجات غير متوفرة من السلة" : "Unavailable items were removed from your cart",
+          text: dropped.map((item) => item.name).join("، "),
+          showConfirmButton: false,
+          timer: 5000,
+          timerProgressBar: true,
+          customClass: { popup: "rounded-sharp" },
+        });
+      }
+
       setItems((prev) => {
         let changed = false;
         const next = prev
@@ -74,13 +104,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             }
             const nextPrice = Number(dbItem.price);
             const nextQty = dbItem.stock <= 0 ? 0 : Math.min(item.qty, dbItem.stock);
+            const nextB2G1 = !!dbItem.is_b2g1;
 
-            if (item.price !== nextPrice || item.qty !== nextQty) {
+            if (item.price !== nextPrice || item.qty !== nextQty || item.is_b2g1 !== nextB2G1) {
               changed = true;
               return {
                 ...item,
                 price: nextPrice,
                 qty: nextQty,
+                is_b2g1: nextB2G1,
               };
             }
             return item;
@@ -158,6 +190,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const clear = useCallback(() => setItems([]), []);
+  const refresh = useCallback(() => {
+    syncCart(itemsRef.current);
+  }, [syncCart]);
 
   const open = useCallback(() => setIsOpen(true), []);
   const close = useCallback(() => setIsOpen(false), []);
@@ -165,21 +200,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<CartContextValue>(() => {
     const count = items.reduce((n, i) => n + i.qty, 0);
-    const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+    const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+    const { totalDiscount: b2g1Discount, promos } = calculateB2G1Savings(items);
+    const total = Math.max(0, subtotal - b2g1Discount);
     return {
       items,
       add,
       remove,
       setQty,
       clear,
+      refresh,
       count,
+      subtotal,
+      b2g1Discount,
       total,
+      promos,
       isOpen,
       open,
       close,
       toggle,
     };
-  }, [items, add, remove, setQty, clear, isOpen, open, close, toggle]);
+  }, [items, add, remove, setQty, clear, refresh, isOpen, open, close, toggle]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

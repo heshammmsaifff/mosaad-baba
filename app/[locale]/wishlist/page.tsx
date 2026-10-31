@@ -37,7 +37,8 @@ export default async function WishlistPage({
         </h1>
         <WishlistView
           locale={locale}
-          dict={{ ...dict.wishlist, currency: dict.product.currency }}
+          dict={dict.wishlist}
+          productDict={dict.product}
         />
       </div>
     </SiteShell>

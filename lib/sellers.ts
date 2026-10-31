@@ -14,6 +14,8 @@ export type SellerSaleRow = {
     name?: string;
     price?: number;
     quantity?: number;
+    free_qty?: number;
+    seller_deduction?: number;
   }[];
   seller_total: number;
 };
@@ -22,7 +24,13 @@ export type SellerSaleRow = {
 export async function getSellerSales(): Promise<SellerSaleRow[]> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("mb_seller_sales");
-  return (data as SellerSaleRow[]) ?? [];
+  // The seller carries the cost of free offer pieces.
+  return ((data as SellerSaleRow[]) ?? []).map((row) => ({
+    ...row,
+    seller_total:
+      Number(row.seller_total) -
+      row.items.reduce((sum, it) => sum + Number(it.seller_deduction ?? 0), 0),
+  }));
 }
 
 export type SellerProfileRow = {

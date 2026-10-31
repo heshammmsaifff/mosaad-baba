@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { Clock } from "lucide-react";
+import { Clock, Gift } from "lucide-react";
 import { StarRating } from "@/components/star-rating";
 import type { Category, SubCategoryRow } from "@/lib/catalog";
 import type { CategoryProductCounts } from "@/lib/cached";
@@ -39,6 +39,7 @@ export function ShopSidebar({
   const router = useRouter();
   const pathname = usePathname();
   const current = sp.get("category") ?? "";
+  const offerActive = sp.get("offer") === "b2g1";
   const comingSoon = locale === "ar" ? "قريبًا" : "Coming Soon";
 
   const update = (mut: (p: URLSearchParams) => void) => {
@@ -159,6 +160,20 @@ export function ShopSidebar({
           })}
         </div>
       </div>
+
+      <button
+        type="button"
+        aria-pressed={offerActive}
+        onClick={() => update((p) => (offerActive ? p.delete("offer") : p.set("offer", "b2g1")))}
+        className={`flex w-full items-center gap-2 rounded-sharp border px-3 py-2 text-start text-sm font-semibold transition-colors ${
+          offerActive
+            ? "border-emerald-700 bg-emerald-700 text-white"
+            : "border-emerald-500/40 text-emerald-900 hover:bg-emerald-500/10"
+        }`}
+      >
+        <Gift size={16} className="shrink-0" />
+        {locale === "ar" ? "اشتري 2 والتالتة هدية" : "Buy 2 Get 1 Free"}
+      </button>
 
       <form onSubmit={onPrice}>
         <h3 className="mb-3 font-semibold text-brand-text">{dict.price}</h3>

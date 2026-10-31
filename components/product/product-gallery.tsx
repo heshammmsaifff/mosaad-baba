@@ -8,10 +8,12 @@ export function ProductGallery({
   images,
   videoUrl,
   alt,
+  badge,
 }: {
   images: { url: string; alt?: string }[];
   videoUrl?: string | null;
   alt: string;
+  badge?: React.ReactNode;
 }) {
   // activeIndex: 0..(images.length - 1) for images, or 'video'
   const [active, setActive] = useState<number | "video">(0);
@@ -51,6 +53,7 @@ export function ProductGallery({
           onMouseLeave={() => setZoom(false)}
           onMouseMove={onMove}
         >
+          {badge && <div className="pointer-events-none absolute top-3 start-3 z-10">{badge}</div>}
           <SafeImage
             cldWidth={1200}
             src={images[typeof active === "number" ? active : 0]?.url}

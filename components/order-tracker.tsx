@@ -131,7 +131,7 @@ export function OrderTracker({
                   {(locale === "ar" ? it.name_ar : it.name_en) ?? it.name} × {it.quantity}
                 </span>
                 <span className="font-mono">
-                  {(it.price * it.quantity).toLocaleString()} {currency}
+                  {(it.price * (it.quantity - (it.free_qty ?? 0))).toLocaleString()} {currency}
                 </span>
               </div>
             ))}

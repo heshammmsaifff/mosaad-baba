@@ -6,6 +6,7 @@ import { CategoryGrid } from "@/components/category-grid";
 import { BestSellers } from "@/components/best-sellers";
 import { FeaturedProducts } from "@/components/featured-products";
 import { NewArrivals } from "@/components/new-arrivals";
+import { B2G1Offers } from "@/components/b2g1-offers";
 import { Testimonials } from "@/components/testimonials";
 import { BrandStory } from "@/components/brand-story";
 import { FinalCta } from "@/components/final-cta";
@@ -76,6 +77,10 @@ export default async function Home({
             sub={dict.home.categoriesSub}
             viewAllLabel={dict.home.shopAllCategories}
           />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <B2G1Offers locale={locale} productDict={dict.product} />
         </Suspense>
 
         {/* Best sellers sit between the category shelf and the featured shelf. */}

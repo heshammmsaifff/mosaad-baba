@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { SafeImage } from "@/components/safe-image";
 import { SectionHeading } from "@/components/section-heading";
+import {
+  ProductCard,
+  type ProductCardData,
+  type ProductCardDict,
+} from "@/components/product-card";
+import { getProductCardsByIds } from "@/lib/catalog-actions";
+import type { Locale } from "@/i18n/config";
 import * as fbq from "@/lib/fpixel";
 
 export type RecentProduct = {
@@ -48,23 +53,28 @@ export function RecentlyViewedTracker({ product }: { product: RecentProduct }) {
   return null;
 }
 
-/** "Recently viewed" strip; hides itself when there's no history. */
+/** "Recently viewed" strip; renders the exact same ProductCard as the rest of the store. */
 export function RecentlyViewed({
   locale,
   title,
-  currency,
+  productDict,
   excludeId,
 }: {
-  locale: string;
+  locale: Locale;
   title: string;
-  currency: string;
+  productDict: ProductCardDict;
   excludeId?: string;
 }) {
-  const [items, setItems] = useState<RecentProduct[]>([]);
+  const [items, setItems] = useState<ProductCardData[]>([]);
 
   useEffect(() => {
-    setItems(readRecent().filter((p) => p.id !== excludeId).slice(0, 4));
-  }, [excludeId]);
+    // History holds old prices and no variants, so show live product data.
+    const ids = readRecent()
+      .filter((p) => p.id !== excludeId)
+      .slice(0, 4)
+      .map((p) => p.id);
+    getProductCardsByIds(ids, locale).then(setItems).catch(() => {});
+  }, [excludeId, locale]);
 
   if (items.length === 0) return null;
 
@@ -73,30 +83,11 @@ export function RecentlyViewed({
       <SectionHeading title={title} />
       <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
         {items.map((p) => (
-          <Link
+          <ProductCard
             key={p.id}
-            href={`/${locale}/product/${p.slug}`}
-            className="group overflow-hidden rounded-sharp border border-brand-secondary/15 bg-white"
-          >
-            <div className="relative aspect-square overflow-hidden">
-              <SafeImage
-              cldWidth={400}
-                src={p.image}
-                alt={p.name}
-                fill
-                sizes="(max-width: 768px) 50vw, 25vw"
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-            <div className="flex flex-col gap-1 p-3">
-              <span className="line-clamp-1 text-sm font-medium text-brand-text group-hover:text-brand-primary">
-                {p.name}
-              </span>
-              <span className="text-sm font-bold text-brand-primary">
-                {p.price.toLocaleString()} {currency}
-              </span>
-            </div>
-          </Link>
+            dict={productDict}
+            product={p}
+          />
         ))}
       </div>
     </section>

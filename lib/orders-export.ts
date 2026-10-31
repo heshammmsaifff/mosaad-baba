@@ -134,6 +134,7 @@ function translatePaymentStatus(status: string | null, locale: string): string {
 export type ExportOrder = Order & {
   coupon_code?: string | null;
   discount_amount?: number | null;
+  b2g1_discount?: number | null;
   shipping_fee?: number | null;
   payment_method?: string | null;
   payment_status?: string | null;
@@ -211,6 +212,12 @@ function columns(locale: string): ColumnDef[] {
       header: isAr ? "قيمة الخصم" : "Discount",
       width: 12,
       value: (o) => Number(o.discount_amount ?? 0),
+      numeric: true,
+    },
+    {
+      header: isAr ? "خصم عرض 2+1" : "B2G1 Discount",
+      width: 12,
+      value: (o) => Number(o.b2g1_discount ?? 0),
       numeric: true,
     },
     {

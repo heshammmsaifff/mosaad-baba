@@ -1,4 +1,5 @@
 import { SafeImage } from "@/components/safe-image";
+import { Gift } from "lucide-react";
 import {
   getAllCategories,
   getAdminProductsPage,
@@ -48,19 +49,28 @@ export default async function ProductsAdminPage({
   }
 
   const search = typeof sp.q === "string" ? sp.q : "";
+  const categoryParam = typeof sp.category === "string" ? sp.category : undefined;
   const pageParam = Number(typeof sp.page === "string" ? sp.page : "1");
   const page =
     Number.isFinite(pageParam) && pageParam > 0 ? Math.floor(pageParam) : 1;
 
   const [productPage, categories, subcategories, sellers, curated] =
     await Promise.all([
-      getAdminProductsPage({ filter: productFilter, search, page }),
+      getAdminProductsPage({
+        filter: productFilter,
+        search,
+        category: categoryParam,
+        page,
+      }),
       getAllCategories(),
       getAllSubCategories(),
       isAdmin ? getApprovedSellersForFilter() : Promise.resolve([]),
       countCuratedProducts(),
     ]);
   const { products, totalCount, totalPages } = productPage;
+  const categoryMap = new Map(
+    categories.map((c) => [c.id, locale === "ar" ? c.name_ar : c.name_en]),
+  );
 
   return (
     <ProductTaxonomyProvider
@@ -91,19 +101,20 @@ export default async function ProductsAdminPage({
           resultCount={totalCount}
         />
 
-        {/* ── Admin filter bar ──────────────────────────────────── */}
-        {isAdmin && (
-          <div className="mb-2 flex items-center justify-between">
-            <ProductFilterBar
-              locale={locale}
-              sellers={sellers}
-              currentOwner={ownerFilter}
-            />
-            <span className="text-sm text-brand-text/50">
-              {totalCount} {locale === "ar" ? "منتج" : "products"}
-            </span>
-          </div>
-        )}
+        {/* ── Filter bar ───────────────────────────────────────── */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <ProductFilterBar
+            locale={locale}
+            categories={categories}
+            currentCategory={categoryParam}
+            sellers={sellers}
+            currentOwner={ownerFilter}
+            isAdmin={isAdmin}
+          />
+          <span className="text-xs font-medium text-brand-text/50">
+            {totalCount} {locale === "ar" ? "منتج" : "products"}
+          </span>
+        </div>
 
         {products.length === 0 ? (
           <p className="py-8 text-brand-text/60">
@@ -111,7 +122,11 @@ export default async function ProductsAdminPage({
               ? locale === "ar"
                 ? `لا توجد منتجات مطابقة لـ «${search}».`
                 : `No products match “${search}”.`
-              : dict.dashboard.noProducts}
+              : categoryParam
+                ? locale === "ar"
+                  ? "لا توجد منتجات في هذا القسم."
+                  : "No products in this category."
+                : dict.dashboard.noProducts}
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-brand-secondary/10 border-y border-brand-secondary/10">
@@ -119,7 +134,7 @@ export default async function ProductsAdminPage({
               <li key={p.id} className="flex items-center gap-4 py-3">
                 <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sharp border border-brand-secondary/15">
                   <SafeImage
-              cldWidth={160}
+                    cldWidth={160}
                     src={p.images?.[0]?.url}
                     alt=""
                     fill
@@ -128,9 +143,22 @@ export default async function ProductsAdminPage({
                   />
                 </div>
                 <div className="flex-1">
-                  <p className="font-medium text-brand-text">
-                    {locale === "ar" ? p.name_ar : p.name_en}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium text-brand-text">
+                      {locale === "ar" ? p.name_ar : p.name_en}
+                    </p>
+                    {p.category_id && categoryMap.has(p.category_id) && (
+                      <span className="rounded-sharp bg-brand-secondary/10 px-2 py-0.5 text-[11px] text-brand-text/70">
+                        {categoryMap.get(p.category_id)}
+                      </span>
+                    )}
+                    {p.is_b2g1 && (
+                      <span className="inline-flex items-center gap-1 rounded-sharp border border-emerald-500/30 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        <Gift size={12} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        {locale === "ar" ? "2 + 1 هدية" : "2+1 Free"}
+                      </span>
+                    )}
+                  </div>
                   {p.seller_id != null && p.seller_price != null ? (
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
                       <span className="text-brand-text/60">
@@ -170,6 +198,15 @@ export default async function ProductsAdminPage({
                 {p.is_featured && (
                   <span className="rounded-sharp bg-brand-alert/25 px-2 py-0.5 text-xs text-brand-secondary">
                     ★
+                  </span>
+                )}
+                {p.is_b2g1 && (
+                  <span
+                    title={locale === "ar" ? "عرض 2 والتالت هدية مفعّل" : "Buy 2 Get 1 Free offer active"}
+                    className="inline-flex items-center gap-1 rounded-sharp border border-emerald-600/30 bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  >
+                    <Gift size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span>{locale === "ar" ? "2 + 1 هدية" : "2+1 Free"}</span>
                   </span>
                 )}
                 <ProductFormModal

@@ -19,7 +19,7 @@ export function ProductBuyBox({
   locale = "ar",
   dict,
 }: {
-  product: { id: string; slug: string; name: string; price: number; image?: string };
+  product: { id: string; slug: string; name: string; price: number; image?: string; is_b2g1?: boolean };
   variants?: ProductVariantGroup[] | null;
   inStock: boolean;
   locale?: string;
@@ -56,6 +56,7 @@ export function ProductBuyBox({
         ...product,
         id: variantSummary ? `${product.id}__${encodeURIComponent(variantSummary)}` : product.id,
         name: variantSummary ? `${product.name} (${variantSummary})` : product.name,
+        is_b2g1: product.is_b2g1,
       };
 
       add(finalItem, qty);

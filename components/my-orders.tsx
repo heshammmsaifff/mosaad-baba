@@ -77,7 +77,7 @@ export function MyOrders({
                   {it.quantity}
                 </span>
                 <span className="font-mono">
-                  {(it.price * it.quantity).toLocaleString()} {currency}
+                  {(it.price * (it.quantity - (it.free_qty ?? 0))).toLocaleString()} {currency}
                 </span>
               </div>
             ))}

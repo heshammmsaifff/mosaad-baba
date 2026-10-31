@@ -68,6 +68,7 @@ export function ProductForm({
   const featuredFull = !featured && otherFeatured >= MAX_FEATURED_PRODUCTS;
 
   const [bestSeller, setBestSeller] = useState(product?.is_best_seller ?? false);
+  const [b2g1, setB2g1] = useState(product?.is_b2g1 ?? false);
   const otherBestSellers = Math.max(
     0,
     bestSellerCount - (product?.is_best_seller ? 1 : 0),
@@ -644,6 +645,28 @@ export function ProductForm({
                 : isAr
                   ? `${otherBestSellers} من ${MAX_BEST_SELLERS} — متبقي ${MAX_BEST_SELLERS - otherBestSellers}`
                   : `${otherBestSellers} of ${MAX_BEST_SELLERS} — ${MAX_BEST_SELLERS - otherBestSellers} left`}
+            </span>
+          </div>
+        )}
+
+        {canFeature && (
+          <div className="flex flex-col gap-1 rounded-sharp border border-emerald-500/25 bg-emerald-500/5 p-3">
+            <label className="flex items-center gap-2 select-none cursor-pointer">
+              <input
+                type="checkbox"
+                name="is_b2g1"
+                checked={b2g1}
+                onChange={(e) => setB2g1(e.target.checked)}
+                className="h-4 w-4 rounded border-brand-secondary/30 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span className="font-semibold text-emerald-800 dark:text-emerald-400">
+                {isAr ? "🎁 عرض 2+1 هدية (اشتري 2 واحصل على الثالث مجاناً)" : "🎁 Buy 2 Get 1 Free Offer (B2G1)"}
+              </span>
+            </label>
+            <span className="text-xs text-brand-text/65 ps-6">
+              {isAr
+                ? "عند تفعيل هذا العرض، سيحصل العميل تلقائياً على خصم 100% على كل قطعة ثالثة من هذا المنتج في السلة والشيك أوت (مع إمكانية تنويع المقاسات والألوان)."
+                : "When enabled, buying 2 pieces of this product grants the 3rd piece for free in cart and checkout."}
             </span>
           </div>
         )}

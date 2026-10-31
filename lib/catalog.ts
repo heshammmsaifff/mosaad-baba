@@ -30,6 +30,8 @@ export type Product = {
   variants?: ProductVariantGroup[] | null;
   /** Staff-curated badge, not a sales calculation. */
   is_best_seller?: boolean;
+  is_b2g1?: boolean;
+  stock?: number;
 };
 
 export type CategoryRow = {
@@ -63,6 +65,7 @@ export type ProductRow = {
   is_active: boolean;
   is_featured: boolean;
   is_best_seller: boolean;
+  is_b2g1?: boolean;
   home_sort: number;
   seller_id: string | null;
   seller_price: number | null;
@@ -71,7 +74,7 @@ export type ProductRow = {
 };
 
 const PRODUCT_ROW_COLS =
-  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, video_url, variants, is_active, is_featured, is_best_seller, home_sort, seller_id, seller_price";
+  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, video_url, variants, is_active, is_featured, is_best_seller, is_b2g1, home_sort, seller_id, seller_price";
 
 
 /** All categories (staff view; includes inactive). RLS allows staff only. */
@@ -89,6 +92,8 @@ export type AdminProductFilter = {
   sellerId?: string;
   /** Only store-owned products (seller_id IS NULL). */
   storeOnly?: boolean;
+  /** Category ID to filter by. */
+  categoryId?: string;
 };
 
 export type AdminProductPage = {
@@ -113,11 +118,13 @@ export const ADMIN_PRODUCTS_PER_PAGE = 24;
 export async function getAdminProductsPage({
   filter,
   search,
+  category,
   page = 1,
   limit = ADMIN_PRODUCTS_PER_PAGE,
 }: {
   filter?: string | AdminProductFilter;
   search?: string;
+  category?: string;
   page?: number;
   limit?: number;
 } = {}): Promise<AdminProductPage> {
@@ -136,6 +143,25 @@ export async function getAdminProductsPage({
     query = query.eq("seller_id", sellerId);
   } else if (storeOnly) {
     query = query.is("seller_id", null);
+  }
+
+  const catFilter = category ?? (typeof filter === "object" ? filter?.categoryId : undefined);
+  if (catFilter) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(catFilter);
+    if (isUuid) {
+      query = query.eq("category_id", catFilter);
+    } else {
+      const { data: cat } = await supabase
+        .from("mb_categories")
+        .select("id")
+        .eq("slug", catFilter)
+        .maybeSingle();
+      if (cat?.id) {
+        query = query.eq("category_id", cat.id);
+      } else {
+        query = query.eq("category_id", "00000000-0000-0000-0000-000000000000");
+      }
+    }
   }
 
   // PostgREST treats commas and parentheses as or() syntax — strip them.
@@ -245,6 +271,8 @@ export type CatalogFilters = {
   sort?: "newest" | "price_asc" | "price_desc";
   search?: string;
   rating?: number;
+  /** Only products on the Buy 2 Get 1 offer. */
+  b2g1?: boolean;
   page?: number;
   limit?: number;
 };
@@ -272,7 +300,7 @@ export async function getCatalogProductsPaginated(
   let query = supabase
     .from("mb_products")
     .select(
-      "id, slug, name_ar, name_en, price, compare_at_price, currency, images, is_best_seller",
+      "id, slug, name_ar, name_en, price, compare_at_price, currency, images, is_best_seller, is_b2g1, variants, stock",
       { count: "exact" },
     )
     .eq("is_active", true);
@@ -295,6 +323,7 @@ export async function getCatalogProductsPaginated(
     if (sub?.id) query = query.eq("sub_category_id", sub.id);
     else return { products: [], totalCount: 0, hasMore: false, page, limit };
   }
+  if (filters.b2g1) query = query.eq("is_b2g1", true);
   if (filters.search) {
     const q = `%${filters.search}%`;
     query = query.or(
@@ -419,6 +448,7 @@ export type SubCategoryRow = {
 };
 
 export type OrderItem = {
+  free_qty?: number;
   product_id: string;
   name_ar?: string;
   name_en?: string;

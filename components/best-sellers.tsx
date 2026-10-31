@@ -2,6 +2,7 @@ import { Flame } from "lucide-react";
 import { getBestSellersCached, getProductRatingsCached } from "@/lib/cached";
 import { MAX_BEST_SELLERS } from "@/lib/featured";
 import { ProductCard, type ProductCardDict } from "@/components/product-card";
+import { toProductCardData } from "@/lib/product-card";
 import { SectionHeading } from "@/components/section-heading";
 import type { Locale } from "@/i18n/config";
 
@@ -37,29 +38,13 @@ export async function BestSellers({
         </div>
 
         <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-          {products.map((p) => {
-            const img = p.images?.[0];
-            const name = locale === "ar" ? p.name_ar : p.name_en;
-            return (
-              <ProductCard
-                key={p.id}
-                dict={productDict}
-                product={{
-                  id: p.id,
-                  slug: p.slug,
-                  name,
-                  price: Number(p.price),
-                  compareAt:
-                    p.compare_at_price != null ? Number(p.compare_at_price) : null,
-                  image: img?.url,
-                  alt: (locale === "ar" ? img?.alt_ar : img?.alt_en) ?? name,
-                  href: `/${locale}/product/${p.slug}`,
-                  rating: ratings[p.id],
-                  bestSeller: true,
-                }}
-              />
-            );
-          })}
+          {products.map((p) => (
+            <ProductCard
+              key={p.id}
+              dict={productDict}
+              product={toProductCardData({ ...p, is_best_seller: true }, locale, ratings[p.id])}
+            />
+          ))}
         </div>
       </div>
     </section>

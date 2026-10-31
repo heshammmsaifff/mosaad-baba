@@ -88,6 +88,9 @@ async function readImageColumnsDirectly(
     if (error) return null;
     for (const row of data ?? []) urls.push(...extractCloudinaryUrls(row.image_url));
   }
+  const { data: importers, error: importersError } = await supabase.from("mb_importers").select("images");
+  if (importersError) return null;
+  for (const row of importers ?? []) urls.push(...extractCloudinaryUrls(row.images));
   return urls;
 }
 

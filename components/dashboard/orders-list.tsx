@@ -24,6 +24,7 @@ export type OrderItem = {
   color_name_en?: string;
   quantity: number;
   price: number;
+  free_qty?: number;
 };
 
 export type Order = {
@@ -41,6 +42,7 @@ export type Order = {
   created_at: string;
   coupon_code?: string | null;
   discount_amount?: number | null;
+  b2g1_discount?: number | null;
   shipping_fee?: number | null;
   payment_method?: string | null;
   payment_status?: string | null;
@@ -169,6 +171,7 @@ export function OrdersList({
         </div>
         <div class="text-end">
           <span class="font-mono">${item.quantity} x ${item.price} ${locale === "ar" ? "ج.م" : "EGP"}</span>
+          ${item.free_qty ? `<span class="block text-emerald-700 font-semibold">${locale === "ar" ? `${item.free_qty} هدية` : `${item.free_qty} free`}</span>` : ""}
         </div>
       </div>
     `,
@@ -189,6 +192,9 @@ export function OrdersList({
             <h4 class="font-bold text-xs border-b border-brand-secondary/15 pb-1 mb-2">${locale === "ar" ? "المنتجات المطلوبة" : "Ordered Products"}</h4>
             ${itemsHtml}
           </div>
+          ${Number(order.b2g1_discount) > 0 ? `<div class="flex justify-between text-xs mt-3 text-emerald-700 font-semibold"><span>${locale === "ar" ? "خصم عرض 2+1" : "Buy 2 Get 1 offer"}:</span><span class="font-mono">-${order.b2g1_discount}</span></div>` : ""}
+          ${Number(order.discount_amount) > 0 ? `<div class="flex justify-between text-xs mt-1"><span>${locale === "ar" ? "خصم الكوبون" : "Coupon"}:</span><span class="font-mono">-${order.discount_amount}</span></div>` : ""}
+          ${Number(order.shipping_fee) > 0 ? `<div class="flex justify-between text-xs mt-1"><span>${locale === "ar" ? "الشحن" : "Shipping"}:</span><span class="font-mono">${order.shipping_fee}</span></div>` : ""}
           <div class="flex justify-between font-bold text-sm mt-3 pt-3 border-t border-brand-secondary/15">
             <span>${locale === "ar" ? "الإجمالي" : "Total"}:</span>
             <span class="font-mono text-brand-primary">${order.total_price} ${locale === "ar" ? "ج.م" : "EGP"}</span>

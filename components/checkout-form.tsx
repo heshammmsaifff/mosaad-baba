@@ -62,7 +62,7 @@ export function CheckoutForm({
   /** True only when PAYMENTS_ENABLED + Kashier keys are configured. */
   paymentsEnabled?: boolean;
 }) {
-  const { items, total, clear } = useCart();
+  const { items, total, subtotal: rawSubtotal, b2g1Discount, clear, refresh } = useCart();
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     placeOrder,
     {},
@@ -78,6 +78,7 @@ export function CheckoutForm({
 
   // Track InitiateCheckout on initial load
   useEffect(() => {
+    refresh();
     if (items.length > 0) {
       fbq.event("InitiateCheckout", {
         content_type: "product",
@@ -108,6 +109,7 @@ export function CheckoutForm({
           state.orderNumber ? `?order=${state.orderNumber}` : ""
         }`;
     } else if (state.error) {
+      if (state.refreshCart) refresh();
       Swal.fire({
         title: dict.errorTitle,
         text: state.error || dict.errorText,
@@ -117,7 +119,7 @@ export function CheckoutForm({
         customClass: { popup: "rounded-sharp" },
       });
     }
-  }, [state, dict, clear, locale, items, total]);
+  }, [state, dict, clear, refresh, locale, items, total]);
 
   const handleVerifyCoupon = async () => {
     if (!couponCodeInput.trim()) return;
@@ -177,18 +179,19 @@ export function CheckoutForm({
   }
 
   // Calculations
-  const subtotal = total;
+  const subtotal = rawSubtotal || items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const afterB2G1 = Math.max(0, subtotal - (b2g1Discount || 0));
   let discount = 0;
   if (verifiedCoupon && verifiedCoupon.valid && verifiedCoupon.discount_value) {
     if (verifiedCoupon.discount_type === "percentage") {
-      discount = (verifiedCoupon.discount_value / 100) * subtotal;
+      discount = (verifiedCoupon.discount_value / 100) * afterB2G1;
     } else if (verifiedCoupon.discount_type === "fixed") {
       discount = verifiedCoupon.discount_value;
     }
-    if (discount > subtotal) discount = subtotal;
+    if (discount > afterB2G1) discount = afterB2G1;
   }
-  const afterDiscount = subtotal - discount;
-  const shipping = shippingFee(gov, subtotal);
+  const afterDiscount = afterB2G1 - discount;
+  const shipping = shippingFee(gov, afterB2G1);
   const finalTotal = afterDiscount + shipping;
   const govName =
     GOVERNORATES.find((g) => g.key === gov)?.[
@@ -445,6 +448,15 @@ export function CheckoutForm({
               {subtotal.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
             </span>
           </div>
+
+          {b2g1Discount > 0 && (
+            <div className="flex items-center justify-between text-xs text-emerald-600 font-semibold">
+              <span>{locale === "ar" ? "خصم عرض (2+1 هدية)" : "B2G1 Offer Discount"}</span>
+              <span className="font-mono">
+                -{b2g1Discount.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+              </span>
+            </div>
+          )}
 
           {discount > 0 && (
             <div className="flex items-center justify-between text-xs text-green-600 font-semibold">

@@ -133,7 +133,7 @@ async function selectAllActiveProducts<T>(columns: string): Promise<T[]> {
 }
 
 const PRODUCT_CARD_COLS =
-  "id, slug, name_ar, name_en, price, compare_at_price, currency, images, is_best_seller";
+  "id, slug, name_ar, name_en, price, compare_at_price, currency, images, is_best_seller, is_b2g1, variants, stock";
 
 export const getFeaturedProductsCached = unstable_cache(
   async (limit = MAX_FEATURED_PRODUCTS): Promise<Product[]> => {
@@ -189,8 +189,24 @@ export const getNewArrivalsCached = unstable_cache(
   { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
 );
 
+export const getB2G1ProductsCached = unstable_cache(
+  async (limit = 4): Promise<Product[]> => {
+    const supabase = createAnonClient();
+    const { data } = await supabase
+      .from("mb_products")
+      .select(PRODUCT_CARD_COLS)
+      .eq("is_active", true)
+      .eq("is_b2g1", true)
+      .order("b2g1_since", { ascending: false, nullsFirst: false })
+      .limit(limit);
+    return (data as Product[]) ?? [];
+  },
+  ["mb-b2g1-products"],
+  { tags: [CACHE_TAGS.catalog], revalidate: REVALIDATE },
+);
+
 const PRODUCT_DETAIL_COLS =
-  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, is_best_seller, category_id, mb_categories(slug, name_ar, name_en)";
+  "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, is_best_seller, is_b2g1, category_id, mb_categories(slug, name_ar, name_en)";
 
 async function queryProductBySlug(slug: string): Promise<ProductDetail | null> {
   const supabase = createAnonClient();

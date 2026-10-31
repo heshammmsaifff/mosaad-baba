@@ -71,6 +71,11 @@ export default async function SellerSalesPage({
                           <span className="ms-1 font-mono text-brand-text/50">
                             ×{it.quantity ?? 1}
                           </span>
+                          {it.free_qty ? (
+                            <span className="ms-1 text-emerald-700">
+                              ({isAr ? `${it.free_qty} هدية` : `${it.free_qty} free`})
+                            </span>
+                          ) : null}
                         </li>
                       ))}
                     </ul>

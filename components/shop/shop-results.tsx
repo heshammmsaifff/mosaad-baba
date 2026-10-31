@@ -2,6 +2,7 @@ import { getCatalogProductsPaginated, type CatalogFilters } from "@/lib/catalog"
 import { getProductRatings } from "@/lib/reviews";
 import { ShopInfiniteGrid } from "@/components/shop/shop-infinite-grid";
 import type { ProductCardData, ProductCardDict } from "@/components/product-card";
+import { toProductCardData } from "@/lib/product-card";
 import type { Locale } from "@/i18n/config";
 
 type SearchParams = { [key: string]: string | string[] | undefined };
@@ -38,6 +39,7 @@ export async function ShopResults({
         : "newest",
     search: get("search") || undefined,
     rating: rating && rating >= 1 && rating <= 5 ? rating : undefined,
+    b2g1: get("offer") === "b2g1" || undefined,
     page: 1,
     limit: 24,
   };
@@ -47,25 +49,12 @@ export async function ShopResults({
   const ratings = await getProductRatings(res.products.map((p) => p.id));
   const view = get("view") === "list" ? "list" : "grid";
 
-  const initialItems: ProductCardData[] = res.products.map((p) => {
-    const img = p.images?.[0];
-    const name = locale === "ar" ? p.name_ar : p.name_en;
-    return {
-      id: p.id,
-      slug: p.slug,
-      name,
-      price: Number(p.price),
-      compareAt: p.compare_at_price != null ? Number(p.compare_at_price) : null,
-      image: img?.url,
-      alt: (locale === "ar" ? img?.alt_ar : img?.alt_en) ?? name,
-      href: `/${locale}/product/${p.slug}`,
-      rating: ratings[p.id],
-      bestSeller: p.is_best_seller ?? false,
-    };
-  });
+  const initialItems: ProductCardData[] = res.products.map((p) =>
+    toProductCardData(p, locale, ratings[p.id])
+  );
 
   // Re-mount cleanly whenever filter criteria change
-  const filtersKey = `${filters.category ?? ""}-${filters.subcategory ?? ""}-${filters.search ?? ""}-${filters.minPrice ?? ""}-${filters.maxPrice ?? ""}-${filters.sort ?? ""}-${filters.rating ?? ""}`;
+  const filtersKey = `${filters.category ?? ""}-${filters.subcategory ?? ""}-${filters.search ?? ""}-${filters.minPrice ?? ""}-${filters.maxPrice ?? ""}-${filters.sort ?? ""}-${filters.rating ?? ""}-${filters.b2g1 ?? ""}`;
 
   return (
     <ShopInfiniteGrid

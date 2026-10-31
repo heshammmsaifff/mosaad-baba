@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Flame } from "lucide-react";
+import { Flame, Gift } from "lucide-react";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
 import { localeAlternates, SITE_URL } from "@/lib/seo";
 import { ProductGallery } from "@/components/product/product-gallery";
@@ -14,6 +14,8 @@ import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { RecentlyViewed, RecentlyViewedTracker } from "@/components/recently-viewed";
 import { getProductRatings } from "@/lib/reviews";
 import { ProductCard } from "@/components/product-card";
+import { toProductCardData } from "@/lib/product-card";
+import { B2G1Visual } from "@/components/product/b2g1-visual";
 import { SectionHeading } from "@/components/section-heading";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -225,7 +227,19 @@ export default async function ProductPage({
           ]}
         />
         <div className="grid gap-10 lg:grid-cols-2">
-          <ProductGallery images={images} videoUrl={product.video_url} alt={name} />
+          <ProductGallery
+            images={images}
+            videoUrl={product.video_url}
+            alt={name}
+            badge={
+              product.is_b2g1 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-sharp bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-lg ring-1 ring-white/40">
+                  <Gift size={14} className="shrink-0" />
+                  {isAr ? "عرض 2 + 1 هدية" : "Buy 2 Get 1 Free Offer"}
+                </span>
+              ) : null
+            }
+          />
 
           <div className="flex flex-col gap-5">
             {categoryName && (
@@ -233,6 +247,17 @@ export default async function ProductPage({
                 {categoryName}
               </span>
             )}
+
+            {product.is_b2g1 && (
+              <B2G1Visual
+                image={images[0]?.url}
+                name={name}
+                price={price}
+                currency={dict.product.currency}
+                isAr={isAr}
+              />
+            )}
+
             {product.is_best_seller && (
               <span className="inline-flex w-fit items-center gap-1.5 rounded-sharp bg-brand-alert px-3 py-1 text-xs font-bold text-brand-text shadow-sm">
                 <Flame size={13} className="shrink-0" />
@@ -278,7 +303,7 @@ export default async function ProductPage({
             <div className="mt-2 flex items-end gap-3">
               <div className="flex-1">
                 <ProductBuyBox
-                  product={{ id: product.id, slug: product.slug, name, price, image: images[0]?.url }}
+                  product={{ id: product.id, slug: product.slug, name, price, image: images[0]?.url, is_b2g1: product.is_b2g1 }}
                   variants={product.variants}
                   inStock={inStock}
                   locale={locale}
@@ -318,27 +343,13 @@ export default async function ProductPage({
           <section className="mt-16">
             <SectionHeading title={dict.product.related} />
             <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-              {related.map((r) => {
-                const img = r.images?.[0];
-                const rname = isAr ? r.name_ar : r.name_en;
-                return (
-                  <ProductCard
-                    key={r.id}
-                    dict={dict.product}
-                    product={{
-                      id: r.id,
-                      slug: r.slug,
-                      name: rname,
-                      price: Number(r.price),
-                      compareAt: r.compare_at_price != null ? Number(r.compare_at_price) : null,
-                      image: img?.url,
-                      alt: (isAr ? img?.alt_ar : img?.alt_en) ?? rname,
-                      href: `/${locale}/product/${r.slug}`,
-                      bestSeller: r.is_best_seller ?? false,
-                    }}
-                  />
-                );
-              })}
+              {related.map((r) => (
+                <ProductCard
+                  key={r.id}
+                  dict={dict.product}
+                  product={toProductCardData(r, locale)}
+                />
+              ))}
             </div>
           </section>
         )}
@@ -346,7 +357,7 @@ export default async function ProductPage({
         <RecentlyViewed
           locale={locale}
           title={dict.product.recentlyViewed}
-          currency={dict.product.currency}
+          productDict={dict.product}
           excludeId={product.id}
         />
       </div>
