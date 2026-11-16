@@ -2,13 +2,13 @@ import type { Locale } from "@/i18n/config";
 
 /**
  * Public site origin used for canonical URLs, hreflang, sitemap, and OG images.
- * Set NEXT_PUBLIC_SITE_URL in production (e.g. https://mosaad-baba.com).
+ * Never derived from VERCEL_URL: that is the per-deployment *.vercel.app host,
+ * and it leaked into canonicals, the sitemap and robots.txt in production.
+ * Override with NEXT_PUBLIC_SITE_URL (e.g. http://localhost:3000 in .env.local).
  */
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : "http://localhost:3000");
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://mosaadbaba.com"
+).replace(/\/+$/, "");
 
 /**
  * Canonical + hreflang alternates for a path (path WITHOUT the locale prefix,
