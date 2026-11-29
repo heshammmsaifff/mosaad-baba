@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import Link from "@/components/market/market-link";
 import { Suspense } from "react";
 import { LayoutDashboard } from "lucide-react";
-import { getSessionUser, canAccessDashboard } from "@/lib/auth";
+import { getSessionUser, canAccessDashboard, isStaff } from "@/lib/auth";
+import { DeleteAccountButton } from "@/components/delete-account-button";
 import { getMyOrders } from "@/lib/catalog";
 import { ProfileInfo } from "@/components/profile-info";
 import { MyOrders } from "@/components/my-orders";
@@ -92,6 +93,7 @@ async function ProfilePanel({
           variant="outline"
           className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200"
         />
+        {!isStaff(user.role) && <DeleteAccountButton locale={locale} />}
       </aside>
 
       {/* Content */}

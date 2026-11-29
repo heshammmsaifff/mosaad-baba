@@ -124,6 +124,6 @@ export const config = {
      * and never need a locale prefix or a session, so keeping them out of the
      * matcher avoids waking a function for them at all.
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|json|webmanifest|woff|woff2|ttf|mp4)$).*)",
+    "/((?!api|\\.well-known|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|json|webmanifest|woff|woff2|ttf|mp4)$).*)",
   ],
 };

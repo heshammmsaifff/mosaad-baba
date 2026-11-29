@@ -18,6 +18,7 @@ import "../../globals.css";
 import { SITE_URL, localeAlternates, siteUrl } from "@/lib/seo";
 import { isMarket, markets, type Market } from "@/lib/market";
 import { MarketProvider } from "@/components/market/market-provider";
+import { NativeBridge } from "@/components/native/native-bridge";
 import { toMarket } from "@/lib/market";
 
 export async function generateMetadata({
@@ -207,6 +208,7 @@ export default async function LocaleLayout({
                   }
                 />
                 <PresenceHeartbeat />
+                <NativeBridge locale={locale} />
               </SocialLinksProvider>
             </WishlistProvider>
           </CartProvider>

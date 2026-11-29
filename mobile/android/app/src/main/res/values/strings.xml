@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">مسعد بابا</string>
+    <string name="title_activity_main">مسعد بابا</string>
+    <string name="package_name">com.mosaadbaba.app</string>
+    <string name="custom_url_scheme">com.mosaadbaba.app</string>
+</resources>

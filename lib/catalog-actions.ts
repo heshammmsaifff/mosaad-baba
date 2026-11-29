@@ -13,6 +13,7 @@ import { calcCommission } from "@/lib/commission";
 import { toLocale, locales, type Locale } from "@/i18n/config";
 import { slugify } from "@/lib/slug";
 import { requestMarket } from "@/lib/market-server";
+import { sendPushToUser } from "@/lib/push";
 import { MARKET_INFO, markets, type Market } from "@/lib/market";
 import { VIDEO_UPLOADS_ENABLED } from "@/lib/features";
 import { orderImages, type StoredImage } from "@/lib/image-order";
@@ -644,6 +645,28 @@ export async function deleteContactMessage(formData: FormData): Promise<DeleteRe
 }
 
 
+function orderStatusPush(
+  status: string,
+  orderNumber: number,
+  locale: string,
+): { title: string; body: string } | null {
+  const ar: Record<string, string> = {
+    processing: "طلبك بيتجهز دلوقتي",
+    shipped: "طلبك اتشحن وفي الطريق ليك",
+    completed: "طلبك وصل. شكراً إنك اخترت مسعد بابا",
+    cancelled: "تم إلغاء طلبك",
+  };
+  const en: Record<string, string> = {
+    processing: "Your order is being prepared",
+    shipped: "Your order has shipped and is on its way",
+    completed: "Your order was delivered. Thanks for shopping with Mosaad Baba",
+    cancelled: "Your order was cancelled",
+  };
+  const body = (locale === "ar" ? ar : en)[status];
+  if (!body) return null;
+  return { title: locale === "ar" ? `طلب #${orderNumber}` : `Order #${orderNumber}`, body };
+}
+
 export async function updateOrderStatus(formData: FormData): Promise<FormState> {
   try {
     await requireStaff();
@@ -652,12 +675,25 @@ export async function updateOrderStatus(formData: FormData): Promise<FormState> 
     const id = str(formData, "id");
     const status = str(formData, "status");
 
-    const { error } = await supabase
+    const { data: order, error } = await supabase
       .from("mb_orders")
       .update({ status })
-      .eq("id", id);
+      .eq("id", id)
+      .select("order_number, user_id, market")
+      .maybeSingle();
 
     if (error) return { error: error.message };
+
+    // Tell the customer's phone (app users only; no-op until Firebase is set up).
+    if (order?.user_id) {
+      await sendPushToUser(order.user_id, (deviceLocale) => {
+        const text = orderStatusPush(status, order.order_number, deviceLocale);
+        return text && {
+          ...text,
+          url: `${order.market === "sa" ? "/sa" : ""}/${deviceLocale}/protected`,
+        };
+      });
+    }
 
     revalidatePath(`/${locale}/dashboard/orders`);
     return { ok: true };
