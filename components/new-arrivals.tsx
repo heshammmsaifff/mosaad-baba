@@ -1,25 +1,28 @@
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { getNewArrivalsCached, getProductRatingsCached } from "@/lib/cached";
 import { ProductCard, type ProductCardDict } from "@/components/product-card";
 import { toProductCardData } from "@/lib/product-card";
 import type { Locale } from "@/i18n/config";
+import type { Market } from "@/lib/market";
 
 /** "New arrivals" — the 4 most recently added active products. */
 export async function NewArrivals({
   locale,
+  market,
   title,
   sub,
   viewAllLabel,
   productDict,
 }: {
   locale: Locale;
+  market: Market;
   title: string;
   sub: string;
   viewAllLabel: string;
   productDict: ProductCardDict;
 }) {
-  const products = await getNewArrivalsCached(4);
+  const products = await getNewArrivalsCached(market, 4);
   if (!products.length) return null;
   const ratings = await getProductRatingsCached(products.map((p) => p.id));
 

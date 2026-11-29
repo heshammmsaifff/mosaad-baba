@@ -17,6 +17,7 @@ export type NewOrderNotification = {
   city: string;
   address: string;
   total: number;
+  currency: string;
   shippingFee: number;
   discount: number;
   b2g1Discount: number;
@@ -36,7 +37,7 @@ export async function notifyAdminNewOrder(
   const rows = order.items
     .map(
       (i) =>
-        `<tr><td style="padding:6px 12px;border-bottom:1px solid #eee">${esc(i.name)}</td><td style="padding:6px 12px;border-bottom:1px solid #eee">×${i.quantity}${i.freeQty ? ` (${i.freeQty} free)` : ""}</td><td style="padding:6px 12px;border-bottom:1px solid #eee">${i.price} EGP</td></tr>`,
+        `<tr><td style="padding:6px 12px;border-bottom:1px solid #eee">${esc(i.name)}</td><td style="padding:6px 12px;border-bottom:1px solid #eee">×${i.quantity}${i.freeQty ? ` (${i.freeQty} free)` : ""}</td><td style="padding:6px 12px;border-bottom:1px solid #eee">${i.price} ${order.currency}</td></tr>`,
     )
     .join("");
 
@@ -49,10 +50,10 @@ export async function notifyAdminNewOrder(
          <strong>Address:</strong> ${esc(order.address)}</p>
       <table style="border-collapse:collapse;width:100%">${rows}</table>
       <p style="margin-top:12px">
-        Shipping: ${order.shippingFee} EGP<br/>
-        ${order.b2g1Discount > 0 ? `Buy 2 Get 1 offer: -${order.b2g1Discount} EGP<br/>` : ""}
-        ${order.discount > 0 ? `Discount: -${order.discount} EGP<br/>` : ""}
-        <strong style="color:#1F4E5B;font-size:16px">Total: ${order.total} EGP</strong>
+        Shipping: ${order.shippingFee} ${order.currency}<br/>
+        ${order.b2g1Discount > 0 ? `Buy 2 Get 1 offer: -${order.b2g1Discount} ${order.currency}<br/>` : ""}
+        ${order.discount > 0 ? `Discount: -${order.discount} ${order.currency}<br/>` : ""}
+        <strong style="color:#1F4E5B;font-size:16px">Total: ${order.total} ${order.currency}</strong>
       </p>
     </div>`;
 
@@ -66,7 +67,7 @@ export async function notifyAdminNewOrder(
       body: JSON.stringify({
         from: process.env.NOTIFY_FROM_EMAIL || "Mosaad Baba <onboarding@resend.dev>",
         to: [to],
-        subject: `New order #${order.orderNumber} — ${order.fullName} (${order.total} EGP)`,
+        subject: `New order #${order.orderNumber} — ${order.fullName} (${order.total} ${order.currency})`,
         html,
       }),
     });

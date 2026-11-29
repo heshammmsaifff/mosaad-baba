@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requestMarket } from "@/lib/market-server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser, isStaff } from "@/lib/auth";
 import { uploadImage, HERO_FOLDER } from "@/lib/cloudinary";
@@ -96,10 +97,13 @@ export async function saveHeroSlide(
       const { error } = await supabase
         .from("mb_hero_slides")
         .update(payload)
-        .eq("id", id);
+        .eq("id", id)
+        .eq("market", await requestMarket());
       if (error) return { error: error.message };
     } else {
-      const { error } = await supabase.from("mb_hero_slides").insert(payload);
+      const { error } = await supabase
+        .from("mb_hero_slides")
+        .insert({ ...payload, market: await requestMarket() });
       if (error) return { error: error.message };
     }
 

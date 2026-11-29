@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { useRouter } from "next/navigation";
 import { SafeImage } from "@/components/safe-image";
 import Swal from "sweetalert2";

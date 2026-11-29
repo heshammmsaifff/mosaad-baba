@@ -8,6 +8,7 @@ import type { FeaturedReview, RatingSummary, Review } from "@/lib/reviews";
 import type { DonationMethod } from "@/lib/donation";
 import type { Importer } from "@/lib/importer-types";
 import { MAX_BEST_SELLERS, MAX_FEATURED_PRODUCTS } from "@/lib/featured";
+import type { Market } from "@/lib/market";
 
 /**
  * Cached, cookie-free reads for public storefront content.
@@ -59,11 +60,12 @@ export const getVisibleSocialLinksCached = unstable_cache(
 );
 
 export const getHomeCategoriesCached = unstable_cache(
-  async (): Promise<Category[]> => {
+  async (market: Market): Promise<Category[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_categories")
       .select("id, slug, name_ar, name_en, image_url")
+      .eq("market", market)
       .eq("is_active", true)
       .eq("show_on_home", true)
       .order("sort_order", { ascending: true });
@@ -74,11 +76,12 @@ export const getHomeCategoriesCached = unstable_cache(
 );
 
 export const getActiveCategoriesCached = unstable_cache(
-  async (): Promise<Category[]> => {
+  async (market: Market): Promise<Category[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_categories")
       .select("id, slug, name_ar, name_en, image_url")
+      .eq("market", market)
       .eq("is_active", true)
       .order("sort_order", { ascending: true });
     return (data as Category[]) ?? [];
@@ -88,11 +91,12 @@ export const getActiveCategoriesCached = unstable_cache(
 );
 
 export const getAllSubCategoriesCached = unstable_cache(
-  async (): Promise<SubCategoryRow[]> => {
+  async (market: Market): Promise<SubCategoryRow[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_sub_categories")
       .select("id, slug, name_ar, name_en, category_id, mb_categories(name_ar, name_en)")
+      .eq("market", market)
       .order("created_at", { ascending: false });
 
     if (!data) return [];
@@ -116,13 +120,14 @@ export const getAllSubCategoriesCached = unstable_cache(
  */
 const PAGE_SIZE = 1000;
 
-async function selectAllActiveProducts<T>(columns: string): Promise<T[]> {
+async function selectAllActiveProducts<T>(market: Market, columns: string): Promise<T[]> {
   const supabase = createAnonClient();
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from("mb_products")
       .select(columns)
+      .eq("market", market)
       .eq("is_active", true)
       .range(from, from + PAGE_SIZE - 1);
     if (error || !data || data.length === 0) break;
@@ -136,11 +141,12 @@ const PRODUCT_CARD_COLS =
   "id, slug, name_ar, name_en, price, compare_at_price, currency, images, is_best_seller, is_b2g1, variants, stock";
 
 export const getFeaturedProductsCached = unstable_cache(
-  async (limit = MAX_FEATURED_PRODUCTS): Promise<Product[]> => {
+  async (market: Market, limit = MAX_FEATURED_PRODUCTS): Promise<Product[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_products")
       .select(PRODUCT_CARD_COLS)
+      .eq("market", market)
       .eq("is_active", true)
       .eq("is_featured", true)
       // home_sort is 0 on every product, so without a tie-break Postgres could
@@ -156,11 +162,12 @@ export const getFeaturedProductsCached = unstable_cache(
 );
 
 export const getBestSellersCached = unstable_cache(
-  async (limit = MAX_BEST_SELLERS): Promise<Product[]> => {
+  async (market: Market, limit = MAX_BEST_SELLERS): Promise<Product[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_products")
       .select(PRODUCT_CARD_COLS)
+      .eq("market", market)
       .eq("is_active", true)
       .eq("is_best_seller", true)
       // Same tie-break as the featured shelf: home_sort is 0 everywhere.
@@ -175,11 +182,12 @@ export const getBestSellersCached = unstable_cache(
 );
 
 export const getNewArrivalsCached = unstable_cache(
-  async (limit = 4): Promise<Product[]> => {
+  async (market: Market, limit = 4): Promise<Product[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_products")
       .select(PRODUCT_CARD_COLS)
+      .eq("market", market)
       .eq("is_active", true)
       .order("created_at", { ascending: false })
       .limit(limit);
@@ -190,11 +198,12 @@ export const getNewArrivalsCached = unstable_cache(
 );
 
 export const getB2G1ProductsCached = unstable_cache(
-  async (limit = 4): Promise<Product[]> => {
+  async (market: Market, limit = 4): Promise<Product[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_products")
       .select(PRODUCT_CARD_COLS)
+      .eq("market", market)
       .eq("is_active", true)
       .eq("is_b2g1", true)
       .order("b2g1_since", { ascending: false, nullsFirst: false })
@@ -208,11 +217,12 @@ export const getB2G1ProductsCached = unstable_cache(
 const PRODUCT_DETAIL_COLS =
   "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, stock, sku, images, video_url, variants, is_best_seller, is_b2g1, category_id, mb_categories(slug, name_ar, name_en)";
 
-async function queryProductBySlug(slug: string): Promise<ProductDetail | null> {
+async function queryProductBySlug(market: Market, slug: string): Promise<ProductDetail | null> {
   const supabase = createAnonClient();
   const { data } = await supabase
     .from("mb_products")
     .select(PRODUCT_DETAIL_COLS)
+    .eq("market", market)
     .eq("slug", slug)
     .eq("is_active", true)
     .maybeSingle();
@@ -239,7 +249,9 @@ const fetchProductBySlugUncached = unstable_cache(
 const fetchProductBySlugFresh = cache(queryProductBySlug);
 
 /** Deduplicated within single request pass via React.cache + cached across requests via unstable_cache */
-export const getProductBySlugCached = cache((slug: string) => fetchProductBySlugUncached(slug));
+export const getProductBySlugCached = cache((market: Market, slug: string) =>
+  fetchProductBySlugUncached(market, slug),
+);
 
 /**
  * Every active product slug, under ONE cache key.
@@ -250,8 +262,8 @@ export const getProductBySlugCached = cache((slug: string) => fetchProductBySlug
  * without ever touching a per-slug key.
  */
 const fetchActiveProductSlugs = unstable_cache(
-  async (): Promise<string[]> => {
-    const rows = await selectAllActiveProducts<{ slug: string }>("slug");
+  async (market: Market): Promise<string[]> => {
+    const rows = await selectAllActiveProducts<{ slug: string }>(market, "slug");
     return rows.map((r) => r.slug).filter(Boolean);
   },
   ["mb-active-product-slugs"],
@@ -259,13 +271,13 @@ const fetchActiveProductSlugs = unstable_cache(
 );
 
 /** Set form of the slug list, deduplicated per request. */
-export const getActiveProductSlugSet = cache(async (): Promise<Set<string>> => {
-  return new Set(await fetchActiveProductSlugs());
+export const getActiveProductSlugSet = cache(async (market: Market): Promise<Set<string>> => {
+  return new Set(await fetchActiveProductSlugs(market));
 });
 
 /** True when `slug` belongs to an active product. */
-export async function isKnownProductSlug(slug: string): Promise<boolean> {
-  return (await getActiveProductSlugSet()).has(slug);
+export async function isKnownProductSlug(market: Market, slug: string): Promise<boolean> {
+  return (await getActiveProductSlugSet(market)).has(slug);
 }
 
 /**
@@ -280,14 +292,16 @@ export async function isKnownProductSlug(slug: string): Promise<boolean> {
  *   until the slug set next refreshes.
  */
 export async function getProductBySlugSafe(
+  market: Market,
   slug: string,
 ): Promise<ProductDetail | null> {
-  if (await isKnownProductSlug(slug)) return getProductBySlugCached(slug);
-  return fetchProductBySlugFresh(slug);
+  if (await isKnownProductSlug(market, slug)) return getProductBySlugCached(market, slug);
+  return fetchProductBySlugFresh(market, slug);
 }
 
 export const getRelatedProductsCached = unstable_cache(
   async (
+    market: Market,
     categoryId: string | null,
     excludeId: string,
     limit = 4,
@@ -296,6 +310,7 @@ export const getRelatedProductsCached = unstable_cache(
     let query = supabase
       .from("mb_products")
       .select(PRODUCT_CARD_COLS)
+      .eq("market", market)
       .eq("is_active", true)
       .neq("id", excludeId)
       .limit(limit);
@@ -308,13 +323,14 @@ export const getRelatedProductsCached = unstable_cache(
 );
 
 export const getActiveHeadersCached = unstable_cache(
-  async (): Promise<HeaderRow[]> => {
+  async (market: Market): Promise<HeaderRow[]> => {
     const supabase = createAnonClient();
     const { data } = await supabase
       .from("mb_headers")
       .select(
         "id, title_ar, title_en, subtitle_ar, subtitle_en, image_url, link, is_active, created_at",
       )
+      .eq("market", market)
       .eq("is_active", true)
       .order("created_at", { ascending: false });
     return (data as HeaderRow[]) ?? [];
@@ -323,13 +339,13 @@ export const getActiveHeadersCached = unstable_cache(
   { tags: [CACHE_TAGS.headers], revalidate: REVALIDATE },
 );
 
-export const getActiveHeaderCached = async (): Promise<HeaderRow | null> => {
-  const headers = await getActiveHeadersCached();
+export const getActiveHeaderCached = async (market: Market): Promise<HeaderRow | null> => {
+  const headers = await getActiveHeadersCached(market);
   return headers[0] ?? null;
 };
 
 export const getActiveHeroSlidesCached = unstable_cache(
-  async (): Promise<HeroSlideRow[]> => {
+  async (market: Market): Promise<HeroSlideRow[]> => {
     try {
       const supabase = createAnonClient();
       const { data, error } = await supabase
@@ -337,6 +353,7 @@ export const getActiveHeroSlidesCached = unstable_cache(
         .select(
           "id, image_url, title_ar, title_en, subtitle_ar, subtitle_en, kicker_ar, kicker_en, badge_ar, badge_en, cta_text_ar, cta_text_en, cta_link, title_color, title_size, subtitle_color, subtitle_size, sort_order, is_active, created_at, updated_at",
         )
+      .eq("market", market)
         .eq("is_active", true)
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false });
@@ -428,12 +445,12 @@ export type CategoryProductCounts = {
 
 /** Count active products grouped by category and subcategory (for "Coming Soon" badges). */
 export const getCategoryProductCountsCached = unstable_cache(
-  async (): Promise<CategoryProductCounts> => {
+  async (market: Market): Promise<CategoryProductCounts> => {
     // Paginated: a plain select stops at 1000 rows and undercounts the catalog.
     const data = await selectAllActiveProducts<{
       category_id: string | null;
       sub_category_id: string | null;
-    }>("category_id, sub_category_id");
+    }>(market, "category_id, sub_category_id");
 
     const byCategory: Record<string, number> = {};
     const bySubCategory: Record<string, number> = {};

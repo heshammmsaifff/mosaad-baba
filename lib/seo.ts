@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import { defaultMarket, marketPrefix, type Market } from "@/lib/market";
 
 /**
  * Public site origin used for canonical URLs, hreflang, sitemap, and OG images.
@@ -14,13 +15,23 @@ export const SITE_URL = (
  * Canonical + hreflang alternates for a path (path WITHOUT the locale prefix,
  * e.g. "/about" or "/product/some-slug"; use "" for the home page).
  */
-export function localeAlternates(path: string, locale: Locale) {
+export function localeAlternates(
+  path: string,
+  locale: Locale,
+  market: Market = defaultMarket,
+) {
+  const base = `${SITE_URL}${marketPrefix(market)}`;
   return {
-    canonical: `${SITE_URL}/${locale}${path}`,
+    canonical: `${base}/${locale}${path}`,
     languages: {
-      ar: `${SITE_URL}/ar${path}`,
-      en: `${SITE_URL}/en${path}`,
-      "x-default": `${SITE_URL}/ar${path}`,
+      [market === "sa" ? "ar-SA" : "ar"]: `${base}/ar${path}`,
+      [market === "sa" ? "en-SA" : "en"]: `${base}/en${path}`,
+      ...(market === "eg" ? { "x-default": `${base}/ar${path}` } : {}),
     },
   };
+}
+
+/** Absolute URL of a locale path in a market: siteUrl("sa", "/ar/shop"). */
+export function siteUrl(market: Market, path: string): string {
+  return `${SITE_URL}${marketPrefix(market)}${path}`;
 }

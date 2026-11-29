@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { SafeImage } from "@/components/safe-image";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import {
   ChevronLeft,
   ChevronRight,

@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useMarketStorageKey } from "@/components/market/market-provider";
 
 export type WishlistItem = {
   id: string;
@@ -26,26 +27,27 @@ type WishlistContextValue = {
 };
 
 const WishlistContext = createContext<WishlistContextValue | null>(null);
-const STORAGE_KEY = "mb_wishlist_v1";
+const BASE_STORAGE_KEY = "mb_wishlist_v1";
 
 /** localStorage-backed wishlist, mirroring the cart provider pattern. */
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
+  const storageKey = useMarketStorageKey(BASE_STORAGE_KEY);
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey);
       if (raw) setItems(JSON.parse(raw) as WishlistItem[]);
     } catch {
       // ignore corrupt storage
     }
     setLoaded(true);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items, loaded]);
+    if (loaded) localStorage.setItem(storageKey, JSON.stringify(items));
+  }, [items, loaded, storageKey]);
 
   const has = useCallback((id: string) => items.some((i) => i.id === id), [items]);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrency, useMarket } from "@/components/market/market-provider";
 import { useTransition, useState } from "react";
 import Swal from "sweetalert2";
 import {
@@ -74,6 +75,8 @@ export function OrdersList({
   orders: Order[];
   dict: Dictionary["dashboard"];
 }) {
+  const market = useMarket();
+  const currency = useCurrency(locale);
   const [pending, startTransition] = useTransition();
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [fromDate, setFromDate] = useState<string>("");
@@ -170,7 +173,7 @@ export function OrdersList({
           </span>
         </div>
         <div class="text-end">
-          <span class="font-mono">${item.quantity} x ${item.price} ${locale === "ar" ? "ج.م" : "EGP"}</span>
+          <span class="font-mono">${item.quantity} x ${item.price} ${currency}</span>
           ${item.free_qty ? `<span class="block text-emerald-700 font-semibold">${locale === "ar" ? `${item.free_qty} هدية` : `${item.free_qty} free`}</span>` : ""}
         </div>
       </div>
@@ -197,7 +200,7 @@ export function OrdersList({
           ${Number(order.shipping_fee) > 0 ? `<div class="flex justify-between text-xs mt-1"><span>${locale === "ar" ? "الشحن" : "Shipping"}:</span><span class="font-mono">${order.shipping_fee}</span></div>` : ""}
           <div class="flex justify-between font-bold text-sm mt-3 pt-3 border-t border-brand-secondary/15">
             <span>${locale === "ar" ? "الإجمالي" : "Total"}:</span>
-            <span class="font-mono text-brand-primary">${order.total_price} ${locale === "ar" ? "ج.م" : "EGP"}</span>
+            <span class="font-mono text-brand-primary">${order.total_price} ${currency}</span>
           </div>
         </div>
       `,
@@ -241,7 +244,7 @@ export function OrdersList({
   };
 
   const exportHref = (() => {
-    const params = new URLSearchParams({ locale });
+    const params = new URLSearchParams({ locale, market });
     if (fromDate) params.set("from", fromDate);
     if (toDate) params.set("to", toDate);
     if (filterStatus !== "all") params.set("status", filterStatus);
@@ -396,7 +399,7 @@ export function OrdersList({
                     </div>
                   </td>
                   <td className="px-6 py-4 font-bold text-brand-primary font-mono">
-                    {order.total_price} {locale === "ar" ? "ج.م" : "EGP"}
+                    {order.total_price} {currency}
                   </td>
                   <td className="px-6 py-4">
                     <select

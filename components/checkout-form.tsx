@@ -1,12 +1,14 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { SafeImage } from "@/components/safe-image";
 import Swal from "sweetalert2";
 import { useCart } from "@/components/cart/cart-provider";
 import { placeOrder, verifyCouponCode, type FormState, type VerifyResult } from "@/lib/catalog-actions";
-import { GOVERNORATES, shippingFee } from "@/lib/shipping";
+import { regionsFor, shippingFee } from "@/lib/shipping";
+import { useCurrency, useMarket } from "@/components/market/market-provider";
+import { MARKET_INFO } from "@/lib/market";
 import * as fbq from "@/lib/fpixel";
 
 const field =
@@ -63,6 +65,9 @@ export function CheckoutForm({
   paymentsEnabled?: boolean;
 }) {
   const { items, total, subtotal: rawSubtotal, b2g1Discount, clear, refresh } = useCart();
+  const market = useMarket();
+  const currency = useCurrency(locale);
+  const regions = regionsFor(market);
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     placeOrder,
     {},
@@ -84,7 +89,7 @@ export function CheckoutForm({
         content_type: "product",
         contents: items.map((i) => ({ id: i.id, quantity: i.qty })),
         value: total,
-        currency: "EGP",
+        currency: MARKET_INFO[market].currency,
         num_items: items.reduce((n, i) => n + i.qty, 0),
       });
     }
@@ -96,7 +101,7 @@ export function CheckoutForm({
         content_type: "product",
         contents: items.map((i) => ({ id: i.id, quantity: i.qty })),
         value: total,
-        currency: "EGP",
+        currency: MARKET_INFO[market].currency,
         num_items: items.reduce((n, i) => n + i.qty, 0),
         order_number: state.orderNumber,
       });
@@ -119,7 +124,7 @@ export function CheckoutForm({
         customClass: { popup: "rounded-sharp" },
       });
     }
-  }, [state, dict, clear, refresh, locale, items, total]);
+  }, [state, dict, clear, refresh, locale, items, total, market]);
 
   const handleVerifyCoupon = async () => {
     if (!couponCodeInput.trim()) return;
@@ -191,10 +196,10 @@ export function CheckoutForm({
     if (discount > afterB2G1) discount = afterB2G1;
   }
   const afterDiscount = afterB2G1 - discount;
-  const shipping = shippingFee(gov, afterB2G1);
+  const shipping = shippingFee(gov, afterB2G1, market);
   const finalTotal = afterDiscount + shipping;
   const govName =
-    GOVERNORATES.find((g) => g.key === gov)?.[
+    regions.find((g) => g.key === gov)?.[
       locale === "ar" ? "name_ar" : "name_en"
     ] ?? "";
 
@@ -270,10 +275,14 @@ export function CheckoutForm({
               className={field}
             >
               <option value="">
-                {dict.selectGovernorate ??
-                  (locale === "ar" ? "اختر المحافظة" : "Select governorate")}
+                {market === "sa"
+                  ? locale === "ar"
+                    ? "اختر المنطقة"
+                    : "Select region"
+                  : (dict.selectGovernorate ??
+                    (locale === "ar" ? "اختر المحافظة" : "Select governorate"))}
               </option>
-              {GOVERNORATES.map((g) => (
+              {regions.map((g) => (
                 <option key={g.key} value={g.key}>
                   {locale === "ar" ? g.name_ar : g.name_en}
                 </option>
@@ -385,7 +394,7 @@ export function CheckoutForm({
               <div className="flex-grow min-w-0">
                 <h4 className="font-semibold text-xs text-brand-text truncate">{item.name}</h4>
                 <p className="text-[11px] text-brand-text/50 font-mono mt-0.5">
-                  {item.qty} x {item.price.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+                  {item.qty} x {item.price.toLocaleString()} {currency}
                 </p>
               </div>
               <span className="font-bold font-mono text-xs text-brand-text">
@@ -445,7 +454,7 @@ export function CheckoutForm({
           <div className="flex items-center justify-between text-xs text-brand-text/70">
             <span>{dict.subtotal ?? (locale === "ar" ? "الإجمالي الفرعي" : "Subtotal")}</span>
             <span className="font-mono">
-              {subtotal.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+              {subtotal.toLocaleString()} {currency}
             </span>
           </div>
 
@@ -453,7 +462,7 @@ export function CheckoutForm({
             <div className="flex items-center justify-between text-xs text-emerald-600 font-semibold">
               <span>{locale === "ar" ? "خصم عرض (2+1 هدية)" : "B2G1 Offer Discount"}</span>
               <span className="font-mono">
-                -{b2g1Discount.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+                -{b2g1Discount.toLocaleString()} {currency}
               </span>
             </div>
           )}
@@ -462,7 +471,7 @@ export function CheckoutForm({
             <div className="flex items-center justify-between text-xs text-green-600 font-semibold">
               <span>{dict.discountLabel || "Discount"}</span>
               <span className="font-mono">
-                -{discount.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+                -{discount.toLocaleString()} {currency}
               </span>
             </div>
           )}
@@ -474,14 +483,14 @@ export function CheckoutForm({
                 ? "—"
                 : shipping === 0
                   ? (dict.freeShipping ?? (locale === "ar" ? "مجاني" : "Free"))
-                  : `${shipping.toLocaleString()} ${locale === "ar" ? "ج.م" : "EGP"}`}
+                  : `${shipping.toLocaleString()} ${currency}`}
             </span>
           </div>
 
           <div className="flex items-center justify-between border-t border-brand-secondary/10 pt-2 font-bold text-base">
             <span>{dict.total}</span>
             <span className="font-mono text-brand-primary text-lg">
-              {finalTotal.toLocaleString()} {locale === "ar" ? "ج.م" : "EGP"}
+              {finalTotal.toLocaleString()} {currency}
             </span>
           </div>
         </div>

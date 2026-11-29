@@ -13,9 +13,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useMarket } from "@/components/market/market-provider";
 import { Store } from "lucide-react";
 
 export type SellerSignUpDict = {
@@ -52,6 +53,7 @@ export function SellerSignUpForm({
   dict: SellerSignUpDict;
   className?: string;
 } & React.ComponentPropsWithoutRef<"div">) {
+  const market = useMarket();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
@@ -86,6 +88,8 @@ export function SellerSignUpForm({
             city: city.trim(),
             // Creates the profile as role=seller, seller_status=pending.
             wants_seller: "true",
+            // Sellers belong to the market they signed up on.
+            market,
             // Merchant agreement tracking
             agreement_version: "1.0",
             agreement_agreed_at: new Date().toISOString(),

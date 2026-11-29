@@ -1,19 +1,22 @@
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { ArrowLeft, Gift } from "lucide-react";
 import { getB2G1ProductsCached, getProductRatingsCached } from "@/lib/cached";
 import { ProductCard, type ProductCardDict } from "@/components/product-card";
 import { toProductCardData } from "@/lib/product-card";
 import type { Locale } from "@/i18n/config";
+import type { Market } from "@/lib/market";
 
 /** The 4 products most recently put on Buy 2 Get 1; hidden when there are none. */
 export async function B2G1Offers({
   locale,
+  market,
   productDict,
 }: {
   locale: Locale;
+  market: Market;
   productDict: ProductCardDict;
 }) {
-  const products = await getB2G1ProductsCached(4);
+  const products = await getB2G1ProductsCached(market, 4);
   if (!products.length) return null;
   const ratings = await getProductRatingsCached(products.map((p) => p.id));
   const isAr = locale === "ar";

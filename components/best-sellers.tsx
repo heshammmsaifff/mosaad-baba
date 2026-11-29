@@ -5,6 +5,7 @@ import { ProductCard, type ProductCardDict } from "@/components/product-card";
 import { toProductCardData } from "@/lib/product-card";
 import { SectionHeading } from "@/components/section-heading";
 import type { Locale } from "@/i18n/config";
+import type { Market } from "@/lib/market";
 
 /**
  * Staff-curated "best sellers" shelf. The flag is set by hand in the dashboard
@@ -16,16 +17,18 @@ import type { Locale } from "@/i18n/config";
  */
 export async function BestSellers({
   locale,
+  market,
   title,
   sub,
   productDict,
 }: {
   locale: Locale;
+  market: Market;
   title: string;
   sub: string;
   productDict: ProductCardDict;
 }) {
-  const products = await getBestSellersCached(MAX_BEST_SELLERS);
+  const products = await getBestSellersCached(market, MAX_BEST_SELLERS);
   if (!products.length) return null;
   const ratings = await getProductRatingsCached(products.map((p) => p.id));
 

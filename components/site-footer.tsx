@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { useSocialLinks } from "@/components/social/social-provider";
 import { useUserRole } from "@/components/auth/user-role-provider";
 import { SocialIcon, PLATFORM_LABELS } from "@/components/social/social-icon";

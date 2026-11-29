@@ -1,9 +1,10 @@
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { ArrowLeft } from "lucide-react";
 import { SafeImage } from "@/components/safe-image";
 import { getActiveHeadersCached } from "@/lib/cached";
 import { PromoBannerCarousel } from "@/components/promo-banner-carousel";
 import type { Locale } from "@/i18n/config";
+import type { Market } from "@/lib/market";
 
 /**
  * Admin-managed promo banner (mb_headers) at the top of the homepage.
@@ -12,12 +13,14 @@ import type { Locale } from "@/i18n/config";
  */
 export async function PromoBanner({
   locale,
+  market,
   ctaLabel,
 }: {
   locale: Locale;
+  market: Market;
   ctaLabel: string;
 }) {
-  const headers = await getActiveHeadersCached();
+  const headers = await getActiveHeadersCached(market);
   if (!headers || headers.length === 0) return null;
 
   if (headers.length > 1) {

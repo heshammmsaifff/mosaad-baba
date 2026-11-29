@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Menu, X, ShoppingBag, Search, Heart, HeartHandshake, Building2 } from "lucide-react";
@@ -9,6 +9,7 @@ import { useCart } from "@/components/cart/cart-provider";
 import { useWishlist } from "@/components/wishlist/wishlist-provider";
 import { useUserRole } from "@/components/auth/user-role-provider";
 import { SearchOverlay } from "@/components/search-overlay";
+import { MarketSwitch } from "@/components/market/market-switch";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 export function SiteNav({
@@ -32,11 +33,11 @@ export function SiteNav({
 
   return (
     <nav className="w-full border-b border-brand-secondary/15 bg-brand-bg/90 backdrop-blur-sm sticky top-0 z-50">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5">
         {/* Logo */}
         <Link
           href={`/${locale}`}
-          className="flex items-center gap-2 font-arabic text-lg font-bold text-brand-text flex-shrink-0"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap font-arabic text-lg font-bold text-brand-text"
           onClick={() => {
             setMenuOpen(false);
             setSearchOpen(false);
@@ -56,34 +57,34 @@ export function SiteNav({
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden min-w-0 items-center gap-4 xl:flex xl:gap-5">
           <Link
             href={`/${locale}`}
-            className="text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
+            className="whitespace-nowrap text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
           >
             {dict.nav.home}
           </Link>
           <Link
             href={`/${locale}/shop`}
-            className="text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
+            className="whitespace-nowrap text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
           >
             {dict.nav.shop}
           </Link>
           <Link
             href={`/${locale}/contact`}
-            className="text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
+            className="whitespace-nowrap text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
           >
             {dict.nav.contact}
           </Link>
           <Link
             href={`/${locale}/faq`}
-            className="text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
+            className="whitespace-nowrap text-sm font-medium text-brand-text hover:text-brand-primary transition-colors"
           >
             {dict.nav.faq}
           </Link>
           <Link
             href={`/${locale}/donate`}
-            className="inline-flex items-center gap-1.5 rounded-sharp bg-brand-primary/10 px-3 py-1.5 text-sm font-semibold text-brand-primary transition-colors hover:bg-brand-primary hover:text-brand-bg"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sharp bg-brand-primary/10 px-3 py-1.5 text-sm font-semibold text-brand-primary transition-colors hover:bg-brand-primary hover:text-brand-bg"
           >
             <HeartHandshake size={15} />
             {dict.donation.nav}
@@ -91,7 +92,7 @@ export function SiteNav({
           {canViewImporters && (
             <Link
               href={`/${locale}/importers`}
-              className="inline-flex items-center gap-1.5 rounded-sharp bg-brand-secondary/10 px-3 py-1.5 text-sm font-semibold text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sharp bg-brand-secondary/10 px-3 py-1.5 text-sm font-semibold text-brand-secondary transition-colors hover:bg-brand-secondary hover:text-brand-bg"
             >
               <Building2 size={15} />
               {importersLabel}
@@ -100,7 +101,7 @@ export function SiteNav({
         </div>
 
         {/* Search, Cart, Auth, Lang Toggle */}
-        <div className="hidden md:flex items-center gap-5">
+        <div className="hidden shrink-0 items-center gap-4 xl:flex">
           <button
             type="button"
             onClick={() => {
@@ -122,13 +123,14 @@ export function SiteNav({
           >
             <DynamicLangToggle other={other} />
           </Suspense>
+          <MarketSwitch locale={locale} compact />
           <WishlistNavButton locale={locale} label={dict.nav.wishlist} />
           <CartButton />
           {authSlot}
         </div>
 
         {/* Mobile controls */}
-        <div className="flex items-center gap-4 md:hidden">
+        <div className="flex items-center gap-4 xl:hidden">
           <button
             type="button"
             onClick={() => {
@@ -168,9 +170,16 @@ export function SiteNav({
         dict={dict.search}
       />
 
-      {/* Mobile Menu dropdown */}
-      {menuOpen && (
-        <div className="border-t border-brand-secondary/15 px-5 py-4 md:hidden bg-brand-bg">
+      {/* Mobile Menu dropdown: always mounted so it can slide open and closed
+          (grid 0fr→1fr animates to the content's real height). */}
+      <div
+        inert={!menuOpen}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none xl:hidden ${
+          menuOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="overflow-hidden">
+        <div className="border-t border-brand-secondary/15 px-5 py-4 bg-brand-bg">
           <div className="flex flex-col items-start gap-4">
             <Link
               href={`/${locale}`}
@@ -232,9 +241,11 @@ export function SiteNav({
                 onNavigate={() => setMenuOpen(false)}
               />
             </Suspense>
+            <MarketSwitch locale={locale} onNavigate={() => setMenuOpen(false)} />
           </div>
         </div>
-      )}
+        </div>
+      </div>
     </nav>
   );
 }
@@ -250,7 +261,7 @@ function DynamicLangToggle({
   const searchParams = useSearchParams();
   const qs = searchParams.toString();
   const targetPath =
-    pathname.replace(/^\/(ar|en)/, `/${other}`) + (qs ? `?${qs}` : "");
+    pathname.replace(/^(\/sa)?\/(ar|en)/, `$1/${other}`) + (qs ? `?${qs}` : "");
 
   return (
     <Link

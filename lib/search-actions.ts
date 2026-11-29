@@ -1,5 +1,7 @@
 "use server";
 
+import { requestMarket } from "@/lib/market-server";
+import type { Market } from "@/lib/market";
 import { cache } from "react";
 import { createAnonClient } from "@/lib/supabase/anon";
 import type { ProductImage } from "@/lib/catalog";
@@ -31,7 +33,7 @@ export type SearchResults = {
 const EMPTY: SearchResults = { products: [], categories: [] };
 
 /** Direct database search without persistent edge ISR cache writes. */
-const executeSearch = cache(async (q: string): Promise<SearchResults> => {
+const executeSearch = cache(async (market: Market, q: string): Promise<SearchResults> => {
   const like = `%${q}%`;
   try {
     const supabase = createAnonClient();
@@ -39,12 +41,14 @@ const executeSearch = cache(async (q: string): Promise<SearchResults> => {
       supabase
         .from("mb_products")
         .select("id, slug, name_ar, name_en, price, compare_at_price, currency, images")
+        .eq("market", market)
         .eq("is_active", true)
         .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
         .limit(5),
       supabase
         .from("mb_categories")
         .select("id, slug, name_ar, name_en")
+        .eq("market", market)
         .eq("is_active", true)
         .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
         .limit(3),
@@ -54,6 +58,7 @@ const executeSearch = cache(async (q: string): Promise<SearchResults> => {
       supabase
         .from("mb_sub_categories")
         .select("id, slug, name_ar, name_en")
+        .eq("market", market)
         .or(`name_ar.ilike.${like},name_en.ilike.${like}`)
         .limit(3),
     ]);
@@ -83,5 +88,5 @@ export async function searchCatalog(query: string): Promise<SearchResults> {
   // PostgREST `or()` uses commas/parens as syntax — strip them from user input.
   const q = query.trim().replace(/[,()%]/g, "");
   if (q.length < 2) return EMPTY;
-  return executeSearch(q.toLowerCase());
+  return executeSearch(await requestMarket(), q.toLowerCase());
 }

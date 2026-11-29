@@ -12,10 +12,17 @@ function hasSupabaseAuthCookie(request: NextRequest): boolean {
     .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
 }
 
-export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
-  });
+/**
+ * `respond` builds the response for the request (a plain `next` by default, or
+ * a rewrite to the market route). It is called again whenever Supabase updates
+ * the session cookies, so the rewrite and the cookies always travel together.
+ */
+export async function updateSession(
+  request: NextRequest,
+  respond: (request: NextRequest) => NextResponse = (req) =>
+    NextResponse.next({ request: req }),
+) {
+  let supabaseResponse = respond(request);
 
   // If the env vars are not set, skip proxy check. You can remove this
   // once you setup the project.
@@ -47,9 +54,7 @@ export async function updateSession(request: NextRequest) {
             request.cookies.set(name, value),
           );
           const previousCookies = supabaseResponse.cookies.getAll();
-          supabaseResponse = NextResponse.next({
-            request,
-          });
+          supabaseResponse = respond(request);
           previousCookies.forEach((cookie) =>
             supabaseResponse.cookies.set(cookie),
           );

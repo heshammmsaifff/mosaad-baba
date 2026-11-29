@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { SafeImage } from "@/components/safe-image";
 import type { HeaderRow } from "@/lib/catalog";

@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { SellerStatus } from "@/lib/auth";
+import type { Market } from "@/lib/market";
 
 /** One order's slice belonging to the calling seller (from mb_seller_sales). */
 export type SellerSaleRow = {
@@ -15,7 +16,6 @@ export type SellerSaleRow = {
     price?: number;
     quantity?: number;
     free_qty?: number;
-    seller_deduction?: number;
   }[];
   seller_total: number;
 };
@@ -24,13 +24,8 @@ export type SellerSaleRow = {
 export async function getSellerSales(): Promise<SellerSaleRow[]> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("mb_seller_sales");
-  // The seller carries the cost of free offer pieces.
-  return ((data as SellerSaleRow[]) ?? []).map((row) => ({
-    ...row,
-    seller_total:
-      Number(row.seller_total) -
-      row.items.reduce((sum, it) => sum + Number(it.seller_deduction ?? 0), 0),
-  }));
+  // Free offer pieces are already left out of seller_total by the function.
+  return (data as SellerSaleRow[]) ?? [];
 }
 
 export type SellerProfileRow = {
@@ -44,13 +39,14 @@ export type SellerProfileRow = {
 };
 
 /** All seller accounts for the admin approval page (admin RLS). */
-export async function getAllSellers(): Promise<SellerProfileRow[]> {
+export async function getAllSellers(market: Market): Promise<SellerProfileRow[]> {
   const supabase = await createClient();
   const [{ data: profiles }, { data: products }] = await Promise.all([
     supabase
       .from("mb_profiles")
       .select("id, full_name, phone, city, seller_status, created_at")
       .eq("role", "seller")
+      .eq("market", market)
       .order("created_at", { ascending: false }),
     supabase.from("mb_products").select("seller_id").not("seller_id", "is", null),
   ]);
@@ -83,13 +79,14 @@ export async function getUsersAndEmployees(): Promise<AccountRow[]> {
 export type SellerFilterOption = { id: string; full_name: string | null };
 
 /** Lightweight list of approved sellers for the admin products filter dropdown. */
-export async function getApprovedSellersForFilter(): Promise<SellerFilterOption[]> {
+export async function getApprovedSellersForFilter(market: Market): Promise<SellerFilterOption[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("mb_profiles")
     .select("id, full_name")
     .eq("role", "seller")
     .eq("seller_status", "approved")
+    .eq("market", market)
     .order("full_name", { ascending: true });
   return (data as SellerFilterOption[]) ?? [];
 }

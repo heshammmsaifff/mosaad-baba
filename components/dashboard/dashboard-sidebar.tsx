@@ -1,7 +1,9 @@
 "use client";
 
+import { useMarket, withMarket } from "@/components/market/market-provider";
+import { MarketSwitch } from "@/components/market/market-switch";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
@@ -39,8 +41,9 @@ export function DashboardSidebar({
   role: UserRole;
 }) {
   const pathname = usePathname();
+  const market = useMarket();
   const [open, setOpen] = useState(false);
-  const base = `/${locale}/dashboard`;
+  const base = withMarket(market, `/${locale}/dashboard`);
 
   const importersLabel =
     (dict as any).manageImporters ??
@@ -146,6 +149,12 @@ export function DashboardSidebar({
           {open ? <X size={22} /> : <Menu size={22} />}
         </button>
       </div>
+      {/* Staff manage both markets; sellers are pinned to their own. */}
+      {role !== "seller" && (
+        <div className="px-4 pb-3">
+          <MarketSwitch locale={locale} path="/dashboard" className="w-full [&>a]:flex-1 [&>a]:justify-center" />
+        </div>
+      )}
       <div className={`pb-4 ${open ? "block" : "hidden"} md:block`}>
         {role === "admin" && <ActiveUsersBadge label={dict.activeNow} />}
         <div className="px-4">{nav}</div>

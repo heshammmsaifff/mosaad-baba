@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { Quote } from "lucide-react";
 import { getFeaturedReviewsCached } from "@/lib/cached";
 import { StarRating } from "@/components/star-rating";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { HeartHandshake, ArrowLeft } from "lucide-react";
 
 export type DonateBandDict = {

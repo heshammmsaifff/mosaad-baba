@@ -1,4 +1,5 @@
 import "server-only";
+import { toMarket, type Market } from "@/lib/market";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,6 +15,8 @@ export type SessionUser = {
   fullName: string | null;
   phone: string | null;
   city: string | null;
+  /** Market the account belongs to (sellers sell only there). */
+  market: Market;
 };
 
 /**
@@ -32,7 +35,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
   const { data: profile } = await supabase
     .from("mb_profiles")
-    .select("role, seller_status, full_name, phone, city")
+    .select("role, seller_status, full_name, phone, city, market")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -49,6 +52,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     fullName: (profile?.full_name as string | null) ?? metadataName,
     phone: (profile?.phone as string | null) ?? (user.phone as string | null) ?? null,
     city: (profile?.city as string | null) ?? null,
+    market: toMarket(profile?.market),
   };
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrency } from "@/components/market/market-provider";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { AlertCircle, Clock, Sparkles } from "lucide-react";
@@ -49,6 +50,7 @@ export function ProductForm({
   const f = dict.fields;
   const v = (dict as any).productValidation ?? {};
   const isAr = locale === "ar";
+  const currency = useCurrency(locale);
 
   const topRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -422,22 +424,22 @@ export function ProductForm({
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div className="flex flex-col items-center gap-1 rounded-sharp bg-white p-2 border border-brand-secondary/10">
                 <span className="text-brand-text/50">{isAr ? "سعرك" : "Your price"}</span>
-                <span className="font-mono font-bold text-brand-text">{p.toLocaleString()} {isAr ? "ج.م" : "EGP"}</span>
+                <span className="font-mono font-bold text-brand-text">{p.toLocaleString()} {currency}</span>
               </div>
               <div className="flex flex-col items-center gap-1 rounded-sharp bg-white p-2 border border-brand-secondary/10">
                 <span className="text-brand-text/50">{isAr ? "العمولة" : "Commission"} ({Math.round(c.rate * 100)}%)</span>
-                <span className="font-mono font-bold text-brand-alert">{c.commission.toLocaleString()} {isAr ? "ج.م" : "EGP"}</span>
+                <span className="font-mono font-bold text-brand-alert">{c.commission.toLocaleString()} {currency}</span>
               </div>
               <div className="flex flex-col items-center gap-1 rounded-sharp bg-brand-primary/5 p-2 border border-brand-primary/20">
                 <span className="text-brand-text/50">{isAr ? "سعر البيع للعميل" : "Customer price"}</span>
-                <span className="font-mono font-bold text-brand-primary">{c.finalPrice.toLocaleString()} {isAr ? "ج.م" : "EGP"}</span>
+                <span className="font-mono font-bold text-brand-primary">{c.finalPrice.toLocaleString()} {currency}</span>
               </div>
             </div>
             {finalCompare && discountPct !== null && (
               <div className="mt-2 flex items-center justify-between rounded-sharp bg-brand-primary/5 px-3 py-1.5 text-xs text-brand-text border border-brand-primary/10">
                 <span>
                   {isAr ? "السعر قبل الخصم للعميل:" : "Customer compare-at price:"}{" "}
-                  <strong className="font-mono line-through text-brand-text/60">{finalCompare.toLocaleString()} {isAr ? "ج.م" : "EGP"}</strong>
+                  <strong className="font-mono line-through text-brand-text/60">{finalCompare.toLocaleString()} {currency}</strong>
                 </span>
                 <span className="font-semibold text-brand-primary">
                   {isAr ? `خصم ${discountPct}%` : `${discountPct}% OFF`}

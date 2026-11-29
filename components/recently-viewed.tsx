@@ -10,6 +10,8 @@ import {
 import { getProductCardsByIds } from "@/lib/catalog-actions";
 import type { Locale } from "@/i18n/config";
 import * as fbq from "@/lib/fpixel";
+import { useMarket } from "@/components/market/market-provider";
+import { MARKET_INFO } from "@/lib/market";
 
 export type RecentProduct = {
   id: string;
@@ -33,13 +35,14 @@ function readRecent(): RecentProduct[] {
 
 /** Drop on the product page: records the visit, renders nothing. */
 export function RecentlyViewedTracker({ product }: { product: RecentProduct }) {
+  const market = useMarket();
   useEffect(() => {
     fbq.event("ViewContent", {
       content_name: product.name,
       content_ids: [product.id],
       content_type: "product",
       value: product.price,
-      currency: "EGP",
+      currency: MARKET_INFO[market].currency,
     });
 
     const list = readRecent().filter((p) => p.id !== product.id);
@@ -49,7 +52,7 @@ export function RecentlyViewedTracker({ product }: { product: RecentProduct }) {
     } catch {
       // storage full/blocked — not worth surfacing
     }
-  }, [product]);
+  }, [product, market]);
   return null;
 }
 

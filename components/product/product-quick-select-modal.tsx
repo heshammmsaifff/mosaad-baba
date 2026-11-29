@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { X, Minus, Plus, ShoppingBag, Gift } from "lucide-react";
 import Swal from "sweetalert2";
 import { SafeImage } from "@/components/safe-image";

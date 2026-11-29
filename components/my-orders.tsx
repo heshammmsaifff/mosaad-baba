@@ -1,7 +1,8 @@
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { Package } from "lucide-react";
 import { statusLabel, statusColor } from "@/lib/order-status";
 import type { OrderRow } from "@/lib/catalog";
+import { currencyLabel } from "@/lib/market";
 
 export type MyOrdersDict = {
   myOrders: string;
@@ -25,6 +26,8 @@ export function MyOrders({
   currency: string;
   browseHref: string;
 }) {
+  // Orders from both markets show here, each in the currency it was paid in.
+  const orderCurrency = (o: OrderRow) => (o.market ? currencyLabel(o.market, locale) : currency);
   if (orders.length === 0) {
     return (
       <div className="flex flex-col items-start gap-4 py-4">
@@ -77,7 +80,7 @@ export function MyOrders({
                   {it.quantity}
                 </span>
                 <span className="font-mono">
-                  {(it.price * (it.quantity - (it.free_qty ?? 0))).toLocaleString()} {currency}
+                  {(it.price * (it.quantity - (it.free_qty ?? 0))).toLocaleString()} {orderCurrency(o)}
                 </span>
               </div>
             ))}
@@ -86,7 +89,7 @@ export function MyOrders({
           <div className="flex justify-between border-t border-brand-secondary/10 pt-3 text-sm font-bold">
             <span>{dict.total}</span>
             <span className="font-mono text-brand-primary">
-              {o.total_price.toLocaleString()} {currency}
+              {o.total_price.toLocaleString()} {orderCurrency(o)}
             </span>
           </div>
         </div>

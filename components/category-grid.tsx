@@ -1,9 +1,10 @@
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { ArrowLeft, Clock } from "lucide-react";
 import { getHomeCategoriesCached, getCategoryProductCountsCached } from "@/lib/cached";
 import { SafeImage } from "@/components/safe-image";
 import { SectionHeading } from "@/components/section-heading";
 import type { Locale } from "@/i18n/config";
+import type { Market } from "@/lib/market";
 
 /**
  * Cap on what the home page shows; the rest live on the shop page.
@@ -15,18 +16,20 @@ const MAX_CATEGORIES = COLUMNS * ROWS;
 
 export async function CategoryGrid({
   locale,
+  market,
   title,
   sub,
   viewAllLabel,
 }: {
   locale: Locale;
+  market: Market;
   title: string;
   sub: string;
   viewAllLabel: string;
 }) {
   const [allCategories, counts] = await Promise.all([
-    getHomeCategoriesCached(),
-    getCategoryProductCountsCached(),
+    getHomeCategoriesCached(market),
+    getCategoryProductCountsCached(market),
   ]);
   if (!allCategories.length) return null;
 
@@ -80,7 +83,7 @@ export async function CategoryGrid({
           return (
             <li key={category.id}>
               <Link
-                href={`/${locale}/shop?category=${category.slug}`}
+                href={`/${locale}/shop?category=${category.slug}#products`}
                 className="group flex flex-col items-center"
               >
                 <div

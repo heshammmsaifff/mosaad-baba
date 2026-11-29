@@ -1,25 +1,28 @@
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { ArrowLeft } from "lucide-react";
 import { getFeaturedProductsCached, getProductRatingsCached } from "@/lib/cached";
 import { ProductCard, type ProductCardDict } from "@/components/product-card";
 import { toProductCardData } from "@/lib/product-card";
 import { SectionHeading } from "@/components/section-heading";
 import type { Locale } from "@/i18n/config";
+import type { Market } from "@/lib/market";
 
 export async function FeaturedProducts({
   locale,
+  market,
   title,
   sub,
   viewAllLabel,
   productDict,
 }: {
   locale: Locale;
+  market: Market;
   title: string;
   sub: string;
   viewAllLabel: string;
   productDict: ProductCardDict;
 }) {
-  const products = await getFeaturedProductsCached(8);
+  const products = await getFeaturedProductsCached(market, 8);
   if (!products.length) return null;
   const ratings = await getProductRatingsCached(products.map((p) => p.id));
 

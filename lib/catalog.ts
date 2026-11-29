@@ -73,16 +73,19 @@ export type ProductRow = {
   seller_name?: string | null;
 };
 
+import type { Market } from "@/lib/market";
+
 const PRODUCT_ROW_COLS =
   "id, slug, name_ar, name_en, description_ar, description_en, price, compare_at_price, currency, sku, stock, category_id, sub_category_id, images, video_url, variants, is_active, is_featured, is_best_seller, is_b2g1, home_sort, seller_id, seller_price";
 
 
 /** All categories (staff view; includes inactive). RLS allows staff only. */
-export async function getAllCategories(): Promise<CategoryRow[]> {
+export async function getAllCategories(market: Market): Promise<CategoryRow[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("mb_categories")
     .select("id, slug, name_ar, name_en, image_url, sort_order, is_active, show_on_home")
+    .eq("market", market)
     .order("sort_order", { ascending: true });
   return (data as CategoryRow[]) ?? [];
 }
@@ -116,18 +119,20 @@ export const ADMIN_PRODUCTS_PER_PAGE = 24;
  * it to one screenful.
  */
 export async function getAdminProductsPage({
+  market,
   filter,
   search,
   category,
   page = 1,
   limit = ADMIN_PRODUCTS_PER_PAGE,
 }: {
+  market: Market;
   filter?: string | AdminProductFilter;
   search?: string;
   category?: string;
   page?: number;
   limit?: number;
-} = {}): Promise<AdminProductPage> {
+}): Promise<AdminProductPage> {
   const supabase = await createClient();
   const safePage = Math.max(1, Math.floor(page) || 1);
   const safeLimit = Math.max(1, Math.min(Math.floor(limit) || ADMIN_PRODUCTS_PER_PAGE, 100));
@@ -135,7 +140,8 @@ export async function getAdminProductsPage({
 
   let query = supabase
     .from("mb_products")
-    .select(`${PRODUCT_ROW_COLS}, mb_profiles(full_name)`, { count: "exact" });
+    .select(`${PRODUCT_ROW_COLS}, mb_profiles(full_name)`, { count: "exact" })
+    .eq("market", market);
 
   const sellerId = typeof filter === "string" ? filter : filter?.sellerId;
   const storeOnly = typeof filter === "object" ? filter?.storeOnly : false;
@@ -154,6 +160,7 @@ export async function getAdminProductsPage({
       const { data: cat } = await supabase
         .from("mb_categories")
         .select("id")
+        .eq("market", market)
         .eq("slug", catFilter)
         .maybeSingle();
       if (cat?.id) {
@@ -204,7 +211,7 @@ export async function getAdminProductsPage({
 }
 
 /** How many products hold each of the two home-page shelf slots. */
-export async function countCuratedProducts(): Promise<{
+export async function countCuratedProducts(market: Market): Promise<{
   featured: number;
   bestSellers: number;
 }> {
@@ -213,10 +220,12 @@ export async function countCuratedProducts(): Promise<{
     supabase
       .from("mb_products")
       .select("id", { count: "exact", head: true })
+      .eq("market", market)
       .eq("is_featured", true),
     supabase
       .from("mb_products")
       .select("id", { count: "exact", head: true })
+      .eq("market", market)
       .eq("is_best_seller", true),
   ]);
   return { featured: featured.count ?? 0, bestSellers: best.count ?? 0 };
@@ -254,16 +263,17 @@ import {
 import { createAnonClient } from "@/lib/supabase/anon";
 
 /** Active categories flagged for the homepage grid, ordered. */
-export async function getHomeCategories(): Promise<Category[]> {
-  return getHomeCategoriesCached();
+export async function getHomeCategories(market: Market): Promise<Category[]> {
+  return getHomeCategoriesCached(market);
 }
 
 /** All active categories (for the shop filter), ordered. */
-export async function getActiveCategories(): Promise<Category[]> {
-  return getActiveCategoriesCached();
+export async function getActiveCategories(market: Market): Promise<Category[]> {
+  return getActiveCategoriesCached(market);
 }
 
 export type CatalogFilters = {
+  market: Market;
   category?: string; // category slug
   subcategory?: string; // subcategory slug
   minPrice?: number;
@@ -303,12 +313,14 @@ export async function getCatalogProductsPaginated(
       "id, slug, name_ar, name_en, price, compare_at_price, currency, images, is_best_seller, is_b2g1, variants, stock",
       { count: "exact" },
     )
+    .eq("market", filters.market)
     .eq("is_active", true);
 
   if (filters.category) {
     const { data: cat } = await supabase
       .from("mb_categories")
       .select("id")
+      .eq("market", filters.market)
       .eq("slug", filters.category)
       .maybeSingle();
     if (cat?.id) query = query.eq("category_id", cat.id);
@@ -318,6 +330,7 @@ export async function getCatalogProductsPaginated(
     const { data: sub } = await supabase
       .from("mb_sub_categories")
       .select("id")
+      .eq("market", filters.market)
       .eq("slug", filters.subcategory)
       .maybeSingle();
     if (sub?.id) query = query.eq("sub_category_id", sub.id);
@@ -413,28 +426,30 @@ export type ProductDetail = Product & {
 
 /** Full product by slug for the detail page (active only), with category name. */
 export async function getProductBySlug(
+  market: Market,
   slug: string,
 ): Promise<ProductDetail | null> {
-  return getProductBySlugSafe(slug);
+  return getProductBySlugSafe(market, slug);
 }
 
 /** Other active products in the same category (cross-sell). */
 export async function getRelatedProducts(
+  market: Market,
   categoryId: string | null,
   excludeId: string,
   limit = 4,
 ): Promise<Product[]> {
-  return getRelatedProductsCached(categoryId, excludeId, limit);
+  return getRelatedProductsCached(market, categoryId, excludeId, limit);
 }
 
 /** Newest active products for the "New arrivals" homepage section. */
-export async function getNewArrivals(limit = 4): Promise<Product[]> {
-  return getNewArrivalsCached(limit);
+export async function getNewArrivals(market: Market, limit = 4): Promise<Product[]> {
+  return getNewArrivalsCached(market, limit);
 }
 
 /** Active featured products for the homepage showcase, ordered. */
-export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
-  return getFeaturedProductsCached(limit);
+export async function getFeaturedProducts(market: Market, limit = 8): Promise<Product[]> {
+  return getFeaturedProductsCached(market, limit);
 }
 
 export type SubCategoryRow = {
@@ -466,6 +481,7 @@ export type OrderRow = {
   created_at: string;
   city: string;
   shipping_address: string;
+  market?: "eg" | "sa";
 };
 
 /** Orders belonging to the currently signed-in user (RLS: own rows only). */
@@ -478,15 +494,15 @@ export async function getMyOrders(): Promise<OrderRow[]> {
   const { data } = await supabase
     .from("mb_orders")
     .select(
-      "id, order_number, status, total_price, items, created_at, city, shipping_address",
+      "id, order_number, status, total_price, items, created_at, city, shipping_address, market",
     )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   return (data as OrderRow[]) ?? [];
 }
 
-export async function getAllSubCategories(): Promise<SubCategoryRow[]> {
-  return getAllSubCategoriesCached();
+export async function getAllSubCategories(market: Market): Promise<SubCategoryRow[]> {
+  return getAllSubCategoriesCached(market);
 }
 
 export type CouponRow = {
@@ -501,11 +517,12 @@ export type CouponRow = {
   created_at: string;
 };
 
-export async function getAllCoupons(): Promise<CouponRow[]> {
+export async function getAllCoupons(market: Market): Promise<CouponRow[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("mb_coupons")
     .select("id, code, discount_type, discount_value, expiration_date, max_usages, used_count, is_active, created_at")
+    .eq("market", market)
     .order("created_at", { ascending: false });
   return (data as CouponRow[]) ?? [];
 }
@@ -526,25 +543,26 @@ const HEADER_COLS =
   "id, title_ar, title_en, subtitle_ar, subtitle_en, image_url, link, is_active, created_at";
 
 /** All promo banners for the dashboard (staff read via RLS). */
-export async function getAllHeaders(): Promise<HeaderRow[]> {
+export async function getAllHeaders(market: Market): Promise<HeaderRow[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("mb_headers")
     .select(HEADER_COLS)
+    .eq("market", market)
     .order("created_at", { ascending: false });
   return (data as HeaderRow[]) ?? [];
 }
 
 /** The newest active promo banner for the homepage, or null. */
-export async function getActiveHeader(): Promise<HeaderRow | null> {
+export async function getActiveHeader(market: Market): Promise<HeaderRow | null> {
   const { getActiveHeaderCached } = await import("@/lib/cached");
-  return getActiveHeaderCached();
+  return getActiveHeaderCached(market);
 }
 
 /** All active promo banners for the homepage carousel. */
-export async function getActiveHeaders(): Promise<HeaderRow[]> {
+export async function getActiveHeaders(market: Market): Promise<HeaderRow[]> {
   const { getActiveHeadersCached } = await import("@/lib/cached");
-  return getActiveHeadersCached();
+  return getActiveHeadersCached(market);
 }
 
 /** Preset font-size tokens for hero text; the front-end maps each to a responsive class chain. */
@@ -580,11 +598,12 @@ export const HERO_SLIDE_COLS =
   "id, image_url, title_ar, title_en, subtitle_ar, subtitle_en, kicker_ar, kicker_en, badge_ar, badge_en, cta_text_ar, cta_text_en, cta_link, title_color, title_size, subtitle_color, subtitle_size, sort_order, is_active, created_at, updated_at";
 
 /** All hero slides for the dashboard (admin & employee). */
-export async function getAllHeroSlides(): Promise<HeroSlideRow[]> {
+export async function getAllHeroSlides(market: Market): Promise<HeroSlideRow[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("mb_hero_slides")
     .select(HERO_SLIDE_COLS)
+    .eq("market", market)
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
   return (data as HeroSlideRow[]) ?? [];

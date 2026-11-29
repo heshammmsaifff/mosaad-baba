@@ -40,18 +40,22 @@ type CartContextValue = {
 };
 
 import Swal from "sweetalert2";
+import { useMarket, useMarketStorageKey } from "@/components/market/market-provider";
+import { MARKET_INFO } from "@/lib/market";
 import { syncCartItems } from "@/lib/catalog-actions";
 import { calculateB2G1Savings, type B2G1ProductPromo } from "@/lib/promotions";
 import * as fbq from "@/lib/fpixel";
 
 const CartContext = createContext<CartContextValue | null>(null);
-const STORAGE_KEY = "mb_cart_v1";
+const BASE_STORAGE_KEY = "mb_cart_v1";
 
 function baseProductId(id: string) {
   return id.split("__")[0];
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const storageKey = useMarketStorageKey(BASE_STORAGE_KEY);
+  const market = useMarket();
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -131,7 +135,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey);
       if (raw) {
         const loadedItems = JSON.parse(raw) as CartItem[];
         setItems(loadedItems);
@@ -141,11 +145,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // ignore corrupt storage
     }
     setLoaded(true);
-  }, [syncCart]);
+  }, [syncCart, storageKey]);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items, loaded]);
+    if (loaded) localStorage.setItem(storageKey, JSON.stringify(items));
+  }, [items, loaded, storageKey]);
 
   // Re-validate when the drawer opens, not on every cart change.
   useEffect(() => {
@@ -160,7 +164,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       content_ids: [item.id],
       content_type: "product",
       value: item.price * qty,
-      currency: "EGP",
+      currency: MARKET_INFO[market].currency,
     });
 
     setItems((prev) => {
@@ -172,7 +176,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { ...item, qty }];
     });
-  }, []);
+  }, [market]);
 
   const remove = useCallback(
     (id: string) => setItems((prev) => prev.filter((p) => p.id !== id)),

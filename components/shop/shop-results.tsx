@@ -4,16 +4,19 @@ import { ShopInfiniteGrid } from "@/components/shop/shop-infinite-grid";
 import type { ProductCardData, ProductCardDict } from "@/components/product-card";
 import { toProductCardData } from "@/lib/product-card";
 import type { Locale } from "@/i18n/config";
+import type { Market } from "@/lib/market";
 
 type SearchParams = { [key: string]: string | string[] | undefined };
 
 export async function ShopResults({
   locale,
+  market,
   productDict,
   emptyText,
   searchParams,
 }: {
   locale: Locale;
+  market: Market;
   productDict: ProductCardDict;
   emptyText: string;
   searchParams: Promise<SearchParams>;
@@ -29,6 +32,7 @@ export async function ShopResults({
   const rating = rawRating ? Number(rawRating) : undefined;
 
   const filters: CatalogFilters = {
+    market,
     category: get("category") || undefined,
     subcategory: get("subcategory") || undefined,
     minPrice: get("min") ? Number(get("min")) : undefined,

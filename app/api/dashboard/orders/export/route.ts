@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { toMarket } from "@/lib/market";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser, isAdmin } from "@/lib/auth";
 import { toLocale } from "@/i18n/config";
@@ -30,6 +31,7 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const locale = toLocale(url.searchParams.get("locale") ?? "ar");
+  const market = toMarket(url.searchParams.get("market"));
   const isAr = locale === "ar";
 
   const rawFrom = url.searchParams.get("from")?.trim() || null;
@@ -62,6 +64,7 @@ export async function GET(req: Request) {
   let query = supabase
     .from("mb_orders")
     .select("*")
+    .eq("market", market)
     .order("created_at", { ascending: false });
 
   if (fromIso) query = query.gte("created_at", fromIso);

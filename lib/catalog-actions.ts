@@ -12,6 +12,8 @@ import { revalidateCatalogCache, revalidateHeadersCache } from "@/lib/cached";
 import { calcCommission } from "@/lib/commission";
 import { toLocale, locales, type Locale } from "@/i18n/config";
 import { slugify } from "@/lib/slug";
+import { requestMarket } from "@/lib/market-server";
+import { MARKET_INFO, markets, type Market } from "@/lib/market";
 import { VIDEO_UPLOADS_ENABLED } from "@/lib/features";
 import { orderImages, type StoredImage } from "@/lib/image-order";
 import { MAX_BEST_SELLERS, MAX_FEATURED_PRODUCTS } from "@/lib/featured";
@@ -83,6 +85,8 @@ export async function saveProduct(
     const user = await requireProductWriter();
     const isSeller = user.role === "seller";
     const isEmp = isEmployee(user.role);
+    // Sellers always write to their own market; staff to the market they are viewing.
+    const market: Market = isSeller ? user.market : await requestMarket();
     // Only staff may curate, and only when the form carried the controls.
     const canCurate = !isSeller && formData.get("curation_controls") === "1";
     const supabase = await createClient();
@@ -295,7 +299,8 @@ export async function saveProduct(
       let countQuery = supabase
         .from("mb_products")
         .select("id", { count: "exact", head: true })
-        .eq(shelf.column, true);
+        .eq(shelf.column, true)
+        .eq("market", market);
       if (id) countQuery = countQuery.neq("id", id);
       const { count } = await countQuery;
 
@@ -350,12 +355,12 @@ export async function saveProduct(
     }
 
     if (id) {
-      let update = supabase.from("mb_products").update(payload).eq("id", id);
+      let update = supabase.from("mb_products").update(payload).eq("id", id).eq("market", market);
       if (isSeller) update = update.eq("seller_id", user.id);
       if (isEmp) update = update.is("seller_id", null);
       const { error, count } = await update;
       if (error) {
-        if (error.code === "23505" || error.message.includes("mb_products_slug_key") || error.message.includes("duplicate key")) {
+        if (error.code === "23505" || error.message.includes("slug_key") || error.message.includes("duplicate key")) {
           return {
             ok: false,
             error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لمنتج آخر. يرجى اختيار معرّف مختلف." : "This URL slug is already in use by another product. Please choose a different slug.",
@@ -387,9 +392,9 @@ export async function saveProduct(
         }
       }
     } else {
-      const { error } = await supabase.from("mb_products").insert(payload);
+      const { error } = await supabase.from("mb_products").insert({ ...payload, market });
       if (error) {
-        if (error.code === "23505" || error.message.includes("mb_products_slug_key") || error.message.includes("duplicate key")) {
+        if (error.code === "23505" || error.message.includes("slug_key") || error.message.includes("duplicate key")) {
           return {
             ok: false,
             error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لمنتج آخر. يرجى اختيار معرّف مختلف." : "This URL slug is already in use by another product. Please choose a different slug.",
@@ -432,7 +437,9 @@ function revalidateProductPaths(...slugs: (string | null | undefined)[]) {
   const unique = new Set(slugs.filter((s): s is string => Boolean(s)));
   for (const slug of unique) {
     for (const locale of locales) {
+      // Route paths (Egypt is served from /eg internally) plus the public URL.
       revalidatePath(`/${locale}/product/${slug}`);
+      for (const m of markets) revalidatePath(`/${m}/${locale}/product/${slug}`);
     }
   }
 }
@@ -499,7 +506,7 @@ export async function saveCategory(
     }
 
     if (id) {
-      const { error } = await supabase.from("mb_categories").update(payload).eq("id", id);
+      const { error } = await supabase.from("mb_categories").update(payload).eq("id", id).eq("market", await requestMarket());
       if (error) {
         if (error.code === "23505" || error.message.includes("slug")) {
           return { ok: false, error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لقسم آخر." : "This category slug is already taken." };
@@ -507,7 +514,7 @@ export async function saveCategory(
         return { ok: false, error: error.message };
       }
     } else {
-      const { error } = await supabase.from("mb_categories").insert(payload);
+      const { error } = await supabase.from("mb_categories").insert({ ...payload, market: await requestMarket() });
       if (error) {
         if (error.code === "23505" || error.message.includes("slug")) {
           return { ok: false, error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لقسم آخر." : "This category slug is already taken." };
@@ -577,7 +584,7 @@ export async function saveSubCategory(
     };
 
     if (id) {
-      const { error } = await supabase.from("mb_sub_categories").update(payload).eq("id", id);
+      const { error } = await supabase.from("mb_sub_categories").update(payload).eq("id", id).eq("market", await requestMarket());
       if (error) {
         if (error.code === "23505" || error.message.includes("slug")) {
           return { ok: false, error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لقسم فرعي آخر." : "This subcategory slug is already taken." };
@@ -585,7 +592,7 @@ export async function saveSubCategory(
         return { ok: false, error: error.message };
       }
     } else {
-      const { error } = await supabase.from("mb_sub_categories").insert(payload);
+      const { error } = await supabase.from("mb_sub_categories").insert({ ...payload, market: await requestMarket() });
       if (error) {
         if (error.code === "23505" || error.message.includes("slug")) {
           return { ok: false, error: isAr ? "معرّف الرابط (Slug) مستخدم بالفعل لقسم فرعي آخر." : "This subcategory slug is already taken." };
@@ -715,7 +722,6 @@ export async function placeOrder(
       quantity?: number;
       price?: number;
       free_qty?: number;
-      seller_deduction?: number;
     }>;
 
     // Prices and stock come from the DB, never from the client. Variant lines
@@ -725,9 +731,13 @@ export async function placeOrder(
       return { error: locale === "ar" ? "السلة غير صالحة." : "Invalid cart." };
     }
     const ids = [...new Set(items.map((i) => baseId(i.product_id!)))];
+    // The market of the page the order was placed from; another market's
+    // products simply aren't found below, so they can't sneak into this order.
+    const market = await requestMarket();
     const { data: prods } = await supabase
       .from("mb_products")
       .select("id, price, stock, is_active, name_ar, name_en, is_b2g1, seller_id, seller_price")
+      .eq("market", market)
       .in("id", ids);
     const byId = new Map(((prods ?? []) as OrderProduct[]).map((p) => [p.id, p]));
     const qtyById = new Map<string, number>();
@@ -780,7 +790,8 @@ export async function placeOrder(
       b2g1Map,
     );
 
-    // Record free units per line. A seller's free piece comes out of their payout.
+    // Record free units per line. mb_seller_sales leaves them out of a
+    // seller's total, so the seller carries the cost of their free pieces.
     const freeLeft = new Map(promos.map((p) => [p.baseId, p.freeCount]));
     for (const it of items) {
       const id = baseId(it.product_id!);
@@ -788,8 +799,6 @@ export async function placeOrder(
       if (free <= 0) continue;
       freeLeft.set(id, (freeLeft.get(id) ?? 0) - free);
       it.free_qty = free;
-      const p = byId.get(id);
-      if (p?.seller_id) it.seller_deduction = free * Number(p.seller_price ?? 0);
     }
 
     const afterB2G1 = Math.max(0, subtotal - b2g1Discount);
@@ -799,6 +808,7 @@ export async function placeOrder(
     if (couponCode) {
       const { data: cp, error: cpErr } = await supabase.rpc("mb_verify_coupon", {
         p_code: couponCode,
+        p_market: market,
       });
 
       if (cpErr || !cp || !cp.valid) {
@@ -819,7 +829,7 @@ export async function placeOrder(
     }
 
     // Shipping is computed server-side (authoritative) from the governorate key.
-    const shipFee = shippingFee(str(formData, "governorate_key"), afterB2G1);
+    const shipFee = shippingFee(str(formData, "governorate_key"), afterB2G1, market);
     const serverTotal = Math.max(0, afterB2G1 - discountAmount) + shipFee;
 
     // Guard against client-side total tampering.
@@ -839,7 +849,8 @@ export async function placeOrder(
     // Card payments only exist once the Kashier flag + keys are live; anything
     // else falls back to COD exactly as before.
     const requestedMethod = str(formData, "payment_method");
-    const payWithCard = requestedMethod === "card" && paymentsActive();
+    // Kashier only settles EGP; Saudi orders are cash on delivery for now.
+    const payWithCard = requestedMethod === "card" && market === "eg" && paymentsActive();
 
     const { data, error } = await supabase
       .from("mb_orders")
@@ -858,6 +869,7 @@ export async function placeOrder(
         discount_amount: discountAmount,
         b2g1_discount: b2g1Discount,
         payment_method: payWithCard ? "card" : "cod",
+        market,
       })
       .select("order_number")
       .single();
@@ -875,6 +887,7 @@ export async function placeOrder(
         city,
         address,
         total: serverTotal,
+        currency: MARKET_INFO[market].currency,
         shippingFee: shipFee,
         discount: discountAmount,
         b2g1Discount,
@@ -976,10 +989,10 @@ export async function saveCoupon(
     };
 
     if (id) {
-      const { error } = await supabase.from("mb_coupons").update(payload).eq("id", id);
+      const { error } = await supabase.from("mb_coupons").update(payload).eq("id", id).eq("market", await requestMarket());
       if (error) return { error: error.message };
     } else {
-      const { error } = await supabase.from("mb_coupons").insert(payload);
+      const { error } = await supabase.from("mb_coupons").insert({ ...payload, market: await requestMarket() });
       if (error) return { error: error.message };
     }
 
@@ -1038,10 +1051,10 @@ export async function saveHeader(
     }
 
     if (id) {
-      const { error } = await supabase.from("mb_headers").update(payload).eq("id", id);
+      const { error } = await supabase.from("mb_headers").update(payload).eq("id", id).eq("market", await requestMarket());
       if (error) return { error: error.message };
     } else {
-      const { error } = await supabase.from("mb_headers").insert(payload);
+      const { error } = await supabase.from("mb_headers").insert({ ...payload, market: await requestMarket() });
       if (error) return { error: error.message };
     }
 
@@ -1081,6 +1094,7 @@ export async function verifyCouponCode(code: string): Promise<VerifyResult> {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("mb_verify_coupon", {
       p_code: code.trim(),
+      p_market: await requestMarket(),
     });
     if (error) return { valid: false, error: "generic" };
     return (data as VerifyResult) ?? { valid: false, error: "generic" };
@@ -1104,6 +1118,7 @@ export async function syncCartItems(ids: string[]): Promise<SyncedCartItem[]> {
     const { data } = await supabase
       .from("mb_products")
       .select("id, price, stock, is_active, is_b2g1")
+      .eq("market", await requestMarket())
       .in("id", ids);
     return (data as SyncedCartItem[]) ?? [];
   } catch {
@@ -1124,6 +1139,7 @@ export async function getProductCardsByIds(
       "id, slug, name_ar, name_en, price, compare_at_price, images, is_best_seller, is_b2g1, variants, stock",
     )
     .in("id", ids)
+    .eq("market", await requestMarket())
     .eq("is_active", true);
   const products = data ?? [];
   const ratings = await getProductRatings(products.map((p) => p.id));

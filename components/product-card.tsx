@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { useState } from "react";
 import Swal from "sweetalert2";
 import { Flame, Gift, Layers, ShoppingBag } from "lucide-react";

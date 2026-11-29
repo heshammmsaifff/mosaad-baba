@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useEffect } from "react";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { Star } from "lucide-react";
 import { submitReview, type ReviewFormState } from "@/lib/review-actions";
 import { createClient } from "@/lib/supabase/client";

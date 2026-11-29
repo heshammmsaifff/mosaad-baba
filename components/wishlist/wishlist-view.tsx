@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/market/market-link";
 import { Heart } from "lucide-react";
 import { useWishlist } from "./wishlist-provider";
 import { ProductCard, type ProductCardData, type ProductCardDict } from "@/components/product-card";
