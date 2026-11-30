@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { OrdersList, type Order } from "@/components/dashboard/orders-list";
 import { getDictionary } from "@/i18n/dictionaries";
 import { toLocale } from "@/i18n/config";
-import { requireAdminPage } from "@/lib/auth";
+import { requireStaffPage } from "@/lib/auth";
 import { toMarket } from "@/lib/market";
 
 export default async function OrdersAdminPage({
@@ -12,7 +12,7 @@ export default async function OrdersAdminPage({
 }) {
   const locale = toLocale((await params).locale);
   const market = toMarket((await params).market);
-  await requireAdminPage(locale);
+  await requireStaffPage(locale);
   const dict = await getDictionary(locale, market);
 
   // Fetch orders from Supabase server-side

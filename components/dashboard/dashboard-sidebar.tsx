@@ -68,6 +68,7 @@ export function DashboardSidebar({
     { href: base, label: dict.statistics, Icon: LayoutDashboard, exact: true },
     { href: `${base}/hero`, label: heroLabel, Icon: Sparkles, exact: false },
     { href: `${base}/manage-header`, label: dict.manageHeader, Icon: Megaphone, exact: false },
+    { href: `${base}/orders`, label: dict.manageOrders, Icon: ShoppingBag, exact: false },
     { href: `${base}/products`, label: dict.manageProducts, Icon: Package, exact: false },
     { href: `${base}/importers`, label: importersLabel, Icon: Building2, exact: false },
   ];

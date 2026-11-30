@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { toMarket } from "@/lib/market";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser, isAdmin } from "@/lib/auth";
+import { getSessionUser, isStaff } from "@/lib/auth";
 import { toLocale } from "@/i18n/config";
 import {
   STORE_TIMEZONE,
@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request) {
   const user = await getSessionUser();
-  if (!user || !isAdmin(user.role)) {
+  if (!user || !isStaff(user.role)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 403 });
   }
 

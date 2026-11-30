@@ -14,6 +14,7 @@ import { toLocale, locales, type Locale } from "@/i18n/config";
 import { slugify } from "@/lib/slug";
 import { requestMarket } from "@/lib/market-server";
 import { sendPushToUser } from "@/lib/push";
+import { createServiceClient } from "@/lib/supabase/service";
 import { MARKET_INFO, markets, type Market } from "@/lib/market";
 import { VIDEO_UPLOADS_ENABLED } from "@/lib/features";
 import { orderImages, type StoredImage } from "@/lib/image-order";
@@ -888,7 +889,11 @@ export async function placeOrder(
     // Kashier only settles EGP; Saudi orders are cash on delivery for now.
     const payWithCard = requestedMethod === "card" && market === "eg" && paymentsActive();
 
-    const { data, error } = await supabase
+    // Guests can't read orders back (RLS keeps their data private), so the
+    // insert + returned order number goes through the server-only client.
+    // Everything in this row was validated or computed above.
+    const writer = createServiceClient() ?? supabase;
+    const { data, error } = await writer
       .from("mb_orders")
       .insert({
         user_id: user?.id || null,
