@@ -13,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { updateOrderStatus } from "@/lib/catalog-actions";
+import { removeOrderItem } from "@/lib/order-edit-actions";
+import { useRouter } from "next/navigation";
 import { whatsappLinkTo } from "@/lib/site-config";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -49,6 +51,15 @@ export type Order = {
   payment_status?: string | null;
 };
 
+/** Customer-typed text goes into SweetAlert's HTML; never let it run as markup. */
+const esc = (v: unknown) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 /** Store timezone, so "today" in the filters matches the storefront's day. */
 const STORE_TIMEZONE = "Africa/Cairo";
 
@@ -77,6 +88,7 @@ export function OrdersList({
 }) {
   const market = useMarket();
   const currency = useCurrency(locale);
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [fromDate, setFromDate] = useState<string>("");
@@ -160,53 +172,143 @@ export function OrdersList({
     });
   };
 
+  const canEdit = (order: Order) =>
+    (order.status === "pending" || order.status === "processing") &&
+    !(order.payment_method === "card" && order.payment_status === "paid");
+
+  /** Ask how many units to drop, confirm, save, then show the updated order. */
+  const removeItem = async (order: Order, index: number) => {
+    const item = order.items[index];
+    if (!item) return;
+    const name = isAr ? item.name_ar : item.name_en;
+    let qty = 1;
+
+    if (item.quantity > 1) {
+      const res = await Swal.fire({
+        title: isAr ? "تشيل كام قطعة؟" : "Remove how many?",
+        text: name,
+        input: "number",
+        inputValue: item.quantity,
+        inputAttributes: { min: "1", max: String(item.quantity), step: "1" },
+        showCancelButton: true,
+        confirmButtonText: isAr ? "التالي" : "Next",
+        cancelButtonText: isAr ? "رجوع" : "Back",
+        confirmButtonColor: "#c85a32",
+        customClass: { popup: "rounded-sharp" },
+        inputValidator: (v) => {
+          const n = Number(v);
+          if (!Number.isInteger(n) || n < 1 || n > item.quantity) {
+            return isAr ? `اكتب رقم من 1 لـ ${item.quantity}` : `Enter 1 to ${item.quantity}`;
+          }
+          return null;
+        },
+      });
+      if (!res.isConfirmed) return showOrderDetails(order);
+      qty = Number(res.value);
+    }
+
+    const confirm = await Swal.fire({
+      icon: "warning",
+      title: isAr ? "تشيل المنتج من الطلب؟" : "Remove from order?",
+      html: isAr
+        ? `هيتشال <b>${qty}</b> من «${esc(name)}»، والإجمالي هيتحسب من جديد، والكمية هترجع للمخزون.`
+        : `<b>${qty}</b> × “${esc(name)}” will be removed, the total recalculated, and the stock returned.`,
+      showCancelButton: true,
+      confirmButtonText: isAr ? "شيله" : "Remove",
+      cancelButtonText: isAr ? "رجوع" : "Back",
+      confirmButtonColor: "#dc2626",
+      customClass: { popup: "rounded-sharp" },
+    });
+    if (!confirm.isConfirmed) return showOrderDetails(order);
+
+    Swal.showLoading();
+    const res = await removeOrderItem({ orderId: order.id, index, qty, locale });
+    if (!res.ok) {
+      await Swal.fire({
+        icon: "error",
+        title: res.error,
+        confirmButtonColor: "#c85a32",
+        customClass: { popup: "rounded-sharp" },
+      });
+      return showOrderDetails(order);
+    }
+    router.refresh();
+    showOrderDetails({
+      ...order,
+      items: res.items as unknown as OrderItem[],
+      total_price: res.total_price,
+      b2g1_discount: res.b2g1_discount,
+      discount_amount: res.discount_amount,
+    });
+  };
+
   const showOrderDetails = (order: Order) => {
+    const editable = canEdit(order) && order.items.length > 0;
     const itemsHtml = order.items
       .map(
-        (item) => `
-      <div class="flex items-center justify-between border-b border-brand-secondary/10 py-2.5 text-xs text-brand-text">
+        (item, i) => `
+      <div class="flex items-center justify-between gap-3 border-b border-brand-secondary/10 py-2.5 text-xs text-brand-text">
         <div class="flex flex-col text-start">
-          <span class="font-bold">${locale === "ar" ? item.name_ar : item.name_en}</span>
+          <span class="font-bold">${esc(isAr ? item.name_ar : item.name_en)}</span>
           <span class="text-brand-text/50 mt-0.5">
-            ${locale === "ar" ? "المقاس" : "Size"}: ${item.size} 
-            ${item.color_name_ar ? ` | ${locale === "ar" ? "اللون" : "Color"}: ${locale === "ar" ? item.color_name_ar : item.color_name_en}` : ""}
+            ${isAr ? "المقاس" : "Size"}: ${esc(item.size)}
+            ${item.color_name_ar ? ` | ${isAr ? "اللون" : "Color"}: ${esc(isAr ? item.color_name_ar : item.color_name_en)}` : ""}
           </span>
         </div>
-        <div class="text-end">
-          <span class="font-mono">${item.quantity} x ${item.price} ${currency}</span>
-          ${item.free_qty ? `<span class="block text-emerald-700 font-semibold">${locale === "ar" ? `${item.free_qty} هدية` : `${item.free_qty} free`}</span>` : ""}
+        <div class="flex items-center gap-3">
+          <div class="text-end">
+            <span class="font-mono">${esc(item.quantity)} x ${esc(item.price)} ${esc(currency)}</span>
+            ${item.free_qty ? `<span class="block text-emerald-700 font-semibold">${isAr ? `${esc(item.free_qty)} هدية` : `${esc(item.free_qty)} free`}</span>` : ""}
+          </div>
+          ${
+            editable && order.items.length > 1
+              ? `<button type="button" data-remove="${i}" title="${isAr ? "شيل من الطلب" : "Remove from order"}" class="shrink-0 rounded-sharp border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50">${isAr ? "حذف" : "Remove"}</button>`
+              : ""
+          }
         </div>
       </div>
     `,
       )
       .join("");
 
+    const editNote = !canEdit(order)
+      ? `<p class="mt-2 text-[11px] text-brand-text/50">${isAr ? "مينفعش تعدّل المنتجات في طلب اتشحن أو اكتمل أو اتلغى أو مدفوع بالبطاقة." : "Items can't be edited once an order is shipped, completed, cancelled or paid by card."}</p>`
+      : order.items.length === 1
+        ? `<p class="mt-2 text-[11px] text-brand-text/50">${isAr ? "ده آخر منتج في الطلب؛ لإزالته غيّر الحالة لـ «ملغي»." : "This is the last item; cancel the order to remove it."}</p>`
+        : "";
+
     Swal.fire({
-      title: `<span class="text-lg font-bold">${locale === "ar" ? "تفاصيل الطلب" : "Order Details"}</span>`,
+      title: `<span class="text-lg font-bold">${isAr ? "تفاصيل الطلب" : "Order Details"} #${esc(order.order_number)}</span>`,
       html: `
-        <div dir="${locale === "ar" ? "rtl" : "ltr"}" class="text-start flex flex-col gap-3 font-sans text-brand-text">
+        <div dir="${isAr ? "rtl" : "ltr"}" class="text-start flex flex-col gap-3 font-sans text-brand-text">
           <div class="bg-brand-secondary/5 p-3 rounded-sharp text-xs">
-            <p><strong>${locale === "ar" ? "العميل" : "Customer"}:</strong> ${order.full_name}</p>
-            <p class="mt-1"><strong>${locale === "ar" ? "الهاتف" : "Phone"}:</strong> <a href="tel:${order.phone}" class="underline">${order.phone}</a></p>
-            <p class="mt-1"><strong>${locale === "ar" ? "المحافظة" : "City"}:</strong> ${order.city}</p>
-            <p class="mt-1"><strong>${locale === "ar" ? "العنوان بالتفصيل" : "Address"}:</strong> ${order.shipping_address}</p>
+            <p><strong>${isAr ? "العميل" : "Customer"}:</strong> ${esc(order.full_name)}</p>
+            <p class="mt-1"><strong>${isAr ? "الهاتف" : "Phone"}:</strong> <a href="tel:${esc(order.phone)}" class="underline">${esc(order.phone)}</a></p>
+            <p class="mt-1"><strong>${isAr ? "المحافظة" : "City"}:</strong> ${esc(order.city)}</p>
+            <p class="mt-1"><strong>${isAr ? "العنوان بالتفصيل" : "Address"}:</strong> ${esc(order.shipping_address)}</p>
           </div>
           <div class="mt-2">
-            <h4 class="font-bold text-xs border-b border-brand-secondary/15 pb-1 mb-2">${locale === "ar" ? "المنتجات المطلوبة" : "Ordered Products"}</h4>
+            <h4 class="font-bold text-xs border-b border-brand-secondary/15 pb-1 mb-2">${isAr ? "المنتجات المطلوبة" : "Ordered Products"}</h4>
             ${itemsHtml}
+            ${editNote}
           </div>
-          ${Number(order.b2g1_discount) > 0 ? `<div class="flex justify-between text-xs mt-3 text-emerald-700 font-semibold"><span>${locale === "ar" ? "خصم عرض 2+1" : "Buy 2 Get 1 offer"}:</span><span class="font-mono">-${order.b2g1_discount}</span></div>` : ""}
-          ${Number(order.discount_amount) > 0 ? `<div class="flex justify-between text-xs mt-1"><span>${locale === "ar" ? "خصم الكوبون" : "Coupon"}:</span><span class="font-mono">-${order.discount_amount}</span></div>` : ""}
-          ${Number(order.shipping_fee) > 0 ? `<div class="flex justify-between text-xs mt-1"><span>${locale === "ar" ? "الشحن" : "Shipping"}:</span><span class="font-mono">${order.shipping_fee}</span></div>` : ""}
+          ${Number(order.b2g1_discount) > 0 ? `<div class="flex justify-between text-xs mt-3 text-emerald-700 font-semibold"><span>${isAr ? "خصم عرض 2+1" : "Buy 2 Get 1 offer"}:</span><span class="font-mono">-${esc(order.b2g1_discount)}</span></div>` : ""}
+          ${Number(order.discount_amount) > 0 ? `<div class="flex justify-between text-xs mt-1"><span>${isAr ? "خصم الكوبون" : "Coupon"}:</span><span class="font-mono">-${esc(order.discount_amount)}</span></div>` : ""}
+          ${Number(order.shipping_fee) > 0 ? `<div class="flex justify-between text-xs mt-1"><span>${isAr ? "الشحن" : "Shipping"}:</span><span class="font-mono">${esc(order.shipping_fee)}</span></div>` : ""}
           <div class="flex justify-between font-bold text-sm mt-3 pt-3 border-t border-brand-secondary/15">
-            <span>${locale === "ar" ? "الإجمالي" : "Total"}:</span>
-            <span class="font-mono text-brand-primary">${order.total_price} ${currency}</span>
+            <span>${isAr ? "الإجمالي" : "Total"}:</span>
+            <span class="font-mono text-brand-primary">${esc(order.total_price)} ${esc(currency)}</span>
           </div>
         </div>
       `,
-      confirmButtonText: locale === "ar" ? "إغلاق" : "Close",
+      confirmButtonText: isAr ? "إغلاق" : "Close",
       confirmButtonColor: "#c85a32",
       customClass: { popup: "rounded-sharp" },
+      didOpen: (popup) => {
+        popup.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach((btn) => {
+          btn.addEventListener("click", () => removeItem(order, Number(btn.dataset.remove)));
+        });
+      },
     });
   };
 
