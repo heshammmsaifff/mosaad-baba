@@ -7,6 +7,8 @@ import Swal from "sweetalert2";
 import { useCart } from "@/components/cart/cart-provider";
 import { placeOrder, verifyCouponCode, type FormState, type VerifyResult } from "@/lib/catalog-actions";
 import { regionsFor, shippingFee } from "@/lib/shipping";
+import { getBostaDistricts } from "@/lib/bosta-actions";
+import type { BostaDistrict } from "@/lib/bosta";
 import { useCurrency, useMarket } from "@/components/market/market-provider";
 import { MARKET_INFO } from "@/lib/market";
 import * as fbq from "@/lib/fpixel";
@@ -79,6 +81,26 @@ export function CheckoutForm({
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [gov, setGov] = useState("");
+  // Bosta districts for the chosen governorate (Egypt). If the list can't be
+  // loaded, checkout still works and the order is shipped by hand.
+  const [districts, setDistricts] = useState<BostaDistrict[]>([]);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+  const [districtId, setDistrictId] = useState("");
+
+  useEffect(() => {
+    setDistrictId("");
+    setDistricts([]);
+    if (market !== "eg" || !gov) return;
+    let cancelled = false;
+    setDistrictsLoading(true);
+    getBostaDistricts(gov)
+      .then((list) => !cancelled && setDistricts(list))
+      .catch(() => {})
+      .finally(() => !cancelled && setDistrictsLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [gov, market]);
   const [payMethod, setPayMethod] = useState<"cod" | "card">("cod");
 
   // Track InitiateCheckout on initial load
@@ -223,6 +245,7 @@ export function CheckoutForm({
       <input type="hidden" name="shipping_fee" value={shipping} />
       <input type="hidden" name="city" value={govName} />
       <input type="hidden" name="governorate_key" value={gov} />
+      <input type="hidden" name="district_id" value={districtId} />
 
       {/* Shipping Details form */}
       <div className="lg:col-span-7 bg-white p-8 border border-brand-secondary/15 rounded-sharp shadow-sm flex flex-col gap-6 text-sm">
@@ -289,6 +312,35 @@ export function CheckoutForm({
               ))}
             </select>
           </label>
+          {market === "eg" && gov && (districtsLoading || districts.length > 0) && (
+            <label className="flex flex-col gap-1.5">
+              <span className="font-semibold text-brand-text">
+                {locale === "ar" ? "المنطقة / الحي" : "Area / District"} *
+              </span>
+              <select
+                required={districts.length > 0}
+                disabled={districtsLoading}
+                value={districtId}
+                onChange={(e) => setDistrictId(e.target.value)}
+                className={field}
+              >
+                <option value="">
+                  {districtsLoading
+                    ? locale === "ar"
+                      ? "جاري التحميل..."
+                      : "Loading..."
+                    : locale === "ar"
+                      ? "اختر المنطقة"
+                      : "Select area"}
+                </option>
+                {districts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {locale === "ar" ? d.name_ar : d.name_en}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="flex flex-col gap-1.5">
             <span className="font-semibold text-brand-text">{dict.address} *</span>
             <input

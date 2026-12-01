@@ -57,7 +57,7 @@ export async function removeOrderItem(input: {
   const trusted = createServiceClient() ?? supabase;
   const { data: order, error: readError } = await supabase
     .from("mb_orders")
-    .select("id, status, items, removed_items, coupon_code, shipping_fee, market, payment_method, payment_status")
+    .select("id, status, items, removed_items, coupon_code, shipping_fee, market, payment_method, payment_status, bosta_tracking")
     .eq("id", input.orderId)
     .maybeSingle();
   if (readError || !order) return fail("الطلب غير موجود.", "Order not found.");
@@ -66,6 +66,12 @@ export async function removeOrderItem(input: {
     return fail(
       "مينفعش تعدّل طلب اتشحن أو اكتمل أو اتلغى.",
       "Shipped, completed or cancelled orders can't be edited.",
+    );
+  }
+  if (order.bosta_tracking) {
+    return fail(
+      "الطلب اتعمله شحنة على بسطة بالمبلغ القديم. عدّل الشحنة من لوحة بسطة الأول.",
+      "A Bosta shipment already exists with the old amount. Change it in Bosta's dashboard first.",
     );
   }
   if (order.payment_method === "card" && order.payment_status === "paid") {

@@ -9,11 +9,14 @@ import {
   MapPin,
   MessageCircle,
   FileSpreadsheet,
+  Truck,
+  Printer,
   CalendarDays,
   X,
 } from "lucide-react";
 import { updateOrderStatus } from "@/lib/catalog-actions";
 import { removeOrderItem } from "@/lib/order-edit-actions";
+import { createBostaShipment, printBostaWaybill } from "@/lib/bosta-actions";
 import { useRouter } from "next/navigation";
 import { whatsappLinkTo } from "@/lib/site-config";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -49,6 +52,29 @@ export type Order = {
   shipping_fee?: number | null;
   payment_method?: string | null;
   payment_status?: string | null;
+  market?: string | null;
+  district_name?: string | null;
+  bosta_tracking?: string | null;
+  bosta_state?: number | null;
+  bosta_exception?: string | null;
+};
+
+/** Bosta state labels shown in the orders table (mirrors lib/bosta.ts). */
+const BOSTA_LABELS: Record<number, [string, string]> = {
+  10: ["تم طلب الاستلام", "Pickup requested"],
+  11: ["في انتظار خط السير", "Waiting for route"],
+  20: ["تم تعيين مندوب", "Route assigned"],
+  21: ["اتاستلم من المتجر", "Picked up"],
+  24: ["في مخزن بسطة", "At Bosta warehouse"],
+  30: ["في الطريق بين الفروع", "In transit"],
+  41: ["مع المندوب للعميل", "Out for delivery"],
+  45: ["اتسلّم للعميل", "Delivered"],
+  46: ["رجع للمتجر", "Returned"],
+  47: ["مشكلة في التوصيل", "Delivery exception"],
+  48: ["اتلغت", "Terminated"],
+  49: ["اتلغت", "Canceled"],
+  100: ["ضاعت", "Lost"],
+  101: ["اتلفت", "Damaged"],
 };
 
 /** Customer-typed text goes into SweetAlert's HTML; never let it run as markup. */
@@ -172,7 +198,61 @@ export function OrdersList({
     });
   };
 
+  const [bostaBusy, setBostaBusy] = useState<string | null>(null);
+
+  const shipWithBosta = async (order: Order) => {
+    const ok = await Swal.fire({
+      icon: "question",
+      title: isAr ? "تشحن الطلب مع بسطة؟" : "Ship this order with Bosta?",
+      html: isAr
+        ? `هتتعمل شحنة على بسطة لطلب <b>#${esc(order.order_number)}</b> بمبلغ تحصيل <b>${esc(order.total_price)} ${esc(currency)}</b>، والطلب هيتحول لـ «تحت المعالجة».`
+        : `A Bosta shipment will be created for order <b>#${esc(order.order_number)}</b> collecting <b>${esc(order.total_price)} ${esc(currency)}</b>; the order moves to Processing.`,
+      showCancelButton: true,
+      confirmButtonText: isAr ? "اشحن" : "Ship",
+      cancelButtonText: isAr ? "إلغاء" : "Cancel",
+      confirmButtonColor: "#c85a32",
+      customClass: { popup: "rounded-sharp" },
+    });
+    if (!ok.isConfirmed) return;
+    setBostaBusy(order.id);
+    const res = await createBostaShipment(order.id, locale);
+    setBostaBusy(null);
+    if (!res.ok) {
+      Swal.fire({ icon: "error", title: res.error, confirmButtonColor: "#c85a32", customClass: { popup: "rounded-sharp" } });
+      return;
+    }
+    router.refresh();
+    Swal.fire({
+      toast: true,
+      position: "top",
+      icon: "success",
+      title: isAr ? `اتعملت الشحنة — رقم التتبع ${res.tracking}` : `Shipment created — tracking ${res.tracking}`,
+      showConfirmButton: false,
+      timer: 3500,
+    });
+  };
+
+  const printWaybill = async (order: Order) => {
+    setBostaBusy(order.id);
+    const res = await printBostaWaybill(order.id, locale);
+    setBostaBusy(null);
+    if (!res.ok || !res.pdf) {
+      Swal.fire({ icon: "error", title: res.ok ? "Empty PDF" : res.error, confirmButtonColor: "#c85a32", customClass: { popup: "rounded-sharp" } });
+      return;
+    }
+    const bytes = Uint8Array.from(atob(res.pdf), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    window.open(url, "_blank");
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+
+  const canShipWithBosta = (order: Order) =>
+    (order.market ?? "eg") === "eg" &&
+    !order.bosta_tracking &&
+    (order.status === "pending" || order.status === "processing");
+
   const canEdit = (order: Order) =>
+    !order.bosta_tracking &&
     (order.status === "pending" || order.status === "processing") &&
     !(order.payment_method === "card" && order.payment_status === "paid");
 
@@ -272,7 +352,7 @@ export function OrdersList({
       .join("");
 
     const editNote = !canEdit(order)
-      ? `<p class="mt-2 text-[11px] text-brand-text/50">${isAr ? "مينفعش تعدّل المنتجات في طلب اتشحن أو اكتمل أو اتلغى أو مدفوع بالبطاقة." : "Items can't be edited once an order is shipped, completed, cancelled or paid by card."}</p>`
+      ? `<p class="mt-2 text-[11px] text-brand-text/50">${isAr ? "مينفعش تعدّل المنتجات في طلب اتعمله شحنة بسطة أو اتشحن أو اكتمل أو اتلغى أو مدفوع بالبطاقة." : "Items can't be edited once a Bosta shipment exists, or the order is shipped, completed, cancelled or paid by card."}</p>`
       : order.items.length === 1
         ? `<p class="mt-2 text-[11px] text-brand-text/50">${isAr ? "ده آخر منتج في الطلب؛ لإزالته غيّر الحالة لـ «ملغي»." : "This is the last item; cancel the order to remove it."}</p>`
         : "";
@@ -284,7 +364,7 @@ export function OrdersList({
           <div class="bg-brand-secondary/5 p-3 rounded-sharp text-xs">
             <p><strong>${isAr ? "العميل" : "Customer"}:</strong> ${esc(order.full_name)}</p>
             <p class="mt-1"><strong>${isAr ? "الهاتف" : "Phone"}:</strong> <a href="tel:${esc(order.phone)}" class="underline">${esc(order.phone)}</a></p>
-            <p class="mt-1"><strong>${isAr ? "المحافظة" : "City"}:</strong> ${esc(order.city)}</p>
+            <p class="mt-1"><strong>${isAr ? "المحافظة" : "City"}:</strong> ${esc(order.city)}${order.district_name ? ` — ${esc(order.district_name)}` : ""}</p>
             <p class="mt-1"><strong>${isAr ? "العنوان بالتفصيل" : "Address"}:</strong> ${esc(order.shipping_address)}</p>
           </div>
           <div class="mt-2">
@@ -529,6 +609,52 @@ export function OrdersList({
                       >
                         <Eye size={18} />
                       </button>
+                      {canShipWithBosta(order) && (
+                        <button
+                          type="button"
+                          onClick={() => shipWithBosta(order)}
+                          disabled={bostaBusy === order.id}
+                          className="inline-flex items-center gap-1 rounded-sharp border border-brand-primary/30 px-2 py-1 text-[11px] font-semibold text-brand-primary transition-colors hover:bg-brand-primary hover:text-brand-bg disabled:opacity-50"
+                          title={isAr ? "إنشاء شحنة على بسطة" : "Create Bosta shipment"}
+                        >
+                          <Truck size={14} />
+                          {isAr ? "اشحن مع بسطة" : "Ship with Bosta"}
+                        </button>
+                      )}
+                      {order.bosta_tracking && (
+                        <div className="flex flex-col items-start gap-0.5 text-[11px] leading-tight">
+                          <a
+                            href={`https://bosta.co/tracking-shipments?shipment-number=${encodeURIComponent(order.bosta_tracking)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono font-semibold text-brand-secondary underline"
+                            title={isAr ? "تتبع على بسطة" : "Track on Bosta"}
+                          >
+                            {order.bosta_tracking}
+                          </a>
+                          {order.bosta_state != null && (
+                            <span className={order.bosta_state === 47 ? "text-red-600" : "text-brand-text/60"}>
+                              {(BOSTA_LABELS[order.bosta_state] ?? [String(order.bosta_state), String(order.bosta_state)])[isAr ? 0 : 1]}
+                            </span>
+                          )}
+                          {order.bosta_exception && (
+                            <span className="max-w-[160px] truncate text-red-600" title={order.bosta_exception}>
+                              {order.bosta_exception}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {order.bosta_tracking && (
+                        <button
+                          type="button"
+                          onClick={() => printWaybill(order)}
+                          disabled={bostaBusy === order.id}
+                          className="text-brand-secondary hover:text-brand-primary transition-colors p-1 disabled:opacity-50"
+                          title={isAr ? "طباعة البوليصة" : "Print waybill"}
+                        >
+                          <Printer size={18} />
+                        </button>
+                      )}
                       <a
                         href={waStatusLink(order)}
                         target="_blank"

@@ -14,6 +14,7 @@ import { toLocale, locales, type Locale } from "@/i18n/config";
 import { slugify } from "@/lib/slug";
 import { requestMarket } from "@/lib/market-server";
 import { sendPushToUser } from "@/lib/push";
+import { bostaDistrictsFor } from "@/lib/bosta";
 import { createServiceClient } from "@/lib/supabase/service";
 import { MARKET_INFO, markets, type Market } from "@/lib/market";
 import { VIDEO_UPLOADS_ENABLED } from "@/lib/features";
@@ -866,7 +867,21 @@ export async function placeOrder(
     }
 
     // Shipping is computed server-side (authoritative) from the governorate key.
-    const shipFee = shippingFee(str(formData, "governorate_key"), afterB2G1, market);
+    const governorateKey = str(formData, "governorate_key");
+    const shipFee = shippingFee(governorateKey, afterB2G1, market);
+
+    // Bosta district picked at checkout; only kept if it really belongs to
+    // the chosen governorate (so a tampered form can't mislabel the order).
+    let districtId: string | null = null;
+    let districtName: string | null = null;
+    const pickedDistrict = str(formData, "district_id");
+    if (market === "eg" && pickedDistrict) {
+      const match = (await bostaDistrictsFor(governorateKey)).find((d) => d.id === pickedDistrict);
+      if (match) {
+        districtId = match.id;
+        districtName = match.name_ar;
+      }
+    }
     const serverTotal = Math.max(0, afterB2G1 - discountAmount) + shipFee;
 
     // Guard against client-side total tampering.
@@ -911,6 +926,9 @@ export async function placeOrder(
         b2g1_discount: b2g1Discount,
         payment_method: payWithCard ? "card" : "cod",
         market,
+        governorate_key: governorateKey || null,
+        district_id: districtId,
+        district_name: districtName,
       })
       .select("order_number")
       .single();
