@@ -12,6 +12,9 @@ import {
   bostaPhone,
   createBostaDelivery,
   printBostaAwb,
+  getBostaDelivery,
+  statusForBostaState,
+  BOSTA_ENDED_STATES,
   type BostaDistrict,
 } from "@/lib/bosta";
 
@@ -40,6 +43,7 @@ type OrderRow = {
   governorate_key: string | null;
   district_id: string | null;
   bosta_tracking: string | null;
+  bosta_state: number | null;
   items: { product_id: string; name_ar?: string; quantity: number; price: number }[];
 };
 
@@ -58,14 +62,18 @@ export async function createBostaShipment(orderId: string, locale: string): Prom
   const { data, error } = await supabase
     .from("mb_orders")
     .select(
-      "id, order_number, status, market, full_name, phone, email, shipping_address, total_price, shipping_fee, payment_method, payment_status, governorate_key, district_id, bosta_tracking, items",
+      "id, order_number, status, market, full_name, phone, email, shipping_address, total_price, shipping_fee, payment_method, payment_status, governorate_key, district_id, bosta_tracking, bosta_state, items",
     )
     .eq("id", orderId)
     .maybeSingle();
   const order = data as OrderRow | null;
   if (error || !order) return fail("الطلب غير موجود.", "Order not found.");
 
-  if (order.bosta_tracking) return fail("الطلب ده اتشحن مع بسطة قبل كده.", "This order already has a Bosta shipment.");
+  // A previous shipment that ended (cancelled, terminated, returned...) may be replaced.
+  const previousEnded = order.bosta_state != null && BOSTA_ENDED_STATES.includes(order.bosta_state);
+  if (order.bosta_tracking && !previousEnded) {
+    return fail("الطلب ده عليه شحنة بسطة شغالة.", "This order already has an active Bosta shipment.");
+  }
   if (order.market !== "eg") return fail("بسطة بتشحن داخل مصر بس.", "Bosta only ships within Egypt.");
   if (order.status !== "pending" && order.status !== "processing") {
     return fail("الطلب لازم يكون قيد الانتظار أو تحت المعالجة.", "The order must be pending or processing.");
@@ -127,6 +135,7 @@ export async function createBostaShipment(orderId: string, locale: string): Prom
       bosta_delivery_id: res.data._id,
       bosta_tracking: tracking,
       bosta_state: 10,
+      bosta_exception: null,
       bosta_updated_at: new Date().toISOString(),
       status: "processing",
     })
@@ -149,4 +158,46 @@ export async function printBostaWaybill(orderId: string, locale: string): Promis
   const res = await printBostaAwb([data.bosta_tracking], isAr ? "ar" : "en");
   if (!res.ok) return { ok: false, error: res.error };
   return { ok: true, pdf: String(res.data) };
+}
+
+/**
+ * Staff: read the shipment's current state from Bosta and apply it — the
+ * same result the webhook would give, for when a webhook never arrived.
+ */
+export async function syncBostaShipment(orderId: string, locale: string): Promise<BostaActionResult & { state?: number }> {
+  const isAr = toLocale(locale) === "ar";
+  const user = await getSessionUser();
+  if (!user || !isStaff(user.role)) return { ok: false, error: isAr ? "غير مصرح لك." : "Not allowed." };
+
+  const supabase = await createClient();
+  const { data: order } = await supabase
+    .from("mb_orders")
+    .select("id, status, bosta_tracking")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (!order?.bosta_tracking) {
+    return { ok: false, error: isAr ? "مفيش شحنة بسطة للطلب ده." : "No Bosta shipment for this order." };
+  }
+
+  const res = await getBostaDelivery(order.bosta_tracking);
+  let state: number | undefined;
+  if (res.ok) state = Number(res.data?.state?.code);
+  // Deleted from Bosta's dashboard: the shipment no longer exists there.
+  else if (res.status === 404) state = 48;
+  else return { ok: false, error: `${isAr ? "مقدرتش أوصل لبسطة" : "Couldn't reach Bosta"}: ${res.error}` };
+  if (!Number.isFinite(state)) return { ok: false, error: isAr ? "بسطة رجّعت حالة غير معروفة." : "Bosta returned an unknown state." };
+
+  const next = statusForBostaState(state!);
+  const finished = order.status === "completed" || order.status === "cancelled";
+  await supabase
+    .from("mb_orders")
+    .update({
+      status: next && !finished ? next : order.status,
+      bosta_state: state,
+      bosta_updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id);
+
+  revalidatePath(`/${toLocale(locale)}/dashboard/orders`);
+  return { ok: true, state };
 }

@@ -25,6 +25,10 @@ function authorized(header: string | null): boolean {
  */
 export async function POST(req: Request) {
   if (!authorized(req.headers.get("authorization"))) {
+    console.warn(
+      "[bosta webhook] rejected:",
+      !process.env.BOSTA_WEBHOOK_SECRET ? "BOSTA_WEBHOOK_SECRET not set" : req.headers.get("authorization") ? "secret mismatch" : "no Authorization header",
+    );
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const db = createServiceClient();
@@ -38,15 +42,20 @@ export async function POST(req: Request) {
     businessReference?: string;
   } | null;
   const state = Number(body?.state);
+  console.info("[bosta webhook] received", { id: body?._id, tracking: body?.trackingNumber, state });
   if (!body?._id || !Number.isFinite(state)) {
     return NextResponse.json({ error: "bad payload" }, { status: 400 });
   }
 
-  const { data: order } = await db
-    .from("mb_orders")
-    .select("id, status, user_id, order_number, market")
-    .eq("bosta_delivery_id", body._id)
-    .maybeSingle();
+  const cols = "id, status, user_id, order_number, market";
+  let { data: order } = await db.from("mb_orders").select(cols).eq("bosta_delivery_id", body._id).maybeSingle();
+  if (!order && body.trackingNumber != null) {
+    ({ data: order } = await db
+      .from("mb_orders")
+      .select(cols)
+      .eq("bosta_tracking", String(body.trackingNumber))
+      .maybeSingle());
+  }
   // Unknown shipment (created outside the site): acknowledge so Bosta stops retrying.
   if (!order) return NextResponse.json({ ok: true, ignored: true });
 

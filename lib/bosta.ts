@@ -108,14 +108,17 @@ export function bostaPhone(raw: string): string | null {
   return /^01[0125]\d{8}$/.test(d) ? d : null;
 }
 
-async function call<T>(path: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+async function call<T>(
+  path: string,
+  body?: unknown,
+): Promise<{ ok: true; data: T } | { ok: false; error: string; status?: number }> {
   const key = process.env.BOSTA_API_KEY;
   if (!key) return { ok: false, error: "BOSTA_API_KEY is not set" };
   try {
     const res = await fetch(`${API_BASE}${path}`, {
-      method: "POST",
+      method: body === undefined ? "GET" : "POST",
       headers: { Authorization: key, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
     });
     const json = (await res.json().catch(() => ({}))) as {
@@ -124,7 +127,7 @@ async function call<T>(path: string, body: unknown): Promise<{ ok: true; data: T
       data?: T;
     };
     if (!res.ok || json.success === false) {
-      return { ok: false, error: json.message || `Bosta error ${res.status}` };
+      return { ok: false, error: json.message || `Bosta error ${res.status}`, status: res.status };
     }
     return { ok: true, data: json.data as T };
   } catch (e) {
@@ -201,12 +204,25 @@ export async function printBostaAwb(trackingNumbers: string[], lang: "ar" | "en"
   });
 }
 
+/** Current state of a shipment, read straight from Bosta. */
+export async function getBostaDelivery(trackingNumber: string) {
+  return call<{ _id: string; state?: { code?: number; value?: string } }>(
+    `/deliveries/business/${encodeURIComponent(trackingNumber)}`,
+  );
+}
+
+/** Shipment is over without reaching the customer: the order may be shipped again. */
+export const BOSTA_ENDED_STATES = [46, 48, 49, 100, 101];
+
 /** Bosta state code → our order status (null = leave ours as it is). */
 export function statusForBostaState(code: number): "processing" | "shipped" | "completed" | "cancelled" | null {
   if (code === 10 || code === 11 || code === 20) return "processing";
   if ([21, 24, 30, 41].includes(code)) return "shipped";
   if (code === 45) return "completed";
-  if ([46, 48, 100, 101].includes(code)) return "cancelled";
+  // 48 terminated (deleted from Bosta's dashboard), 49 canceled (e.g. the
+  // customer cancelled on Bosta's WhatsApp confirmation), 46 returned,
+  // 100 lost, 101 damaged.
+  if (BOSTA_ENDED_STATES.includes(code)) return "cancelled";
   return null; // 47 exception, 102–105 etc.: keep status, show the reason
 }
 

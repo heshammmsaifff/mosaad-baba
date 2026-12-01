@@ -11,12 +11,13 @@ import {
   FileSpreadsheet,
   Truck,
   Printer,
+  RefreshCw,
   CalendarDays,
   X,
 } from "lucide-react";
 import { updateOrderStatus } from "@/lib/catalog-actions";
 import { removeOrderItem } from "@/lib/order-edit-actions";
-import { createBostaShipment, printBostaWaybill } from "@/lib/bosta-actions";
+import { createBostaShipment, printBostaWaybill, syncBostaShipment } from "@/lib/bosta-actions";
 import { useRouter } from "next/navigation";
 import { whatsappLinkTo } from "@/lib/site-config";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -246,10 +247,34 @@ export function OrdersList({
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
+  /** Shipment ended without delivery (cancelled, deleted, returned, lost...). */
+  const bostaEnded = (order: Order) =>
+    order.bosta_state != null && [46, 48, 49, 100, 101].includes(order.bosta_state);
+
   const canShipWithBosta = (order: Order) =>
     (order.market ?? "eg") === "eg" &&
-    !order.bosta_tracking &&
+    (!order.bosta_tracking || bostaEnded(order)) &&
     (order.status === "pending" || order.status === "processing");
+
+  const syncWithBosta = async (order: Order) => {
+    setBostaBusy(order.id);
+    const res = await syncBostaShipment(order.id, locale);
+    setBostaBusy(null);
+    if (!res.ok) {
+      Swal.fire({ icon: "error", title: res.error, confirmButtonColor: "#c85a32", customClass: { popup: "rounded-sharp" } });
+      return;
+    }
+    router.refresh();
+    const label = res.state != null ? BOSTA_LABELS[res.state] : undefined;
+    Swal.fire({
+      toast: true,
+      position: "top",
+      icon: "success",
+      title: `${isAr ? "حالة بسطة" : "Bosta state"}: ${label ? label[isAr ? 0 : 1] : res.state}`,
+      showConfirmButton: false,
+      timer: 3000,
+    });
+  };
 
   const canEdit = (order: Order) =>
     !order.bosta_tracking &&
@@ -645,6 +670,17 @@ export function OrdersList({
                         </div>
                       )}
                       {order.bosta_tracking && (
+                        <button
+                          type="button"
+                          onClick={() => syncWithBosta(order)}
+                          disabled={bostaBusy === order.id}
+                          className="text-brand-secondary hover:text-brand-primary transition-colors p-1 disabled:opacity-50"
+                          title={isAr ? "تحديث الحالة من بسطة" : "Refresh status from Bosta"}
+                        >
+                          <RefreshCw size={16} className={bostaBusy === order.id ? "animate-spin" : ""} />
+                        </button>
+                      )}
+                      {order.bosta_tracking && !bostaEnded(order) && (
                         <button
                           type="button"
                           onClick={() => printWaybill(order)}
