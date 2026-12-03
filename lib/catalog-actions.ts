@@ -14,6 +14,8 @@ import { toLocale, locales, type Locale } from "@/i18n/config";
 import { slugify } from "@/lib/slug";
 import { requestMarket } from "@/lib/market-server";
 import { sendPushToUser } from "@/lib/push";
+import { sendMetaPurchase, purchaseEventId } from "@/lib/meta-capi";
+import { SITE_URL } from "@/lib/seo";
 import { bostaDistrictsFor } from "@/lib/bosta";
 import { createServiceClient } from "@/lib/supabase/service";
 import { MARKET_INFO, markets, type Market } from "@/lib/market";
@@ -41,6 +43,16 @@ export type FormState = {
   ok?: boolean;
   /** The cart no longer matches the catalog; re-sync it. */
   refreshCart?: boolean;
+  /** What the browser pixel reports for a confirmed (cash on delivery) order. */
+  purchase?: {
+    eventId: string;
+    value: number;
+    currency: string;
+    contentIds: string[];
+    contents: { id: string; quantity: number; item_price: number }[];
+    email: string | null;
+    phone: string | null;
+  };
   error?: string;
   fieldErrors?: Record<string, string>;
   orderNumber?: string;
@@ -978,7 +990,41 @@ export async function placeOrder(
       };
     }
 
-    return { ok: true, orderNumber };
+    // Cash-on-delivery orders are confirmed now: report the Purchase once,
+    // from the server and (with the same eventID) from the browser. Card
+    // orders are reported by the Kashier webhook once actually paid.
+    let purchase: FormState["purchase"];
+    if (orderNumber) {
+      const contents = items.map((i) => ({
+        id: baseId(i.product_id!),
+        quantity: i.quantity ?? 1,
+        item_price: i.price ?? 0,
+      }));
+      const currency = MARKET_INFO[market].currency;
+      purchase = {
+        eventId: purchaseEventId(orderNumber),
+        value: serverTotal,
+        currency,
+        contentIds: [...new Set(contents.map((c) => c.id))],
+        contents,
+        email,
+        phone,
+      };
+      await sendMetaPurchase({
+        eventId: purchase.eventId,
+        orderId: orderNumber,
+        value: serverTotal,
+        currency,
+        email,
+        phone,
+        market,
+        contents,
+        sourceUrl: `${SITE_URL}${market === "sa" ? "/sa" : ""}/${locale}/checkout`,
+        fromRequest: true,
+      });
+    }
+
+    return { ok: true, orderNumber, purchase };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "error" };
   }

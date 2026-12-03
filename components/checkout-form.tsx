@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "@/components/market/market-link";
 import { SafeImage } from "@/components/safe-image";
 import Swal from "sweetalert2";
@@ -15,6 +15,17 @@ import * as fbq from "@/lib/fpixel";
 
 const field =
   "w-full rounded-sharp border border-brand-secondary/25 bg-white px-4 py-3 text-brand-text outline-none focus:border-brand-primary transition-colors";
+
+/** Digits with country code, as Meta matches phones (the pixel hashes it). */
+function normalizePhoneForPixel(phone: string, market: string): string {
+  let d = phone.replace(/\D/g, "").replace(/^00/, "");
+  if (market === "sa") {
+    if (d.startsWith("05")) d = `966${d.slice(1)}`;
+  } else if (d.startsWith("01")) {
+    d = `20${d.slice(1)}`;
+  }
+  return d;
+}
 
 export function CheckoutForm({
   locale,
@@ -117,16 +128,38 @@ export function CheckoutForm({
     }
   }, []);
 
+  // The order this page already reported. The effect below re-runs when the
+  // cart empties (clear) and while redirecting; without this guard each
+  // re-run sent another Purchase to Meta.
+  const reportedOrder = useRef<string | null>(null);
+
   useEffect(() => {
     if (state.ok) {
-      fbq.event("Purchase", {
-        content_type: "product",
-        contents: items.map((i) => ({ id: i.id, quantity: i.qty })),
-        value: total,
-        currency: MARKET_INFO[market].currency,
-        num_items: items.reduce((n, i) => n + i.qty, 0),
-        order_number: state.orderNumber,
-      });
+      if (reportedOrder.current === (state.orderNumber ?? "")) return;
+      reportedOrder.current = state.orderNumber ?? "";
+
+      // Only confirmed (cash on delivery) orders carry `purchase`; card orders
+      // are reported by the server once Kashier confirms the payment.
+      const p = state.purchase;
+      if (p) {
+        fbq.setUserData({
+          em: p.email,
+          ph: p.phone ? normalizePhoneForPixel(p.phone, market) : null,
+        });
+        fbq.event(
+          "Purchase",
+          {
+            content_type: "product",
+            content_ids: p.contentIds,
+            contents: p.contents.map((c) => ({ id: c.id, quantity: c.quantity })),
+            value: p.value,
+            currency: p.currency,
+            num_items: p.contents.reduce((n, c) => n + c.quantity, 0),
+            order_id: state.orderNumber,
+          },
+          p.eventId,
+        );
+      }
 
       clear();
       // Card orders continue to Kashier's hosted payment page.

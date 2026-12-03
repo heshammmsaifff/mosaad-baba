@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { paymentsActive, verifyKashierWebhook } from "@/lib/kashier";
 import { createServiceClient } from "@/lib/supabase/service";
+import { sendMetaPurchase, purchaseEventId } from "@/lib/meta-capi";
+import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +67,32 @@ export async function POST(req: Request) {
       .eq("payment_method", "card");
     if (error)
       return NextResponse.json({ error: error.message }, { status: 500 });
+
+    // The card order is real now: report it to Meta (server only; the
+    // customer is on Kashier's page, so there is no pixel event to match).
+    const { data: paid } = await supabase
+      .from("mb_orders")
+      .select("order_number, total_price, email, phone, market, items")
+      .eq("order_number", orderNumber)
+      .maybeSingle();
+    if (paid) {
+      const items = (paid.items ?? []) as { product_id: string; quantity: number; price: number }[];
+      await sendMetaPurchase({
+        eventId: purchaseEventId(paid.order_number),
+        orderId: String(paid.order_number),
+        value: Number(paid.total_price),
+        currency: paid.market === "sa" ? "SAR" : "EGP",
+        email: paid.email,
+        phone: paid.phone,
+        market: paid.market,
+        contents: items.map((i) => ({
+          id: String(i.product_id).split("__")[0],
+          quantity: Number(i.quantity),
+          item_price: Number(i.price),
+        })),
+        sourceUrl: `${SITE_URL}/ar/checkout`,
+      });
+    }
   } else {
     // Failed/expired → keep the order pending so staff can follow up.
     const { error } = await supabase
