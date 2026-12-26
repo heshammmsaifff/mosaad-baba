@@ -5,6 +5,14 @@ import { Minus, Plus, ShoppingBag } from "lucide-react";
 import Swal from "sweetalert2";
 import { useCart } from "@/components/cart/cart-provider";
 import type { ProductVariantGroup } from "@/lib/catalog";
+import {
+  chooseVariantsMessage,
+  initialVariantChoice,
+  missingVariants,
+  parseVariants,
+  variantGroupName,
+  variantSummaryOf,
+} from "@/lib/product-card";
 
 export type BuyBoxDict = {
   quantity: string;
@@ -30,25 +38,19 @@ export function ProductBuyBox({
   const [loading, setLoading] = useState(false);
   const isAr = locale === "ar";
 
-  // State for selected variant for each group
-  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(() => {
-    const initial: Record<string, string> = {};
-    if (variants && Array.isArray(variants)) {
-      for (const g of variants) {
-        if (g.values && g.values.length > 0) {
-          const groupKey = isAr ? g.name_ar : (g.name_en || g.name_ar);
-          initial[groupKey] = g.values[0];
-        }
-      }
-    }
-    return initial;
-  });
-
-  const variantSummary = Object.entries(selectedVariants)
-    .map(([key, val]) => `${key}: ${val}`)
-    .join(" - ");
+  const groups = parseVariants(variants);
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(() =>
+    initialVariantChoice(groups, isAr),
+  );
+  const [showMissing, setShowMissing] = useState(false);
+  const missing = missingVariants(groups, selectedVariants, isAr);
+  const variantSummary = variantSummaryOf(groups, selectedVariants, isAr);
 
   const onAdd = () => {
+    if (missing.length > 0) {
+      setShowMissing(true);
+      return;
+    }
     setLoading(true);
     setTimeout(() => {
       // If variants are selected, include in item name & composite id
@@ -93,11 +95,12 @@ export function ProductBuyBox({
   return (
     <div className="flex flex-col gap-5">
       {/* ── Variant Selectors ─────────────────────────────────────── */}
-      {variants && variants.length > 0 && (
+      {groups.length > 0 && (
         <div className="flex flex-col gap-4 rounded-sharp border border-brand-secondary/15 bg-brand-secondary/5 p-4">
-          {variants.map((group, gIdx) => {
-            const groupName = isAr ? group.name_ar : (group.name_en || group.name_ar);
-            const currentSelected = selectedVariants[groupName] || group.values[0];
+          {groups.map((group, gIdx) => {
+            const groupName = variantGroupName(group, isAr);
+            const currentSelected = selectedVariants[groupName];
+            const needsChoice = showMissing && !currentSelected;
 
             return (
               <div key={gIdx} className="flex flex-col gap-2">
@@ -105,8 +108,8 @@ export function ProductBuyBox({
                   <span className="font-semibold text-brand-text">
                     {groupName}:
                   </span>
-                  <span className="font-bold text-brand-primary">
-                    {currentSelected}
+                  <span className={`font-bold ${needsChoice ? "text-red-600" : currentSelected ? "text-brand-primary" : "text-brand-text/50"}`}>
+                    {currentSelected ?? (isAr ? `اختار ${groupName}` : `Choose ${groupName}`)}
                   </span>
                 </div>
 
@@ -117,6 +120,7 @@ export function ProductBuyBox({
                       <button
                         key={vIdx}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() =>
                           setSelectedVariants((prev) => ({
                             ...prev,
@@ -126,7 +130,7 @@ export function ProductBuyBox({
                         className={`rounded-sharp px-3.5 py-1.5 text-xs font-semibold transition-all ${
                           isSelected
                             ? "bg-brand-primary text-white shadow-sm ring-2 ring-brand-primary/30"
-                            : "border border-brand-secondary/25 bg-white text-brand-text hover:border-brand-primary hover:text-brand-primary"
+                            : `border ${needsChoice ? "border-red-400" : "border-brand-secondary/25"} bg-white text-brand-text hover:border-brand-primary hover:text-brand-primary`
                         }`}
                       >
                         {val}
@@ -138,6 +142,12 @@ export function ProductBuyBox({
             );
           })}
         </div>
+      )}
+
+      {showMissing && missing.length > 0 && (
+        <p role="alert" className="text-sm font-semibold text-red-600">
+          {chooseVariantsMessage(missing, isAr)}
+        </p>
       )}
 
       {/* ── Quantity & Add to Cart ──────────────────────────────────── */}

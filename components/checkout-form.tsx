@@ -120,7 +120,7 @@ export function CheckoutForm({
     if (items.length > 0) {
       fbq.event("InitiateCheckout", {
         content_type: "product",
-        contents: items.map((i) => ({ id: i.id, quantity: i.qty })),
+        contents: items.map((i) => ({ id: i.id.split("__")[0], quantity: i.qty })),
         value: total,
         currency: MARKET_INFO[market].currency,
         num_items: items.reduce((n, i) => n + i.qty, 0),
@@ -270,7 +270,7 @@ export function CheckoutForm({
   }));
 
   return (
-    <form action={formAction} className="grid gap-8 lg:grid-cols-12">
+    <form action={formAction} className="grid grid-cols-1 gap-8 lg:grid-cols-12">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="items" value={JSON.stringify(serializedItems)} />
       <input type="hidden" name="total_price" value={finalTotal} />
@@ -281,7 +281,7 @@ export function CheckoutForm({
       <input type="hidden" name="district_id" value={districtId} />
 
       {/* Shipping Details form */}
-      <div className="lg:col-span-7 bg-white p-8 border border-brand-secondary/15 rounded-sharp shadow-sm flex flex-col gap-6 text-sm">
+      <div className="min-w-0 lg:col-span-7 bg-white p-5 sm:p-8 border border-brand-secondary/15 rounded-sharp shadow-sm flex flex-col gap-6 text-sm">
         <h2 className="font-arabic text-xl font-bold text-brand-text border-b border-brand-secondary/15 pb-2 mb-2">
           {locale === "ar" ? "تفاصيل الشحن والتوصيل" : "Shipping Details"}
         </h2>
@@ -297,7 +297,7 @@ export function CheckoutForm({
           />
         </label>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5">
             <span className="font-semibold text-brand-text">{dict.phone} *</span>
             <input
@@ -321,7 +321,7 @@ export function CheckoutForm({
           </label>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5">
             <span className="font-semibold text-brand-text">{dict.city} *</span>
             <select
@@ -464,7 +464,7 @@ export function CheckoutForm({
       </div>
 
       {/* Cart Summary side */}
-      <div className="lg:col-span-5 bg-white p-8 border border-brand-secondary/15 rounded-sharp shadow-sm flex flex-col gap-6 text-sm self-start">
+      <div className="min-w-0 lg:col-span-5 bg-white p-5 sm:p-8 border border-brand-secondary/15 rounded-sharp shadow-sm flex flex-col gap-6 text-sm self-start">
         <h2 className="font-arabic text-xl font-bold text-brand-text border-b border-brand-secondary/15 pb-2 mb-2">
           {dict.orderSummary}
         </h2>
@@ -501,7 +501,7 @@ export function CheckoutForm({
               onChange={(e) => setCouponCodeInput(e.target.value)}
               placeholder={dict.couponPlaceholder || "Enter coupon code"}
               disabled={verifying || !!verifiedCoupon}
-              className="flex-grow rounded-sharp border border-brand-secondary/25 bg-white px-3 py-2 text-xs text-brand-text outline-none focus:border-brand-primary uppercase disabled:opacity-60"
+              className="min-w-0 flex-grow rounded-sharp border border-brand-secondary/25 bg-white px-3 py-2 text-xs text-brand-text outline-none focus:border-brand-primary uppercase disabled:opacity-60"
             />
             {verifiedCoupon ? (
               <button

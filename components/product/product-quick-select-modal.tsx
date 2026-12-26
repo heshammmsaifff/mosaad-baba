@@ -8,6 +8,13 @@ import Swal from "sweetalert2";
 import { SafeImage } from "@/components/safe-image";
 import { useCart } from "@/components/cart/cart-provider";
 import type { ProductCardData, ProductCardDict } from "@/components/product-card";
+import {
+  chooseVariantsMessage,
+  initialVariantChoice,
+  missingVariants,
+  variantGroupName,
+  variantSummaryOf,
+} from "@/lib/product-card";
 
 export function ProductQuickSelectModal({
   product,
@@ -36,19 +43,14 @@ export function ProductQuickSelectModal({
 
   // State for selected variant for each group
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [showMissing, setShowMissing] = useState(false);
 
   // Reset & initialize when modal opens
   useEffect(() => {
     if (isOpen) {
       setQty(1);
-      const initial: Record<string, string> = {};
-      for (const g of variants) {
-        if (g.values && g.values.length > 0) {
-          const groupKey = isAr ? g.name_ar : (g.name_en || g.name_ar);
-          initial[groupKey] = g.values[0];
-        }
-      }
-      setSelectedVariants(initial);
+      setShowMissing(false);
+      setSelectedVariants(initialVariantChoice(variants, isAr));
     }
     // Only reset on open; `variants` is rebuilt every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,11 +70,14 @@ export function ProductQuickSelectModal({
 
   if (!isOpen || !mounted) return null;
 
-  const variantSummary = Object.entries(selectedVariants)
-    .map(([key, val]) => `${key}: ${val}`)
-    .join(" - ");
+  const missing = missingVariants(variants, selectedVariants, isAr);
+  const variantSummary = variantSummaryOf(variants, selectedVariants, isAr);
 
   const onAdd = () => {
+    if (missing.length > 0) {
+      setShowMissing(true);
+      return;
+    }
     setLoading(true);
     setTimeout(() => {
       const finalItem = {
@@ -179,8 +184,9 @@ export function ProductQuickSelectModal({
         {/* Variants Selection */}
         <div className="mt-4 flex flex-col gap-4">
           {variants.map((group, gIdx) => {
-            const groupName = isAr ? group.name_ar : (group.name_en || group.name_ar);
-            const currentSelected = selectedVariants[groupName] || group.values[0];
+            const groupName = variantGroupName(group, isAr);
+            const currentSelected = selectedVariants[groupName];
+            const needsChoice = showMissing && !currentSelected;
 
             return (
               <div key={gIdx} className="flex flex-col gap-2">
@@ -188,8 +194,8 @@ export function ProductQuickSelectModal({
                   <span className="font-semibold text-brand-text">
                     {groupName}:
                   </span>
-                  <span className="font-bold text-brand-primary">
-                    {currentSelected}
+                  <span className={`font-bold ${needsChoice ? "text-red-600" : currentSelected ? "text-brand-primary" : "text-brand-text/50"}`}>
+                    {currentSelected ?? (isAr ? `اختار ${groupName}` : `Choose ${groupName}`)}
                   </span>
                 </div>
 
@@ -200,6 +206,7 @@ export function ProductQuickSelectModal({
                       <button
                         key={vIdx}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() =>
                           setSelectedVariants((prev) => ({
                             ...prev,
@@ -209,7 +216,7 @@ export function ProductQuickSelectModal({
                         className={`min-h-[44px] min-w-[44px] rounded-sharp px-3.5 py-2 text-xs font-semibold transition-all ${
                           isSelected
                             ? "bg-brand-primary text-white shadow-sm ring-2 ring-brand-primary/30"
-                            : "border border-brand-secondary/25 bg-white text-brand-text hover:border-brand-primary hover:text-brand-primary"
+                            : `border ${needsChoice ? "border-red-400" : "border-brand-secondary/25"} bg-white text-brand-text hover:border-brand-primary hover:text-brand-primary`
                         }`}
                       >
                         {val}
@@ -249,6 +256,11 @@ export function ProductQuickSelectModal({
 
         {/* Action Button */}
         <div className="mt-6 flex flex-col gap-2">
+          {showMissing && missing.length > 0 && (
+            <p role="alert" className="text-sm font-semibold text-red-600">
+              {chooseVariantsMessage(missing, isAr)}
+            </p>
+          )}
           <button
             type="button"
             onClick={onAdd}

@@ -3,11 +3,8 @@
 import Link from "@/components/market/market-link";
 import { useRouter } from "next/navigation";
 import { SafeImage } from "@/components/safe-image";
-import Swal from "sweetalert2";
 import { Gift, Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
-
-import { createClient } from "@/lib/supabase/client";
 
 export type CartDict = {
   title: string;
@@ -23,53 +20,20 @@ export function CartView({
   dict,
   currency,
   onClose,
-  isLoggedIn: initialIsLoggedIn,
 }: {
   locale: string;
   dict: CartDict;
   currency: string;
   onClose?: () => void;
-  isLoggedIn?: boolean;
 }) {
   const { items, setQty, remove, total, subtotal, b2g1Discount, promos } = useCart();
   const isAr = locale === "ar";
   const router = useRouter();
 
-  const handleCheckout = async () => {
-    let loggedIn = initialIsLoggedIn;
-    if (loggedIn === undefined) {
-      const supabase = createClient();
-      const { data } = await supabase.auth.getUser();
-      loggedIn = Boolean(data.user);
-    }
-
-    if (loggedIn) {
-      router.push(`/${locale}/checkout`);
-      if (onClose) onClose();
-    } else {
-      Swal.fire({
-        title: locale === "ar" ? "تنبيه: الشراء كزائر" : "Attention: Guest Checkout",
-        text: locale === "ar"
-          ? "أنت تقوم بإتمام الشراء كزائر. لن تتمكن من تتبع حالة طلبك عبر الموقع مباشرة (ستحتاج للتواصل مع الدعم الفني). يمكنك إنشاء حساب لتتبع الطلب من حسابك الشخصي بسهولة."
-          : "You are checking out as a guest. You won't be able to track your order status online (you'll need to contact support). Create an account to easily track your order.",
-        icon: "info",
-        showCancelButton: true,
-        confirmButtonText: locale === "ar" ? "المتابعة كزائر" : "Proceed as Guest",
-        cancelButtonText: locale === "ar" ? "تسجيل الدخول / إنشاء حساب" : "Login / Create Account",
-        confirmButtonColor: "#1F4E5B", // secondary
-        cancelButtonColor: "#c85a32", // primary
-        reverseButtons: true,
-        customClass: { popup: "rounded-sharp" },
-      }).then((result) => {
-        if (result.isConfirmed) {
-          router.push(`/${locale}/checkout`);
-          if (onClose) onClose();
-        } else if (result.dismiss === Swal.DismissReason.cancel) {
-          router.push(`/${locale}/auth/login`);
-          if (onClose) onClose();
-        }
-      });
-    }
+  // Guests check out like anyone else; they follow the order from /track.
+  const handleCheckout = () => {
+    router.push(`/${locale}/checkout`);
+    onClose?.();
   };
 
   if (!items.length) {

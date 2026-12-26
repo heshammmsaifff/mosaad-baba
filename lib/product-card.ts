@@ -82,3 +82,48 @@ export function toProductCardData(
     stock: p.stock ?? undefined,
   };
 }
+
+/** Group label in the page language; also the key of the customer's choice. */
+export const variantGroupName = (g: ProductVariantGroup, isAr: boolean): string =>
+  isAr ? g.name_ar : g.name_en || g.name_ar;
+
+/**
+ * Starting choices: nothing is picked for the customer, except a group with a
+ * single value, where there is no choice to make.
+ */
+export function initialVariantChoice(
+  groups: ProductVariantGroup[],
+  isAr: boolean,
+): Record<string, string> {
+  return Object.fromEntries(
+    groups.filter((g) => g.values.length === 1).map((g) => [variantGroupName(g, isAr), g.values[0]]),
+  );
+}
+
+/** Labels of the groups the customer still has to choose from. */
+export function missingVariants(
+  groups: ProductVariantGroup[],
+  choice: Record<string, string>,
+  isAr: boolean,
+): string[] {
+  return groups.map((g) => variantGroupName(g, isAr)).filter((name) => !choice[name]);
+}
+
+/**
+ * "Color: Black - Size: 42". Built in group order, not click order: it is part
+ * of the cart line id, so the same variant must always give the same text.
+ */
+export function variantSummaryOf(
+  groups: ProductVariantGroup[],
+  choice: Record<string, string>,
+  isAr: boolean,
+): string {
+  return groups
+    .map((g) => variantGroupName(g, isAr))
+    .filter((name) => choice[name])
+    .map((name) => `${name}: ${choice[name]}`)
+    .join(" - ");
+}
+
+export const chooseVariantsMessage = (missing: string[], isAr: boolean): string =>
+  isAr ? `اختار ${missing.join(" و")} الأول` : `Please choose: ${missing.join(", ")}`;

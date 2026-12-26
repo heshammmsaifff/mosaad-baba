@@ -161,7 +161,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const add = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
     fbq.event("AddToCart", {
       content_name: item.name,
-      content_ids: [item.id],
+      content_ids: [baseProductId(item.id)],
       content_type: "product",
       value: item.price * qty,
       currency: MARKET_INFO[market].currency,
