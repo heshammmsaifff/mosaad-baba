@@ -174,7 +174,13 @@ export function CheckoutForm({
           orderNumber: state.orderNumber ?? "",
           value: p.value,
           currency: p.currency,
-          items: p.contents.map((c) => ({ item_id: c.id, price: c.item_price, quantity: c.quantity })),
+          // One entry per cart line, in cart order; the cart still holds the names here.
+          items: p.contents.map((c, i) => ({
+            item_id: c.id,
+            item_name: items[i]?.name,
+            price: c.item_price,
+            quantity: c.quantity,
+          })),
         });
       }
 
