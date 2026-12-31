@@ -12,6 +12,7 @@ import type { BostaDistrict } from "@/lib/bosta";
 import { useCurrency, useMarket } from "@/components/market/market-provider";
 import { MARKET_INFO } from "@/lib/market";
 import * as fbq from "@/lib/fpixel";
+import * as gtag from "@/lib/gtag";
 
 const field =
   "w-full rounded-sharp border border-brand-secondary/25 bg-white px-4 py-3 text-brand-text outline-none focus:border-brand-primary transition-colors";
@@ -77,7 +78,7 @@ export function CheckoutForm({
   /** True only when PAYMENTS_ENABLED + Kashier keys are configured. */
   paymentsEnabled?: boolean;
 }) {
-  const { items, total, subtotal: rawSubtotal, b2g1Discount, clear, refresh } = useCart();
+  const { items, loaded, total, subtotal: rawSubtotal, b2g1Discount, clear, refresh } = useCart();
   const market = useMarket();
   const currency = useCurrency(locale);
   const regions = regionsFor(market);
@@ -114,19 +115,28 @@ export function CheckoutForm({
   }, [gov, market]);
   const [payMethod, setPayMethod] = useState<"cod" | "card">("cod");
 
-  // Track InitiateCheckout on initial load
+  // Report the start of checkout once. The cart is read from the browser after
+  // the first render, so on a direct visit or a refresh it is empty at mount:
+  // wait for it, or the event is never sent.
+  const startReported = useRef(false);
   useEffect(() => {
+    if (!loaded || !items.length || startReported.current) return;
+    startReported.current = true;
     refresh();
-    if (items.length > 0) {
-      fbq.event("InitiateCheckout", {
-        content_type: "product",
-        contents: items.map((i) => ({ id: i.id.split("__")[0], quantity: i.qty })),
-        value: total,
-        currency: MARKET_INFO[market].currency,
-        num_items: items.reduce((n, i) => n + i.qty, 0),
-      });
-    }
-  }, []);
+    const currency = MARKET_INFO[market].currency;
+    fbq.event("InitiateCheckout", {
+      content_type: "product",
+      contents: items.map((i) => ({ id: i.id.split("__")[0], quantity: i.qty })),
+      value: total,
+      currency,
+      num_items: items.reduce((n, i) => n + i.qty, 0),
+    });
+    gtag.track("begin_checkout", {
+      value: total,
+      currency,
+      items: items.map((i) => ({ item_id: i.id.split("__")[0], item_name: i.name, price: i.price, quantity: i.qty })),
+    });
+  }, [loaded, items, total, market, refresh]);
 
   // The order this page already reported. The effect below re-runs when the
   // cart empties (clear) and while redirecting; without this guard each
@@ -141,6 +151,7 @@ export function CheckoutForm({
       // Only confirmed (cash on delivery) orders carry `purchase`; card orders
       // are reported by the server once Kashier confirms the payment.
       const p = state.purchase;
+      let reported = Promise.resolve();
       if (p) {
         fbq.setUserData({
           em: p.email,
@@ -159,15 +170,24 @@ export function CheckoutForm({
           },
           p.eventId,
         );
+        reported = gtag.trackPurchase({
+          orderNumber: state.orderNumber ?? "",
+          value: p.value,
+          currency: p.currency,
+          items: p.contents.map((c) => ({ item_id: c.id, price: c.item_price, quantity: c.quantity })),
+        });
       }
 
       clear();
       // Card orders continue to Kashier's hosted payment page.
-      window.location.href =
+      const next =
         state.paymentUrl ??
         `/${locale}/order-confirmation${
           state.orderNumber ? `?order=${state.orderNumber}` : ""
         }`;
+      reported.then(() => {
+        window.location.href = next;
+      });
     } else if (state.error) {
       if (state.refreshCart) refresh();
       Swal.fire({

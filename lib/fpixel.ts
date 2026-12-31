@@ -1,3 +1,5 @@
+import { whenTagReady } from "@/lib/live-host";
+
 export const FB_PIXEL_ID =
   process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID || "1061801343001674";
 
@@ -26,10 +28,10 @@ export const event = (
   options: Record<string, any> = {},
   eventId?: string,
 ) => {
-  if (typeof window !== "undefined" && typeof window.fbq === "function") {
-    if (eventId) window.fbq("track", name, options, { eventID: eventId });
-    else window.fbq("track", name, options);
-  }
+  whenTagReady("fbq", (fbq) => {
+    if (eventId) fbq("track", name, options, { eventID: eventId });
+    else fbq("track", name, options);
+  });
 };
 
 /**
@@ -37,9 +39,8 @@ export const event = (
  * hashes them in the browser before sending). Call before the event.
  */
 export const setUserData = (data: { em?: string | null; ph?: string | null }) => {
-  if (typeof window === "undefined" || typeof window.fbq !== "function") return;
   const user: Record<string, string> = {};
   if (data.em) user.em = data.em;
   if (data.ph) user.ph = data.ph;
-  if (Object.keys(user).length) window.fbq("init", FB_PIXEL_ID, user);
+  if (Object.keys(user).length) whenTagReady("fbq", (fbq) => fbq("init", FB_PIXEL_ID, user));
 };

@@ -22,6 +22,8 @@ export type CartItem = {
 
 type CartContextValue = {
   items: CartItem[];
+  /** False until the saved cart has been read from the browser. */
+  loaded: boolean;
   add: (item: Omit<CartItem, "qty">, qty?: number) => void;
   remove: (id: string) => void;
   setQty: (id: string, qty: number) => void;
@@ -45,6 +47,7 @@ import { MARKET_INFO } from "@/lib/market";
 import { syncCartItems } from "@/lib/catalog-actions";
 import { calculateB2G1Savings, type B2G1ProductPromo } from "@/lib/promotions";
 import * as fbq from "@/lib/fpixel";
+import * as gtag from "@/lib/gtag";
 
 const CartContext = createContext<CartContextValue | null>(null);
 const BASE_STORAGE_KEY = "mb_cart_v1";
@@ -166,6 +169,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value: item.price * qty,
       currency: MARKET_INFO[market].currency,
     });
+    gtag.track("add_to_cart", {
+      value: item.price * qty,
+      currency: MARKET_INFO[market].currency,
+      items: [{ item_id: baseProductId(item.id), item_name: item.name, price: item.price, quantity: qty }],
+    });
 
     setItems((prev) => {
       const idx = prev.findIndex((p) => p.id === item.id);
@@ -209,6 +217,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const total = Math.max(0, subtotal - b2g1Discount);
     return {
       items,
+      loaded,
       add,
       remove,
       setQty,
@@ -224,7 +233,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       close,
       toggle,
     };
-  }, [items, add, remove, setQty, clear, refresh, isOpen, open, close, toggle]);
+  }, [items, loaded, add, remove, setQty, clear, refresh, isOpen, open, close, toggle]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

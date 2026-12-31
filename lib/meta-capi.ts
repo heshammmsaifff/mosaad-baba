@@ -56,6 +56,9 @@ export type MetaPurchase = {
 export async function sendMetaPurchase(p: MetaPurchase): Promise<void> {
   const token = process.env.META_CAPI_TOKEN;
   if (!token || !FB_PIXEL_ID) return;
+  // Local runs and preview deployments must not report sales.
+  if (process.env.NODE_ENV !== "production") return;
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") return;
 
   try {
     const userData: Record<string, unknown> = {};

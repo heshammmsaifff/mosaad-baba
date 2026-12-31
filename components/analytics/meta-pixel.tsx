@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { FB_PIXEL_ID, pageview } from "@/lib/fpixel";
+import { IS_LIVE_HOST_JS } from "@/lib/live-host";
 
 function MetaPixelTracker() {
   const pathname = usePathname();
@@ -31,6 +32,7 @@ export function MetaPixel() {
         strategy="afterInteractive"
         dangerouslySetInnerHTML={{
           __html: `
+            if (${IS_LIVE_HOST_JS}) {
             !function(f,b,e,v,n,t,s)
             {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
             n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -41,6 +43,7 @@ export function MetaPixel() {
             'https://connect.facebook.net/en_US/fbevents.js');
             fbq('init', '${FB_PIXEL_ID}');
             fbq('track', 'PageView');
+            }
           `,
         }}
       />

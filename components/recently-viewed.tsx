@@ -10,6 +10,7 @@ import {
 import { getProductCardsByIds } from "@/lib/catalog-actions";
 import type { Locale } from "@/i18n/config";
 import * as fbq from "@/lib/fpixel";
+import * as gtag from "@/lib/gtag";
 import { useMarket } from "@/components/market/market-provider";
 import { MARKET_INFO } from "@/lib/market";
 
@@ -43,6 +44,11 @@ export function RecentlyViewedTracker({ product }: { product: RecentProduct }) {
       content_type: "product",
       value: product.price,
       currency: MARKET_INFO[market].currency,
+    });
+    gtag.track("view_item", {
+      value: product.price,
+      currency: MARKET_INFO[market].currency,
+      items: [{ item_id: product.id, item_name: product.name, price: product.price, quantity: 1 }],
     });
 
     const list = readRecent().filter((p) => p.id !== product.id);

@@ -11,6 +11,7 @@ import { WhatsAppButton } from "@/components/whatsapp-button";
 import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { SplashScreen } from "@/components/splash-screen";
 import { MetaPixel } from "@/components/analytics/meta-pixel";
+import { GoogleTag } from "@/components/analytics/google-tag";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getVisibleSocialLinksCached } from "@/lib/cached";
 import "../../globals.css";
@@ -189,6 +190,7 @@ export default async function LocaleLayout({
           }}
         />
         <MetaPixel />
+        <GoogleTag />
         <SplashScreen />
         <MarketProvider market={market}>
         <UserRoleProvider>
